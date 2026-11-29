@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Clock, EyeOff, Play, Search, Sparkles, X } from 'luci
 import { useMemo, useState } from 'preact/hooks'
 import type { VideoLesson } from '../../data/learningResources'
 import { useUiStage } from '../../hooks/useUiStage'
+import { getVocabularyScore, type VocabularyScore } from '../../lib/glossary'
 import { tAction, type UiStage } from '../../lib/i18n'
 import { useProgress } from '../../lib/useProgress'
 import { getAllVideoProgress } from '../../lib/videoProgress'
@@ -14,7 +15,7 @@ interface Props {
 }
 
 type LevelFilter = 'all' | 'mine' | 'a1' | 'b1'
-type SortKey = 'default' | 'unwatched' | 'recent' | 'shortest'
+type SortKey = 'default' | 'unwatched' | 'recent' | 'shortest' | 'known'
 
 function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -25,12 +26,14 @@ function VideoRow({
   stage,
   resumePct,
   watched,
+  vocabulary,
   onOpen,
 }: {
   lesson: VideoLesson
   stage: UiStage
   resumePct: number
   watched: boolean
+  vocabulary: VocabularyScore
   onOpen(): void
 }) {
   const inProgress = resumePct > 1 && !watched
@@ -75,6 +78,17 @@ function VideoRow({
             {inProgress && (
               <span class="shrink-0 font-mono font-medium text-accent">{resumePct}%</span>
             )}
+            {vocabulary.known > 0 && (
+              <span
+                class="hidden shrink-0 items-center gap-1 font-mono text-accent/70 sm:flex"
+                title={`${vocabulary.known}/${vocabulary.total} ${tAction(stage, 'knownWords')}`}
+              >
+                ·
+                <span>
+                  {vocabulary.pct}% {tAction(stage, 'known')}
+                </span>
+              </span>
+            )}
           </span>
         </span>
         <span class="shrink-0 rounded-full bg-base-100 px-2 py-0.5 font-mono text-[9px] text-base-content/45">
@@ -97,6 +111,17 @@ export default function VideoLibrary({ lessons }: Props) {
   void progressVersion // fuerza relectura al volver de un video
 
   const progress = getAllVideoProgress()
+  const knownWords = state.knownWords ?? {}
+  const vocabulary = useMemo(() => {
+    const scores: Record<string, VocabularyScore> = {}
+    for (const lesson of lessons) {
+      scores[lesson.id] = getVocabularyScore(
+        lesson.cues.map((cue) => cue.en),
+        knownWords,
+      )
+    }
+    return scores
+  }, [lessons, knownWords])
   const diagnostic = state.settings.diagnostic?.level
   const myLevel =
     diagnostic === 'C1' || diagnostic === 'C2'
@@ -149,9 +174,11 @@ export default function VideoLibrary({ lessons }: Props) {
       result.sort((a, b) => (progress[b.id]?.updatedAt ?? 0) - (progress[a.id]?.updatedAt ?? 0))
     } else if (sort === 'shortest') {
       result.sort((a, b) => a.durationSeconds - b.durationSeconds)
+    } else if (sort === 'known') {
+      result.sort((a, b) => (vocabulary[b.id]?.pct ?? 0) - (vocabulary[a.id]?.pct ?? 0))
     }
     return result
-  }, [lessons, levelFilter, myLevel, query, progress, unwatchedOnly, sort])
+  }, [lessons, levelFilter, myLevel, query, progress, unwatchedOnly, sort, vocabulary])
 
   const active = lessons.find((lesson) => lesson.id === activeId) ?? null
   const resume = stats.resume
@@ -307,6 +334,7 @@ export default function VideoLibrary({ lessons }: Props) {
             <option value="unwatched">{tAction(stage, 'sortUnwatched')}</option>
             <option value="recent">{tAction(stage, 'sortRecent')}</option>
             <option value="shortest">{tAction(stage, 'sortShortest')}</option>
+            <option value="known">{tAction(stage, 'sortKnown')}</option>
           </select>
         </label>
       </div>
@@ -338,6 +366,7 @@ export default function VideoLibrary({ lessons }: Props) {
                 lesson={lesson}
                 stage={stage}
                 watched={Boolean(entry?.completed)}
+                vocabulary={vocabulary[lesson.id] ?? { total: 0, known: 0, pct: 0 }}
                 resumePct={
                   entry?.duration ? Math.round((entry.position / entry.duration) * 100) : 0
                 }

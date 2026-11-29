@@ -153,6 +153,8 @@ export interface ProgressState {
   errorEvents: ErrorEvent[]
   savedSlang: string[]
   phrasebook: Record<string, PhrasebookEntry>
+  /** Palabras del glosario marcadas como conocidas (`término` → momento). */
+  knownWords: Record<string, number>
   certificate: CertificateState | null
   /** Un certificado por nivel (A1-A2, B1-B2, ...). `certificate` se mantiene por compatibilidad. */
   certificates: Partial<Record<Level, CertificateState>>
@@ -266,6 +268,7 @@ export function createDefaultState(): ProgressState {
     errorEvents: [],
     savedSlang: [],
     phrasebook: {},
+    knownWords: {},
     certificate: null,
     certificates: {},
     retentionChecks: {},
@@ -358,6 +361,16 @@ function getString(value: unknown): string | undefined {
 
 function getNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function sanitizeWordMarks(value: unknown): Record<string, number> {
+  const marks: Record<string, number> = {}
+  for (const [rawKey, rawValue] of Object.entries(toRecord(value))) {
+    const key = rawKey.trim().toLowerCase()
+    const at = getNumber(rawValue)
+    if (key && at !== undefined) marks[key] = at
+  }
+  return marks
 }
 
 function getBoolean(value: unknown): boolean | undefined {
@@ -663,6 +676,7 @@ export function mergeState(raw: unknown): ProgressState {
       ? mergedBase.savedSlang.filter((value): value is string => typeof value === 'string')
       : [],
     phrasebook,
+    knownWords: sanitizeWordMarks(mergedBase.knownWords),
     certificate,
     certificates,
     retentionChecks,
@@ -1067,6 +1081,26 @@ class ProgressStore {
           },
         },
       }
+    })
+  }
+
+  /** Marca una palabra del glosario como sabida; si ya lo estaba, conserva la fecha. */
+  markWordKnown(term: string) {
+    const key = term.trim().toLowerCase()
+    if (!key) return
+    this.update((state) => {
+      if (state.knownWords?.[key]) return state
+      return { ...state, knownWords: { ...state.knownWords, [key]: Date.now() } }
+    })
+  }
+
+  forgetWord(term: string) {
+    const key = term.trim().toLowerCase()
+    this.update((state) => {
+      if (!state.knownWords?.[key]) return state
+      const next = { ...state.knownWords }
+      delete next[key]
+      return { ...state, knownWords: next }
     })
   }
 

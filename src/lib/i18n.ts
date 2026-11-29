@@ -305,6 +305,20 @@ export const UI_STRINGS: Record<string, Entry> = {
     en: 'No videos match those filters.',
   },
   clearFilters: { es: 'Quitar filtros', en: 'Clear filters' },
+  knownWord: { es: 'Palabra conocida', en: 'Known word' },
+  knownWords: { es: 'palabras conocidas', en: 'known words' },
+  known: { es: 'conocido', en: 'known' },
+  sortKnown: { es: 'Más conocido primero', en: 'Most known first' },
+  forgetWord: { es: 'Quitar de conocidas', en: 'Remove from known' },
+  reviewLater: { es: 'Repasar después', en: 'Review later' },
+  wordKnownHint: {
+    es: 'Las palabras que marcas como conocidas no vuelven a aparecer en repasos.',
+    en: 'Words you mark as known stop showing up in reviews.',
+  },
+  wordTapHint: {
+    es: 'Toca una palabra subrayada del transcript para ver su significado técnico.',
+    en: 'Tap an underlined word in the transcript to see its technical meaning.',
+  },
   ttsEasyMode: { es: 'Modo fácil', en: 'Easy mode' },
   ttsEasyHint: {
     es: 'Voz rápida del dispositivo, sin descargas ni modelos pesados.',

@@ -113,6 +113,7 @@ interface CompactProgressState {
   sr?: Record<string, unknown>
   ss?: string[]
   pb?: Record<string, unknown>
+  kw?: Record<string, number>
   cert?: unknown
   certs?: Record<string, unknown>
   rt?: Record<string, unknown>
@@ -275,6 +276,7 @@ export function compactState(state: ProgressState): Record<string, unknown> {
   if (!isEmptyRecord(state.exerciseSrs)) compact.sr = state.exerciseSrs
   if (state.savedSlang.length > 0) compact.ss = state.savedSlang
   if (!isEmptyRecord(state.phrasebook)) compact.pb = state.phrasebook
+  if (!isEmptyRecord(state.knownWords)) compact.kw = state.knownWords
   if (state.certificate) compact.cert = state.certificate
   if (!isEmptyRecord(state.certificates)) compact.certs = state.certificates
   if (!isEmptyRecord(state.retentionChecks)) compact.rt = state.retentionChecks
@@ -569,6 +571,7 @@ export function expandState(raw: unknown, defaults: ProgressState): ProgressStat
     exerciseSrs: asSrsRecord(compact.sr),
     savedSlang: asStringArray(compact.ss),
     phrasebook: asPhrasebookRecord(compact.pb),
+    knownWords: asNumberRecord(compact.kw),
     certificate,
     certificates,
     retentionChecks: asRetentionRecord(compact.rt),
@@ -833,6 +836,7 @@ export function mergeProgressDetailed(local: ProgressState, remote: ProgressStat
   const exerciseSrs = mergeExerciseSrs(local.exerciseSrs, remote.exerciseSrs)
   const savedSlang = unionStrings(local.savedSlang ?? [], remote.savedSlang ?? [])
   const phrasebook = mergePhrasebook(local.phrasebook, remote.phrasebook)
+  const knownWords = unionMinTs(local.knownWords ?? {}, remote.knownWords ?? {})
   const certificate = mergeCertificate(local.certificate, remote.certificate)
   const certificates = mergeCertificates(local.certificates, remote.certificates)
   const retentionChecks = mergeRetentionChecks(local.retentionChecks, remote.retentionChecks)
@@ -869,6 +873,7 @@ export function mergeProgressDetailed(local: ProgressState, remote: ProgressStat
     exerciseSrs,
     savedSlang,
     phrasebook,
+    knownWords,
     certificate,
     certificates,
     retentionChecks,

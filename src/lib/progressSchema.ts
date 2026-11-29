@@ -114,6 +114,7 @@ export const compactStateSchema = z
     sr: z.record(z.string(), z.unknown()).optional(),
     ss: z.array(z.string()).optional(),
     pb: z.record(z.string(), z.unknown()).optional(),
+    kw: z.record(z.string(), z.number()).optional(),
     cert: z.unknown().nullable().optional(),
     certs: z.record(z.string(), z.unknown()).optional(),
     rt: z.record(z.string(), z.unknown()).optional(),

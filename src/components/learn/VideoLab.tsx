@@ -15,9 +15,14 @@ import {
   WifiOff,
 } from 'lucide-preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { GlossaryEntry } from '../../data/glossary'
 import type { VideoLesson } from '../../data/learningResources'
 import { useUiStage } from '../../hooks/useUiStage'
+import { getVocabularyScore } from '../../lib/glossary'
 import { tAction } from '../../lib/i18n'
+import { progressStore } from '../../lib/progress'
+import { emitToast } from '../../lib/toast'
+import { useProgress } from '../../lib/useProgress'
 import { getVideoProgress, markVideoCompleted, saveVideoProgress } from '../../lib/videoProgress'
 import LinePractice from './LinePractice'
 import SubtitleList, { KaraokeText } from './SubtitleList'
@@ -26,6 +31,7 @@ import { useTranscriptPlayer } from './useTranscriptPlayer'
 import { useYouTubePlayer } from './useYouTubePlayer'
 import VideoComprehension from './VideoComprehension'
 import VideoPhraseReview from './VideoPhraseReview'
+import WordSheet from './WordSheet'
 
 interface Props {
   lesson: VideoLesson
@@ -34,17 +40,29 @@ interface Props {
 
 export default function VideoLab({ lesson, onProgressChange }: Props) {
   const stage = useUiStage()
+  const progress = useProgress()
   const saved = useMemo(() => getVideoProgress(lesson.id), [lesson.id])
   const lastSaveRef = useRef(0)
   const [watched, setWatched] = useState(Boolean(saved?.completed))
   const [query, setQuery] = useState('')
   const [shadowLine, setShadowLine] = useState<number | null>(null)
   const [shadowScore, setShadowScore] = useState<number | null>(null)
+  const [word, setWord] = useState<GlossaryEntry | null>(null)
   const [follow, setFollow] = useState(true)
   const [showOnVideo, setShowOnVideo] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const playerShellRef = useRef<HTMLDivElement>(null)
   const { offline, setForced, setTransient } = useOfflineMode()
+  const knownWords = progress.knownWords ?? {}
+  const vocabulary = useMemo(
+    () =>
+      getVocabularyScore(
+        lesson.cues.map((cue) => cue.en),
+        knownWords,
+      ),
+    [lesson.cues, knownWords],
+  )
+  const wordIsKnown = word ? Boolean(knownWords[word.term.toLowerCase()]) : false
 
   const playerOptions = {
     initialPosition: saved?.completed ? 0 : saved?.position,
@@ -408,9 +426,19 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             <p class="mono-label text-base-content/40" aria-live="polite">
               {tAction(stage, 'subtitlesTitle')}
             </p>
-            <p class="font-mono text-[10px] text-base-content/30">
-              {activeIndex >= 0 ? `${activeIndex + 1}/${lesson.cues.length}` : lesson.cues.length}
-            </p>
+            <span class="flex items-center gap-2 font-mono text-[10px] text-base-content/30">
+              {vocabulary.total > 0 && (
+                <span
+                  class="rounded-full bg-base-100 px-2 py-0.5 text-base-content/40"
+                  title={`${vocabulary.known}/${vocabulary.total} ${tAction(stage, 'knownWords')}`}
+                >
+                  {vocabulary.pct}% {tAction(stage, 'known')}
+                </span>
+              )}
+              <span>
+                {activeIndex >= 0 ? `${activeIndex + 1}/${lesson.cues.length}` : lesson.cues.length}
+              </span>
+            </span>
           </div>
           <label class="flex h-10 items-center gap-2 rounded-xl bg-base-100 px-3">
             <Search class="h-3.5 w-3.5 text-base-content/35" />
@@ -434,6 +462,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               playing={playing}
               follow={follow}
               onSeek={seekTo}
+              onWord={setWord}
               onUserScroll={() => setFollow(false)}
               onShadow={repeatLine}
               shadowLine={shadowLine}
@@ -445,12 +474,33 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             />
           )}
           <p class="px-1 text-[11px] leading-relaxed text-base-content/40">
-            {tAction(stage, 'subtitlesNote')}
+            {tAction(stage, 'subtitlesNote')} {tAction(stage, 'wordTapHint')}
           </p>
           <LinePractice cue={activeCue} stage={stage} />
           <VideoPhraseReview cues={lesson.cues} />
         </div>
       </div>
+
+      <WordSheet
+        entry={word}
+        known={wordIsKnown}
+        stage={stage}
+        onClose={() => setWord(null)}
+        onMarkKnown={() => {
+          if (word) progressStore.markWordKnown(word.term)
+          setWord(null)
+        }}
+        onForget={() => {
+          if (word) progressStore.forgetWord(word.term)
+          setWord(null)
+        }}
+        onReviewLater={() => {
+          if (!word) return
+          progressStore.savePhrase(word.term, word.es, 'Vocabulario')
+          emitToast(`«${word.term}» añadida al diccionario para repasar.`, 'success')
+          setWord(null)
+        }}
+      />
 
       <div class="mt-5">
         <VideoComprehension

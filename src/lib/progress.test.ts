@@ -233,6 +233,17 @@ describe('progress', () => {
     expect(due).toContain(ex.id)
   })
 
+  it('marks glossary words as known once and forgets them on request', () => {
+    progressStore.markWordKnown('Deploy')
+    progressStore.markWordKnown('deploy')
+    const marks = progressStore.getState().knownWords
+    expect(Object.keys(marks)).toEqual(['deploy'])
+    expect(typeof marks.deploy).toBe('number')
+
+    progressStore.forgetWord('deploy')
+    expect(progressStore.getState().knownWords).toEqual({})
+  })
+
   it('phrasebook helpers: phraseId stable, save/review and due phrases', () => {
     const id = phraseId('Deploy the service')
     expect(id).toBe(phraseId('  Deploy   the service  '))

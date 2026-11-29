@@ -1,6 +1,7 @@
-import { Mic } from 'lucide-preact'
+import { LocateFixed, Mic } from 'lucide-preact'
 import { useEffect, useMemo, useRef } from 'preact/hooks'
 import type { VideoCue } from '../../data/learningResources'
+import { type GlossaryEntry, lookupWord, splitGlossaryWords } from '../../lib/glossary'
 import SavePhraseButton from '../session/SavePhraseButton'
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   shadowLabel: string
   matchLabel: string
   onSeek(seconds: number): void
+  /** Abre la ficha de una palabra del glosario técnico. */
+  onWord?(entry: GlossaryEntry): void
   /** Tiempo efectivo del reproductor, para resaltar la palabra que suena. */
   currentTime: number
 }
@@ -32,7 +35,49 @@ function splitHighlight(cue: VideoCue): string[] {
   return cue.en.split(pattern)
 }
 
-export function HighlightedText({ cue }: { cue: VideoCue }) {
+const WORD_BUTTON =
+  'cursor-pointer rounded-sm underline decoration-base-content/25 decoration-dotted underline-offset-[3px] transition hover:text-accent hover:decoration-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40'
+
+/** Pinta una frase y convierte en botón cada palabra del glosario. */
+function GlossaryWords({
+  text,
+  onWord,
+}: {
+  text: string
+  onWord?: (entry: GlossaryEntry) => void
+}) {
+  const segments = useMemo(() => splitGlossaryWords(text), [text])
+  return (
+    <>
+      {segments.map((segment, index) => {
+        if (!segment.entry || !onWord) return <span key={index}>{segment.text}</span>
+        const entry = segment.entry
+        return (
+          <button
+            key={index}
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              onWord(entry)
+            }}
+            title={`${entry.es} · ${entry.term}`}
+            class={WORD_BUTTON}
+          >
+            {segment.text}
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+export function HighlightedText({
+  cue,
+  onWord,
+}: {
+  cue: VideoCue
+  onWord?: (entry: GlossaryEntry) => void
+}) {
   const parts = useMemo(() => splitHighlight(cue), [cue])
   const words = useMemo(() => (cue.highlight ?? []).map((word) => word.toLowerCase()), [cue])
   return (
@@ -43,7 +88,7 @@ export function HighlightedText({ cue }: { cue: VideoCue }) {
             {part}
           </mark>
         ) : (
-          <span key={index}>{part}</span>
+          <GlossaryWords key={index} text={part} onWord={onWord} />
         ),
       )}
     </span>
@@ -55,10 +100,12 @@ export function KaraokeText({
   cue,
   currentTime,
   onDark = false,
+  onWord,
 }: {
   cue: VideoCue
   currentTime: number
   onDark?: boolean
+  onWord?: (entry: GlossaryEntry) => void
 }) {
   const words = useMemo(() => cue.en.split(/\s+/).filter(Boolean), [cue.en])
   if (!words.length) return <span>{cue.en}</span>
@@ -85,25 +132,38 @@ export function KaraokeText({
 
   return (
     <span>
-      {words.map((word, index) => (
-        <span
-          key={`${index}-${word}`}
-          class={
-            index === activeIndex
-              ? 'rounded bg-accent/25 px-0.5 text-accent'
-              : index < activeIndex
-                ? onDark
-                  ? 'text-white/45'
-                  : 'text-base-content/40'
-                : onDark
-                  ? 'text-white'
-                  : 'text-base-content/85'
-          }
-        >
-          {word}
-          {index < words.length - 1 ? ' ' : ''}
-        </span>
-      ))}
+      {words.map((word, index) => {
+        const color =
+          index === activeIndex
+            ? 'rounded bg-accent/25 px-0.5 text-accent'
+            : index < activeIndex
+              ? onDark
+                ? 'text-white/45'
+                : 'text-base-content/40'
+              : onDark
+                ? 'text-white'
+                : 'text-base-content/85'
+        const entry = onWord ? lookupWord(word) : null
+        const content = `${word}${index < words.length - 1 ? ' ' : ''}`
+        return entry && onWord ? (
+          <button
+            key={`${index}-${word}`}
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              onWord(entry)
+            }}
+            title={`${entry.es} · ${entry.term}`}
+            class={`${color} ${WORD_BUTTON}`}
+          >
+            {content}
+          </button>
+        ) : (
+          <span key={`${index}-${word}`} class={color}>
+            {content}
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -121,6 +181,7 @@ export default function SubtitleList({
   shadowLabel,
   matchLabel,
   onSeek,
+  onWord,
   currentTime,
 }: Props) {
   const activeRef = useRef<HTMLButtonElement>(null)
@@ -164,31 +225,35 @@ export default function SubtitleList({
               active ? 'bg-accent/10 ring-1 ring-accent/25' : 'hover:bg-base-200/70'
             }`}
           >
-            <button
-              ref={active ? activeRef : undefined}
-              type="button"
-              onClick={() => onSeek(cue.start)}
-              class="flex min-w-0 flex-1 items-start gap-2 text-left"
-              aria-label={`Ir a: ${cue.en}`}
-            >
-              <span class="min-w-0 flex-1">
-                <span
-                  class={`block font-mono text-[14px] leading-relaxed sm:text-[15px] ${active ? 'text-base-content' : 'text-base-content/70'}`}
-                >
-                  {active ? (
-                    <KaraokeText cue={cue} currentTime={currentTime} />
-                  ) : (
-                    <HighlightedText cue={cue} />
-                  )}
-                </span>
-                {active && cue.es && (
-                  <span class="mt-1 block text-[12.5px] text-base-content/60">{cue.es}</span>
+            <div class="min-w-0 flex-1">
+              <p
+                class={`block font-mono text-[14px] leading-relaxed sm:text-[15px] ${active ? 'text-base-content' : 'text-base-content/70'}`}
+              >
+                {active ? (
+                  <KaraokeText cue={cue} currentTime={currentTime} onWord={onWord} />
+                ) : (
+                  <HighlightedText cue={cue} onWord={onWord} />
                 )}
-              </span>
-            </button>
+              </p>
+              {active && cue.es && (
+                <p class="mt-1 block text-[12.5px] text-base-content/60">{cue.es}</p>
+              )}
+            </div>
             <span
-              class={`flex shrink-0 items-center gap-1 transition ${active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+              class={`flex shrink-0 items-center gap-0.5 transition ${
+                active ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+              }`}
             >
+              <button
+                ref={active ? activeRef : undefined}
+                type="button"
+                onClick={() => onSeek(cue.start)}
+                class="flex h-7 w-7 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-200 hover:text-accent"
+                aria-label={`Ir a: ${cue.en}`}
+                title="Ir a esta línea"
+              >
+                <LocateFixed class="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 onClick={() => onShadow(index, cue.en)}
@@ -196,7 +261,7 @@ export default function SubtitleList({
                 aria-label={`${shadowLabel}: ${cue.en}`}
                 title={shadowLabel}
               >
-                <Mic class="h-3.5 w-3.5" />
+                <Mic class="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <SavePhraseButton en={cue.en} es={cue.es ?? cue.en} source="VideoLab" />
             </span>

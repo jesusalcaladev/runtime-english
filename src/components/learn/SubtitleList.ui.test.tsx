@@ -67,6 +67,30 @@ describe('SubtitleList', () => {
     expect(onSeek).toHaveBeenCalledWith(8)
   })
 
+  it('opens the glossary entry when a word is tapped', () => {
+    const onWord = vi.fn()
+    render(
+      <SubtitleList
+        cues={[{ start: 0, end: 4, en: 'We deploy it now.' }]}
+        activeIndex={0}
+        playing={false}
+        follow
+        onShadow={vi.fn()}
+        shadowLine={null}
+        shadowScore={null}
+        listening="Escuchando…"
+        shadowLabel="Repetir esta línea"
+        matchLabel="Coincidencia"
+        onSeek={vi.fn()}
+        onWord={onWord}
+        currentTime={0}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'deploy' }))
+    expect(onWord).toHaveBeenCalledWith(expect.objectContaining({ term: 'deploy' }))
+  })
+
   it('keeps the static highlight on inactive cues', () => {
     renderList(0, 2)
     const mark = screen.getByText('listen first')
