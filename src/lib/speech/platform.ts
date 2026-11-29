@@ -5,6 +5,9 @@ const SETTINGS_STORAGE_KEYS = ['runtimeenglish_v3', 'runtimeenglish_v2'] as cons
 const TTS_RATE_MIN = 0.5
 const TTS_RATE_MAX = 2
 const DEFAULT_TTS_RATE = 1
+/** Same range the TtsStudio slider exposes, so stored values play as shown. */
+const TTS_PITCH_MIN = 0.7
+const TTS_PITCH_MAX = 1.4
 
 type SettingsEnvelope = {
   state?: unknown
@@ -77,7 +80,7 @@ export function isSpeechEnabled(): boolean {
 export function getSpeechPitch(): number {
   const pitch = readStoredSpeechSettings()?.ttsPitch
   if (typeof pitch !== 'number' || !Number.isFinite(pitch)) return 1
-  return Math.min(TTS_RATE_MAX, Math.max(TTS_RATE_MIN, pitch))
+  return Math.min(TTS_PITCH_MAX, Math.max(TTS_PITCH_MIN, pitch))
 }
 
 export function getPreferredVoiceName(): string | null {

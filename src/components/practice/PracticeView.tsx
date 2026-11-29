@@ -31,12 +31,12 @@ interface Props {
 }
 
 const MODE_OPTIONS = [
-  { id: 'review', label: 'Ejercicios (SRS) · Repasar hoy', short: 'Repasar' },
-  { id: 'weak', label: 'Ejercicios · Reforzar', short: 'Reforzar' },
-  { id: 'new', label: 'Ejercicios · Nuevos', short: 'Nuevos' },
-  { id: 'mix', label: 'Ejercicios · Mezcla inteligente', short: 'Mezcla' },
-  { id: 'phrases', label: 'Frases/Diccionario (flashcards)', short: 'Frases' },
-] as const satisfies ReadonlyArray<{ id: PracticeMode; label: string; short: string }>
+  { id: 'review', label: 'Repasar · SRS' },
+  { id: 'weak', label: 'Reforzar' },
+  { id: 'new', label: 'Nuevos' },
+  { id: 'mix', label: 'Mezcla' },
+  { id: 'phrases', label: 'Frases' },
+] as const satisfies ReadonlyArray<{ id: PracticeMode; label: string }>
 
 const COUNT_OPTIONS = [5, 10, 15] as const
 
@@ -149,18 +149,18 @@ export default function PracticeView({ items }: Props) {
       <section class="mt-5 rounded-2xl bg-base-200 p-3.5 sm:mt-6 sm:p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {MODE_OPTIONS.map(({ id, label, short }) => (
+            {MODE_OPTIONS.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
+                aria-pressed={mode === id}
                 onClick={() => {
                   setMode(id)
                   setSeed((s) => s + 1)
                 }}
                 class={`min-h-10 rounded-xl px-3 py-2 text-left text-[13px] transition sm:text-sm ${mode === id ? 'bg-base-content text-base-100' : 'bg-base-100 text-base-content/65 hover:text-base-content'}`}
               >
-                <span class="sm:hidden">{short}</span>
-                <span class="hidden sm:inline">{label}</span>
+                {label}
                 {id === 'review' && stats.dueReview > 0 && (
                   <span
                     class={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] ${mode === id ? 'bg-base-100/20 text-base-100' : 'bg-accent/20 text-accent'}`}
@@ -185,6 +185,8 @@ export default function PracticeView({ items }: Props) {
                 <button
                   key={n}
                   type="button"
+                  aria-pressed={count === n}
+                  aria-label={`${n} elementos`}
                   onClick={() => {
                     setCount(n)
                     setSeed((s) => s + 1)

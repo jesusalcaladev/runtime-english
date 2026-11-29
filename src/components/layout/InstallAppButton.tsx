@@ -5,17 +5,28 @@ import ResponsiveDialog from '../ui/ResponsiveDialog'
 const APK_DOWNLOAD_URL =
   'https://github.com/jesusalcaladev/runtime-english/releases/latest/download/RuntimeEnglish.apk'
 
+type InstallPromptEvent = Event & {
+  prompt?: () => Promise<void> | void
+  userChoice?: Promise<unknown>
+}
+
+type NavigatorWithExtras = Navigator & {
+  standalone?: boolean
+  platform?: string
+  userAgentData?: { platform?: string }
+}
+
 function isStandalone(): boolean {
   if (typeof window === 'undefined') return false
   return (
     window.matchMedia?.('(display-mode: standalone)').matches ||
-    (window.navigator as any).standalone === true
+    (window.navigator as NavigatorWithExtras).standalone === true
   )
 }
 
 function isNativeApp(): boolean {
   if (typeof window === 'undefined') return false
-  const cap = (window as any).Capacitor
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
   try {
     return typeof cap?.isNativePlatform === 'function' && cap.isNativePlatform()
   } catch {
@@ -25,7 +36,7 @@ function isNativeApp(): boolean {
 
 export default function InstallAppButton() {
   const [open, setOpen] = useState(false)
-  const [deferred, setDeferred] = useState<any>(null)
+  const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null)
   const [platform, setPlatform] = useState<'android' | 'ios' | 'other'>('other')
   const [hidden, setHidden] = useState(false)
 
@@ -36,21 +47,21 @@ export default function InstallAppButton() {
       return
     }
     const ua = window.navigator.userAgent || ''
+    const nav = window.navigator as NavigatorWithExtras
     const isiOS =
       /iPad|iPhone|iPod/.test(ua) ||
-      (((navigator as any).platform === 'MacIntel' ||
-        (navigator as any).userAgentData?.platform === 'macOS') &&
+      ((nav.platform === 'MacIntel' || nav.userAgentData?.platform === 'macOS') &&
         navigator.maxTouchPoints > 1)
     const isAndroid = /Android/i.test(ua)
     const p = isiOS ? 'ios' : isAndroid ? 'android' : 'other'
     setPlatform(p)
 
-    const onBip = (e: any) => {
+    const onBip = (e: Event) => {
       // En Android mostramos descarga directa del APK; no interceptar el prompt PWA
       // para evitar el warning "preventDefault() called... must call prompt()".
       if (p === 'android') return
-      e.preventDefault?.()
-      setDeferred(e)
+      e.preventDefault()
+      setDeferred(e as InstallPromptEvent)
     }
     window.addEventListener('beforeinstallprompt', onBip)
     return () => window.removeEventListener('beforeinstallprompt', onBip)
@@ -149,7 +160,7 @@ export default function InstallAppButton() {
         type="button"
         onClick={async () => {
           try {
-            deferred.prompt()
+            await deferred.prompt?.()
             await deferred.userChoice
           } catch {}
           setDeferred(null)
@@ -168,7 +179,7 @@ export default function InstallAppButton() {
     <a
       href={apkUrl}
       download="RuntimeEnglish.apk"
-      class="surface-soft hidden h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-300 hover:text-base-content md:inline-flex"
+      class="surface-soft inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-300 hover:text-base-content"
       title="Descargar APK"
       aria-label="Descargar APK"
     >

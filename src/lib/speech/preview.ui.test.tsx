@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   stopNativeSpeech: vi.fn().mockResolvedValue(undefined),
   speakWithGoogle: vi.fn().mockResolvedValue(true),
   stopGooglePlayback: vi.fn(),
+  ttsStartTimeoutForVoice: vi.fn(() => 700),
   stopKokoroPlayback: vi.fn(),
   isKokoroReady: vi.fn(() => false),
   speakWithKokoro: vi.fn().mockResolvedValue(true),
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getSpeechPitch: vi.fn(() => 1),
   getSpeechRate: vi.fn(() => 1),
   getSpeechEngine: vi.fn(() => 'system'),
+  getSpeechLanguage: vi.fn(() => 'en-US'),
   isNativePlatform: vi.fn(() => false),
 }))
 
@@ -28,6 +30,7 @@ vi.mock('./browser', () => ({
   noteSpeechCancel: mocks.noteSpeechCancel,
   speakNative: mocks.speakNative,
   stopNativeSpeech: mocks.stopNativeSpeech,
+  ttsStartTimeoutForVoice: mocks.ttsStartTimeoutForVoice,
 }))
 vi.mock('./google', () => ({
   speakWithGoogle: mocks.speakWithGoogle,
@@ -48,6 +51,7 @@ vi.mock('./platform', () => ({
   getSpeechPitch: mocks.getSpeechPitch,
   getSpeechRate: mocks.getSpeechRate,
   getSpeechEngine: mocks.getSpeechEngine,
+  getSpeechLanguage: mocks.getSpeechLanguage,
   isNativePlatform: mocks.isNativePlatform,
 }))
 

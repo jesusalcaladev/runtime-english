@@ -125,6 +125,22 @@ describe('web voice playback reliability', () => {
     // The stuck native queue was cancelled so it cannot blurt out minutes later.
     expect(synth.cancelCount).toBeGreaterThanOrEqual(1)
   }, 6_000)
+
+  it('skips a voice that just failed, then trusts it again once it speaks', async () => {
+    await expect(speakWeb('Never starts')).resolves.toBe(false)
+    // The next tap goes straight to the online voice instead of paying another
+    // 700 ms start deadline for a voice that cannot speak.
+    expect(hasUsableWebVoice()).toBe(false)
+
+    const retry = speakWeb('Starts now')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const utterance = FakeUtterance.instances.at(-1)
+    expect(utterance).toBeTruthy()
+    utterance?.onstart?.()
+    utterance?.onend?.()
+    await expect(retry).resolves.toBe(true)
+    expect(hasUsableWebVoice()).toBe(true)
+  }, 6_000)
 })
 
 describe('TTS watchdog helpers', () => {

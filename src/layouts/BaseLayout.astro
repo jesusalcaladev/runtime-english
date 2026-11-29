@@ -342,6 +342,30 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
 
         observePhrases();
         document.addEventListener("astro:page-load", observePhrases);
+
+        // Islas que se montan después (ejercicios, flashcards, resultados de
+        // búsqueda) añaden botones de voz nuevos. Observarlos también hace que
+        // su audio se prepare al entrar en pantalla, no al primer toque.
+        let scheduled = false;
+        const canWatchMutations = "MutationObserver" in window;
+        const scheduleObservePhrases = () => {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => {
+            scheduled = false;
+            observePhrases();
+          });
+        };
+        if (canWatchMutations) {
+          new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+              if (mutation.addedNodes.length > 0) {
+                scheduleObservePhrases();
+                return;
+              }
+            }
+          }).observe(document.body, { childList: true, subtree: true });
+        }
       }
     </script>
   </body>

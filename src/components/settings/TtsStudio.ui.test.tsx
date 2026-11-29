@@ -42,6 +42,7 @@ vi.mock('../../lib/speech', () => ({
   previewVoice: mocks.previewVoice,
   stopTts: mocks.stopTts,
   stopSpeech: vi.fn(),
+  isNativePlatform: vi.fn().mockReturnValue(false),
   warmSpeechEngine: vi.fn(),
   kokoroIsCached: vi.fn().mockReturnValue(false),
   loadKokoro: vi.fn(),
@@ -74,7 +75,7 @@ describe('TtsStudio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Detener voz' }))
     expect(mocks.stopTts).toHaveBeenCalled()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Modo fácil' })[0])
+    fireEvent.click(screen.getByRole('button', { name: /Modo fácil/i }))
     expect(mocks.setSettings).toHaveBeenCalledWith({
       ttsEngine: 'system',
       ttsRate: 1,

@@ -18,6 +18,35 @@ import {
 let cachedVoice: SpeechSynthesisVoice | null = null
 let voicesPromise: Promise<SpeechSynthesisVoice[]> | null = null
 /**
+ * A host voice that fails to start is remembered for a while: repeating the
+ * 700 ms start deadline on every tap was the main source of perceived delay on
+ * browsers with a broken voice (Brave/Linux). A successful start clears it.
+ */
+const WEB_VOICE_RETRY_MS = 2 * 60_000
+let webVoiceFailedAt = 0
+
+function noteWebVoiceFailure(): void {
+  webVoiceFailedAt = Date.now()
+}
+
+function noteWebVoiceSuccess(): void {
+  webVoiceFailedAt = 0
+}
+
+/** Errors that mean "this voice cannot speak here", not a transient cancel. */
+const FATAL_VOICE_ERRORS = new Set([
+  'synthesis-failed',
+  'synthesis-unavailable',
+  'voice-unavailable',
+  'language-unavailable',
+  'network',
+  'audio-hardware',
+])
+
+function webVoiceRecentlyFailed(): boolean {
+  return webVoiceFailedAt > 0 && Date.now() - webVoiceFailedAt < WEB_VOICE_RETRY_MS
+}
+/**
  * Chromium drops an utterance when `speak()` follows `cancel()` in the same
  * task. Every stop path flags this so the next line waits one frame before
  * speaking instead of silently failing.
@@ -127,6 +156,7 @@ export function primeWebVoices() {
  */
 export function hasUsableWebVoice(): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
+  if (webVoiceRecentlyFailed()) return false
   try {
     return window.speechSynthesis.getVoices().some(isEnglishVoice)
   } catch {
@@ -141,6 +171,7 @@ export function ttsStartTimeoutForVoice(voice: SpeechSynthesisVoice | null): num
 
 export async function stopNativeSpeech() {
   if (!isNativePlatform()) return
+  nativeStoppedAt = Date.now()
   try {
     const { TextToSpeech } = await import('@capacitor-community/text-to-speech')
     await TextToSpeech.stop()
@@ -152,6 +183,8 @@ export async function stopNativeSpeech() {
 type NativeVoiceChoice = { lang: string; voice?: number }
 /** One entry per accent: switching en-US/en-GB must not reuse the old voice. */
 const nativeVoicePromises = new Map<string, Promise<NativeVoiceChoice>>()
+/** `speak()` already stopped the engine, so `speakNative()` can skip a second round-trip. */
+let nativeStoppedAt = 0
 
 /** Resuelve la voz nativa una sola vez por idioma (evita consultarla en cada línea). */
 function resolveNativeVoice(): Promise<NativeVoiceChoice> {
@@ -235,7 +268,12 @@ export async function speakNative(
         },
       )
 
-    await TextToSpeech.stop().catch(() => undefined)
+    // `speak()` calls stopSpeech() immediately before this. Re-stopping costs a
+    // plugin round-trip, so only do it when playback was not just cleared.
+    if (Date.now() - nativeStoppedAt > 500) {
+      await TextToSpeech.stop().catch(() => undefined)
+    }
+    nativeStoppedAt = 0
     setSpeaking(button, true)
     try {
       if (await speakOnce(true)) return true
@@ -330,6 +368,7 @@ export async function speakWeb(
         if (finished) return
         if (!started) {
           started = true
+          noteWebVoiceSuccess()
           window.clearTimeout(startTimer)
           setSpeaking(button, true)
           // Bounded by a generous hard cap so long transcript lines still play,
@@ -358,6 +397,7 @@ export async function speakWeb(
           finish(!abortedByUs)
           return
         }
+        if (error && FATAL_VOICE_ERRORS.has(error)) noteWebVoiceFailure()
         // No 3x retry loop: fall back to the online voice immediately.
         finish(false)
       }
@@ -369,6 +409,7 @@ export async function speakWeb(
       startTimer = window.setTimeout(() => {
         if (started || finished) return
         abortedByUs = true
+        noteWebVoiceFailure()
         try {
           synth.cancel()
         } catch {}
@@ -387,7 +428,16 @@ export async function speakWeb(
       } catch {}
     }
 
-    if (needsReset) window.setTimeout(speakNow, 40)
-    else speakNow()
+    if (needsReset) {
+      // One frame is enough to leave Chromium's cancel task; waiting 40 ms on
+      // every tap was a visible delay.
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => speakNow())
+      } else {
+        window.setTimeout(speakNow, 40)
+      }
+    } else {
+      speakNow()
+    }
   })
 }

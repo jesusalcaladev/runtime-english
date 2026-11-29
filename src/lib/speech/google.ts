@@ -172,6 +172,8 @@ export function stopGooglePlayback(): void {
  */
 export function prefetchGooglePhrase(text: string, priority = false): void {
   if (typeof window === 'undefined') return
+  // Downloads cannot succeed offline; skip the queue instead of failing slowly.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return
   const lang = getSpeechLanguage()
   for (const chunk of splitGoogleText(text)) {
     const key = audioKey(chunk, lang)
@@ -224,7 +226,10 @@ async function playChunk(text: string, lang = getSpeechLanguage()): Promise<void
   const cached = audioCache.get(key)
   const audio = cached ?? createAudio(text, lang)
   if (!cached) cacheAudio(key, audio)
-  await waitForBuffer(audio)
+  // A prefetched chunk may still be downloading: give it a short head start.
+  // A fresh URL is better off calling play() immediately; the browser starts
+  // the stream as soon as it can, while waiting first added visible dead time.
+  if (cached) await waitForBuffer(audio)
   audio.playbackRate = Math.min(2, Math.max(0.5, getSpeechRate()))
   currentAudio = audio
 

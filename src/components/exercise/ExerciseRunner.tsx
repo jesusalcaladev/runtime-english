@@ -130,6 +130,8 @@ export default function ExerciseRunner({
   const micRetryTimerRef = useRef<number | null>(null)
   const autoCheckTimerRef = useRef<number | null>(null)
   const checkRef = useRef<() => void>(() => {})
+  const answerRef = useRef<HTMLTextAreaElement | null>(null)
+  const firstBlankRef = useRef<HTMLInputElement | null>(null)
 
   const exercise = exercises[index]
   const total = exercises.length
@@ -144,6 +146,18 @@ export default function ExerciseRunner({
     if (exercise?.type === 'fill-blank') setBlankValues(Array(exercise.blanks.length).fill(''))
     else setBlankValues([])
   }, [exercise?.id, exercise?.type])
+
+  // Desktop only: put the cursor in the answer field so the learner can start
+  // typing right away. On touch devices focusing would open the keyboard.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!window.matchMedia?.('(pointer: fine)').matches) return
+    const timer = window.setTimeout(() => {
+      const field = answerRef.current ?? firstBlankRef.current
+      field?.focus({ preventScroll: true })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [exercise?.id])
 
   const interaction = useMemo(
     () => ({
@@ -925,6 +939,7 @@ export default function ExerciseRunner({
                 rows={exercise.type === 'roleplay' ? 3 : 2}
                 placeholder={tAction(stage, 'typeAnswer')}
                 aria-label={tAction(stage, 'typeAnswer')}
+                ref={answerRef}
                 class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
                 spellcheck={false}
               />
@@ -953,6 +968,7 @@ export default function ExerciseRunner({
                 rows={2}
                 placeholder="Escribe lo que escuchaste…"
                 aria-label="Escribe lo que escuchaste"
+                ref={answerRef}
                 class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
                 spellcheck={false}
               />
@@ -1094,6 +1110,7 @@ export default function ExerciseRunner({
                 rows={2}
                 placeholder="Escribe o corrige lo reconocido…"
                 aria-label="Escribe o corrige lo reconocido"
+                ref={answerRef}
                 class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
                 spellcheck={false}
               />
@@ -1145,6 +1162,7 @@ export default function ExerciseRunner({
                             disabled={status === 'correct'}
                             placeholder={`Espacio ${i + 1}`}
                             aria-label={`Espacio ${i + 1}: completa la frase`}
+                            ref={i === 0 ? firstBlankRef : undefined}
                             autoComplete="off"
                             autoCapitalize="off"
                             autoCorrect="off"

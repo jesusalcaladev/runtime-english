@@ -1,9 +1,9 @@
 import {
   getWebVoices,
-  hasUsableWebVoice,
   noteSpeechCancel,
   speakNative,
   stopNativeSpeech,
+  ttsStartTimeoutForVoice,
 } from './browser'
 import { speakWithGoogle, stopGooglePlayback } from './google'
 import { isKokoroReady, speakWithKokoro, stopKokoroPlayback } from './kokoro'
@@ -11,11 +11,12 @@ import { getPiperStatus, speakWithPiper, stopPiperPlayback } from './piper'
 import {
   getPreferredVoiceName,
   getSpeechEngine,
+  getSpeechLanguage,
   getSpeechPitch,
   getSpeechRate,
   isNativePlatform,
 } from './platform'
-import { TTS_START_TIMEOUT_MS, ttsAttemptDeadlineMs, withFallback } from './watchdog'
+import { ttsAttemptDeadlineMs, withFallback } from './watchdog'
 
 /** Detiene cualquier reproducción en curso (web y nativa). */
 export async function stopTts(): Promise<void> {
@@ -43,87 +44,67 @@ function playOnlinePreview(text: string): Promise<boolean> {
 }
 
 /**
- * Reproduce una frase corta con la voz elegida.
- *
- * La señal de éxito es `onstart` (el audio ya se oye), no `onend` (que llega al
- * terminar la frase). Esperar a `onend` con un plazo de arranque hacería que una
- * muestra normal se cancelara a los ~1,2 s y saltara a la voz online.
+ * Muestra con la voz del navegador. `onstart` es la señal de éxito: el audio ya
+ * se oye aunque la frase todavía no haya terminado.
  */
-export async function previewVoice(text: string, voiceName?: string): Promise<boolean> {
-  await stopTts()
-
-  // La muestra debe probar el motor que realmente se usa en las lecciones.
-  const engine = getSpeechEngine()
-  if (engine === 'google') {
-    if (await playOnlinePreview(text)) return true
-    // On Android the device voice is still a valid fallback when the endpoint
-    // is blocked; always give audible feedback.
-    return isNativePlatform() ? speakNative(text).catch(() => false) : false
-  }
-  // A preview must not trigger Piper's large model download: use it only when
-  // it is already loaded (choosing Piper in Ajustes starts that download).
-  if (
-    engine === 'piper' &&
-    getPiperStatus().state === 'ready' &&
-    (await speakWithPiper(text).catch(() => false))
-  ) {
-    return true
-  }
-  // Nunca fuerza una descarga pesada sólo por probar: usa Kokoro si ya está listo.
-  if (engine === 'kokoro' && isKokoroReady() && (await speakWithKokoro(text).catch(() => false))) {
-    return true
-  }
-
-  // En el APK la voz que se usa de verdad es la nativa: probar con Google daría
-  // una muestra distinta (y fallaría sin red).
-  if (isNativePlatform()) {
-    const handled = await speakNative(text).catch(() => false)
-    return handled ? true : playOnlinePreview(text)
-  }
-
-  // Browsers without host voices (Brave/Linux) cannot preview a device voice.
-  // Use the fast online voice so the button always produces audible feedback.
-  if (!hasUsableWebVoice()) return playOnlinePreview(text)
-
+async function playWebPreview(text: string, voiceName?: string): Promise<boolean> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
 
   const voices = await getWebVoices(300)
-  const wanted = (voiceName ?? getPreferredVoiceName() ?? '').toLowerCase()
-  const voice =
-    (wanted ? voices.find((item) => item.name.toLowerCase() === wanted) : undefined) ??
-    voices.find((item) => item.lang.toLowerCase().startsWith('en')) ??
-    null
+  const english = voices.filter((voice) => voice.lang.toLowerCase().startsWith('en'))
+  if (english.length === 0) return false
 
-  const utterance = new SpeechSynthesisUtterance(text)
-  if (voice) utterance.voice = voice
-  utterance.lang = voice?.lang ?? 'en-US'
+  const wanted = (voiceName ?? getPreferredVoiceName() ?? '').trim().toLowerCase()
+  const language = getSpeechLanguage().toLowerCase()
+  const voice =
+    (wanted ? english.find((item) => item.name.toLowerCase() === wanted) : undefined) ??
+    english.find((item) => item.lang.toLowerCase() === language) ??
+    english[0]
+
+  // Chromium descarta una utterance dicha en la misma tarea que cancel(). Como
+  // stopTts() acaba de cancelar, esperamos un frame (≈16 ms) antes de hablar;
+  // esperar más solo añadía retardo perceptible a la muestra.
+  await new Promise<void>((resolve) => {
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve())
+      return
+    }
+    window.setTimeout(resolve, 30)
+  })
+
+  let utterance: SpeechSynthesisUtterance
+  try {
+    utterance = new SpeechSynthesisUtterance(text)
+  } catch {
+    return false
+  }
+
+  utterance.voice = voice
+  utterance.lang = voice.lang || getSpeechLanguage()
   utterance.rate = getSpeechRate()
   utterance.pitch = getSpeechPitch()
   utterance.volume = 1
 
+  const startTimeout = ttsStartTimeoutForVoice(voice)
   const spoke = await withFallback(
     new Promise<boolean>((resolve) => {
       let settled = false
-      let guard = 0
       const finish = (ok: boolean) => {
         if (settled) return
         settled = true
-        if (guard) window.clearTimeout(guard)
         resolve(ok)
       }
-      // Resolves as soon as the device voice actually starts: the user can hear
-      // the rest of the sample even though onend will not fire for several seconds.
       utterance.onstart = () => finish(true)
       utterance.onend = () => finish(true)
       utterance.onerror = () => finish(false)
-      guard = window.setTimeout(() => finish(false), TTS_START_TIMEOUT_MS + 500)
       try {
         window.speechSynthesis.speak(utterance)
+        window.speechSynthesis.resume()
       } catch {
         finish(false)
       }
     }),
-    TTS_START_TIMEOUT_MS + 1_000,
+    startTimeout + 1_000,
     false,
     () => {
       try {
@@ -134,9 +115,56 @@ export async function previewVoice(text: string, voiceName?: string): Promise<bo
       }
     },
   )
-  if (spoke) return true
+  if (!spoke) {
+    // Una utterance cancelada por nuestro plazo no debe quedar sonando después.
+    try {
+      window.speechSynthesis.cancel()
+      noteSpeechCancel()
+    } catch {
+      // Best effort.
+    }
+  }
+  return spoke
+}
 
-  // The device voice was present but failed to start: still give the learner
-  // audible feedback through the fast online voice.
+/**
+ * Reproduce una frase corta con la voz elegida.
+ *
+ * Prueba primero el motor activo y cae al resto de motores disponibles, de
+ * forma que el botón siempre dé audio si alguno funciona. La señal de éxito es
+ * `onstart` (el audio ya se oye), no `onend`.
+ */
+export async function previewVoice(text: string, voiceName?: string): Promise<boolean> {
+  await stopTts()
+
+  const engine = getSpeechEngine()
+
+  if (engine === 'google') {
+    if (await playOnlinePreview(text)) return true
+    if (isNativePlatform()) return speakNative(text).catch(() => false)
+    return playWebPreview(text, voiceName)
+  }
+
+  // Una muestra nunca fuerza la descarga de un modelo pesado: Piper y Kokoro
+  // solo se usan si ya están cargados.
+  if (
+    engine === 'piper' &&
+    getPiperStatus().state === 'ready' &&
+    (await speakWithPiper(text).catch(() => false))
+  ) {
+    return true
+  }
+  if (engine === 'kokoro' && isKokoroReady() && (await speakWithKokoro(text).catch(() => false))) {
+    return true
+  }
+
+  // En el APK la voz que se usa de verdad es la nativa.
+  if (isNativePlatform()) {
+    if (await speakNative(text).catch(() => false)) return true
+    return playOnlinePreview(text)
+  }
+
+  // Web: voz del dispositivo (o la elegida) y, si no arranca, voz online.
+  if (await playWebPreview(text, voiceName)) return true
   return playOnlinePreview(text)
 }

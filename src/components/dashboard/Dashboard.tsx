@@ -4,7 +4,6 @@ import {
   Award,
   BarChart3,
   BookText,
-  Brain,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -201,44 +200,7 @@ export default function Dashboard({
     <div class="app-container animate-fade-up">
       {!state.settings.onboarded && <OnboardingCard />}
 
-      {/* Banner/CTA persistente si hay repasos pendientes */}
-      {state.settings.onboarded && totalDue > 0 && (
-        <section class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-accent/[0.08] p-4">
-          <div class="flex min-w-0 items-start gap-3">
-            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <Brain class="h-4 w-4" />
-            </span>
-            <div class="min-w-0">
-              <p class="text-sm font-medium">
-                Tienes {totalDue} repaso{totalDue === 1 ? '' : 's'} hoy
-              </p>
-              <p class="mt-1 hidden text-[11px] leading-relaxed text-base-content/60 sm:block">
-                {review.due > 0 && duePhrases > 0
-                  ? `${review.due} ejercicio${review.due === 1 ? '' : 's'} (SRS) y ${duePhrases} frase${duePhrases === 1 ? '' : 's'} del diccionario (flashcards) listas para repasar.`
-                  : review.due > 0
-                    ? `${review.due} ejercicio${review.due === 1 ? '' : 's'} vencido${review.due === 1 ? '' : 's'} por repaso espaciado.`
-                    : `${duePhrases} frase${duePhrases === 1 ? '' : 's'} del diccionario lista${duePhrases === 1 ? '' : 's'} para flashcards.`}
-              </p>
-            </div>
-          </div>
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <a href={route(reviewHref)} class="btn btn-primary btn-sm h-9 gap-1.5 rounded-xl px-3">
-              <RotateCcw class="h-3.5 w-3.5" />{' '}
-              {review.due > 0 ? 'Repasar ejercicios' : 'Flashcards'}
-            </a>
-            {review.due > 0 && duePhrases > 0 && (
-              <a
-                href={route('/dictionary?review=1')}
-                class="btn btn-ghost btn-sm h-9 gap-1.5 rounded-xl bg-base-100/70 px-3"
-              >
-                <BookText class="h-3.5 w-3.5" /> Frases ({duePhrases})
-              </a>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Bloque 1: Acción inmediata (Continuar + Repasar hoy unificado) */}
+      {/* Acción inmediata: continuar la sesión y, si toca, repasar. */}
       <section class="relative mt-2 overflow-hidden rounded-[24px] bg-base-200 p-3.5 sm:rounded-[28px] sm:p-8">
         <div class="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-accent/[0.07] blur-3xl" />
         <div class="relative">

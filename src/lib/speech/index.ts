@@ -55,7 +55,13 @@ export {
   stopPiperPlayback,
   subscribePiperStatus,
 } from './piper'
-export { getSpeechLanguage, getSpeechRate, isSpeechEnabled } from './platform'
+export {
+  getSpeechEngine,
+  getSpeechLanguage,
+  getSpeechRate,
+  isNativePlatform,
+  isSpeechEnabled,
+} from './platform'
 export { previewVoice, stopTts } from './preview'
 export {
   ensureMicrophonePermission,
@@ -407,8 +413,14 @@ export function stopSpeech(): void {
   stopGooglePlayback()
 
   try {
-    window.speechSynthesis?.cancel()
-    noteSpeechCancel()
+    const synth = window.speechSynthesis
+    // Cancelling an idle queue only marks it dirty: the next utterance then
+    // waits 40 ms to dodge Chromium's cancel race. First taps on a quiet queue
+    // should speak right away, so cancel only when something is actually queued.
+    if (synth && (synth.speaking || synth.pending)) {
+      synth.cancel()
+      noteSpeechCancel()
+    }
   } catch {
     // Ignore browser synthesis shutdown errors.
   }
@@ -485,6 +497,10 @@ async function tryKokoroPlayback(text: string, button?: HTMLElement | null): Pro
 
 /** Bounded Google playback, shared by the system fallback and the Google engine. */
 function tryOnlinePlayback(text: string, button?: HTMLElement | null): Promise<boolean> {
+  // Offline: don't make the learner wait for a request that cannot succeed.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return Promise.resolve(false)
+  }
   return withFallback(
     speakWithGoogle(text, button).catch(() => false),
     ttsAttemptDeadlineMs(text),
@@ -626,12 +642,9 @@ export function speak(text: string, button?: HTMLElement | null, style?: SpeechS
   const cleanText = normalizeSpeechText(text)
   if (!cleanText || !isSpeechEnabled()) return
 
-  // Immediate visual feedback while engine/voices/audio warm up.
+  // Stop any previous line and reset button states before showing the spinner.
+  stopSpeech()
   setSpeakLoading(button, true)
-  setSpeaking(button, false)
-  stopSpeech() // Stop previous playback and clear previous button states.
-  setSpeakLoading(button, true)
-  setSpeaking(button, false)
   warmSpeechEngine()
 
   void withTimeout(playSpeech(cleanText, button, style), TTS_LINE_TIMEOUT_MS + 2_000, () =>
