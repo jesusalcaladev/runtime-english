@@ -79,10 +79,8 @@ describe('VideoLibrary', () => {
       target: { value: 'shortest' },
     })
 
-    const cards = [...container.querySelectorAll('button')].filter((button) =>
-      button.className.includes('overflow-hidden'),
-    )
+    const rows = [...container.querySelectorAll('[data-video-row]')]
     const shortest = [...lessons].sort((a, b) => a.durationSeconds - b.durationSeconds)[0]
-    expect(cards[0].textContent).toContain(shortest.title)
+    expect(rows[0].textContent).toContain(shortest.title)
   })
 })

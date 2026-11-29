@@ -100,6 +100,22 @@ const STAGE_LABEL = { es: 'Español', mixed: 'Mixto', en: 'English' } as const
 
 type SectionId = 'profile' | 'account' | 'appearance' | 'audio' | 'permissions' | 'about' | 'data'
 
+const SECTION_IDS: readonly SectionId[] = [
+  'profile',
+  'account',
+  'appearance',
+  'audio',
+  'permissions',
+  'about',
+  'data',
+]
+
+function readSectionHash(): SectionId | null {
+  if (typeof window === 'undefined') return null
+  const id = window.location.hash.replace('#', '')
+  return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : null
+}
+
 function SectionCard({
   id,
   title,
@@ -120,7 +136,7 @@ function SectionCard({
   children: preact.ComponentChildren
 }) {
   return (
-    <section id={id} class="rounded-3xl bg-base-200 p-1.5 sm:p-2">
+    <section id={id} class="scroll-mt-24 rounded-3xl bg-base-200 p-1.5 sm:p-2">
       <button
         type="button"
         onClick={onToggle}
@@ -208,7 +224,7 @@ export default function SettingsPanel() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
     profile: true,
-    account: true,
+    account: false,
     appearance: false,
     audio: false,
     permissions: false,
@@ -226,6 +242,21 @@ export default function SettingsPanel() {
   >(null)
   const nativeAndroid = isNativeAndroid()
   const updateManifestUrl = getAppUpdateManifestUrl()
+
+  // Deep links (#audio, #permissions…) open and reveal the matching section.
+  useEffect(() => {
+    function applyHash() {
+      const id = readSectionHash()
+      if (!id) return
+      setOpen((o) => (o[id] ? o : { ...o, [id]: true }))
+      requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    applyHash()
+    window.addEventListener('hashchange', applyHash)
+    return () => window.removeEventListener('hashchange', applyHash)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -405,7 +436,16 @@ export default function SettingsPanel() {
         : 'Inglés desbloqueado'
 
   function toggle(id: SectionId) {
-    setOpen((o) => ({ ...o, [id]: !o[id] }))
+    const next = !open[id]
+    setOpen((o) => ({ ...o, [id]: next }))
+    syncHash(next ? id : null)
+  }
+
+  /** Keeps the URL shareable for the section the user is looking at. */
+  function syncHash(id: SectionId | null) {
+    if (typeof window === 'undefined') return
+    const base = `${window.location.pathname}${window.location.search}`
+    window.history.replaceState(null, '', id ? `${base}#${id}` : base)
   }
 
   function exportProgress() {
@@ -1041,41 +1081,52 @@ export default function SettingsPanel() {
         <div class="space-y-5">
           <TtsStudio />
 
-          <div class="rounded-2xl bg-base-100/45 p-4">
-            <div class="flex items-center gap-2">
-              <Bell class="h-4 w-4 text-base-content/50" />
-              <h3 class="text-sm font-medium">Recordatorios de racha</h3>
+          <div class="space-y-3">
+            <div>
+              <h3 class="flex items-center gap-2 text-sm font-medium">
+                <Bell class="h-4 w-4 shrink-0 text-base-content/50" />
+                Recordatorios de racha
+              </h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
+                Un aviso al día para no perder el hábito.
+              </p>
             </div>
-            <div class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-base-100/50 p-3.5">
-              <div>
-                <p class="text-xs font-medium">Recordatorio diario</p>
-                <p class="mt-1 text-[11px] leading-relaxed text-base-content/60">
-                  Aviso diario para mantener tu racha.
-                </p>
+
+            <div class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/45">
+              <div class="flex items-center justify-between gap-3 px-3.5 py-3">
+                <div class="min-w-0">
+                  <p class="text-[12px] font-medium">Recordatorio diario</p>
+                  <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
+                    {state.settings.reminders.enabled
+                      ? 'Notificación local en la app Android; en web, aviso dentro de la app.'
+                      : 'Actívalo para mantener el hábito.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={state.settings.reminders.enabled}
+                  aria-label="Activar o desactivar recordatorios"
+                  onClick={() =>
+                    progressStore.setSettings({
+                      reminders: {
+                        ...state.settings.reminders,
+                        enabled: !state.settings.reminders.enabled,
+                      },
+                    })
+                  }
+                  class={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
+                >
+                  <span
+                    class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
+                  />
+                </button>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={state.settings.reminders.enabled}
-                aria-label="Activar o desactivar recordatorios"
-                onClick={() =>
-                  progressStore.setSettings({
-                    reminders: {
-                      ...state.settings.reminders,
-                      enabled: !state.settings.reminders.enabled,
-                    },
-                  })
-                }
-                class={`relative h-6 w-11 shrink-0 rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
+
+              <label
+                class={`flex items-center justify-between gap-3 px-3.5 py-3 transition ${state.settings.reminders.enabled ? '' : 'opacity-50'}`}
               >
-                <span
-                  class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
-                />
-              </button>
-            </div>
-            <div class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-base-100/50 p-3.5">
-              <label class="space-y-1.5">
-                <span class="text-[11px] font-medium text-base-content/45">Hora del aviso</span>
+                <span class="text-[12px] font-medium">Hora del aviso</span>
                 <input
                   type="time"
                   value={state.settings.reminders.time}
@@ -1088,14 +1139,9 @@ export default function SettingsPanel() {
                       },
                     })
                   }
-                  class="h-10 w-36 rounded-xl bg-base-100 px-3 text-sm text-base-content disabled:opacity-50"
+                  class="h-8 rounded-full bg-base-100 px-3 font-mono text-[12px] text-base-content ring-1 ring-base-content/10 disabled:cursor-not-allowed"
                 />
               </label>
-              <p class="flex-1 text-[11px] leading-relaxed text-base-content/45">
-                {state.settings.reminders.enabled
-                  ? 'Notificación local en app Android; en web, aviso dentro de la app.'
-                  : 'Actívalo para mantener el hábito.'}
-              </p>
             </div>
           </div>
         </div>

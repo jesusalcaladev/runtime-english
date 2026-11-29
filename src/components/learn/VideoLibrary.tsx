@@ -20,7 +20,7 @@ function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function VideoCard({
+function VideoRow({
   lesson,
   stage,
   resumePct,
@@ -33,64 +33,55 @@ function VideoCard({
   watched: boolean
   onOpen(): void
 }) {
-  const [imageFailed, setImageFailed] = useState(false)
+  const inProgress = resumePct > 1 && !watched
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      class="group flex flex-col overflow-hidden rounded-3xl bg-base-200 text-left ring-1 ring-base-content/[0.04] transition duration-200 hover:-translate-y-0.5 hover:ring-accent/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      <div class="relative aspect-video overflow-hidden bg-black">
-        {imageFailed ? (
-          <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent/25 via-base-300 to-base-200 p-3 text-center">
-            <span class="line-clamp-2 text-[11px] font-medium text-base-content/60">
-              {lesson.topic}
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        data-video-row
+        class="group flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-base-100/60 focus:outline-none focus-visible:bg-base-100/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-4"
+      >
+        <span
+          class={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${watched ? 'bg-accent/10 text-accent' : 'bg-base-100 text-base-content/35'} group-hover:bg-accent group-hover:text-accent-content`}
+        >
+          <Play class="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center gap-1.5">
+            <span class="truncate text-[13px] font-medium leading-snug text-base-content/90 transition group-hover:text-base-content">
+              {lesson.title}
             </span>
-          </div>
-        ) : (
-          <img
-            src={`https://i.ytimg.com/vi/${lesson.youtubeId}/hqdefault.jpg`}
-            alt=""
-            loading="lazy"
-            onError={() => setImageFailed(true)}
-            class="h-full w-full object-cover opacity-85 transition duration-300 group-hover:scale-[1.03] group-hover:opacity-100"
-          />
-        )}
-        <span class="absolute inset-0 flex items-center justify-center">
-          <span class="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/30 backdrop-blur-sm transition group-hover:scale-105 group-hover:bg-accent group-hover:text-accent-content">
-            <Play class="h-5 w-5 fill-current" />
+            {watched && (
+              <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-1.5 py-0.5 text-[9px] font-medium text-accent">
+                <Check class="h-2.5 w-2.5" aria-hidden="true" />
+                <span class="hidden sm:inline">{tAction(stage, 'watched')}</span>
+              </span>
+            )}
+          </span>
+          <span class="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-base-content/45">
+            <span class="truncate">{lesson.channel}</span>
+            <span aria-hidden="true" class="text-base-content/25">
+              ·
+            </span>
+            <span class="hidden shrink-0 truncate sm:inline">{lesson.topic}</span>
+            <span aria-hidden="true" class="hidden text-base-content/25 sm:inline">
+              ·
+            </span>
+            <span class="flex shrink-0 items-center gap-1 font-mono">
+              <Clock class="h-2.5 w-2.5" aria-hidden="true" />
+              {formatDuration(lesson.durationSeconds)}
+            </span>
+            {inProgress && (
+              <span class="shrink-0 font-mono font-medium text-accent">{resumePct}%</span>
+            )}
           </span>
         </span>
-        <span class="absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 font-mono text-[10px] text-white">
-          <Clock class="h-2.5 w-2.5" /> {formatDuration(lesson.durationSeconds)}
-        </span>
-        <span class="absolute left-2 top-2 rounded-full bg-base-100/85 px-2 py-0.5 font-mono text-[9px] text-base-content/60 backdrop-blur-sm">
+        <span class="shrink-0 rounded-full bg-base-100 px-2 py-0.5 font-mono text-[9px] text-base-content/45">
           {lesson.level}
         </span>
-        {watched && (
-          <span class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[9px] font-medium text-accent-content">
-            <Check class="h-2.5 w-2.5" /> {tAction(stage, 'watched')}
-          </span>
-        )}
-        {resumePct > 1 && !watched && (
-          <span class="absolute inset-x-0 bottom-0 h-1 bg-black/40">
-            <span class="block h-full bg-accent" style={{ width: `${resumePct}%` }} />
-          </span>
-        )}
-      </div>
-      <div class="flex flex-1 flex-col gap-2 p-4">
-        <p class="mono-label text-accent/75">{lesson.topic}</p>
-        <p class="text-[15px] font-semibold leading-snug text-base-content/90 transition group-hover:text-base-content">
-          {lesson.title}
-        </p>
-        <p class="text-[11px] text-base-content/45">{lesson.channel}</p>
-        {resumePct > 1 && !watched && (
-          <p class="mt-auto pt-1 text-[10px] font-medium text-accent/80">
-            {tAction(stage, 'resume')} · {resumePct}%
-          </p>
-        )}
-      </div>
-    </button>
+      </button>
+    </li>
   )
 }
 
@@ -338,11 +329,11 @@ export default function VideoLibrary({ lessons }: Props) {
           </button>
         </div>
       ) : (
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-200">
           {visible.map((lesson) => {
             const entry = progress[lesson.id]
             return (
-              <VideoCard
+              <VideoRow
                 key={lesson.id}
                 lesson={lesson}
                 stage={stage}
@@ -354,7 +345,7 @@ export default function VideoLibrary({ lessons }: Props) {
               />
             )
           })}
-        </div>
+        </ul>
       )}
     </section>
   )

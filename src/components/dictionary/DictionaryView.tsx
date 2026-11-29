@@ -314,7 +314,7 @@ export default function DictionaryView() {
             )}
           </div>
         ) : (
-          <div class="grid gap-3 sm:grid-cols-2">
+          <ul class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-200">
             {filtered.map((entry) => (
               <PhraseCard
                 key={entry.id}
@@ -324,7 +324,7 @@ export default function DictionaryView() {
                 onClose={() => setEditingId(null)}
               />
             ))}
-          </div>
+          </ul>
         )}
       </section>
 
@@ -435,30 +435,35 @@ function PhraseCard({
   }
 
   return (
-    <article class="flex flex-col rounded-2xl bg-base-200 p-4">
-      <div class="flex items-start justify-between gap-2">
+    <li
+      class={`px-3.5 py-3.5 transition sm:px-4 ${editing ? 'bg-base-100/30' : 'hover:bg-base-100/40'}`}
+    >
+      <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
-          <div class="inline-flex max-w-full items-center rounded-xl bg-accent/[0.08] px-3 py-1.5 ring-1 ring-accent/15">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p class="truncate font-mono text-[14px] font-medium text-base-content">{entry.en}</p>
+            <span class={`rounded-full px-2 py-0.5 text-[9px] font-medium ${m.tone}`}>
+              {m.label}
+            </span>
+            <span class={`rounded-full px-2 py-0.5 text-[9px] font-medium ${diff.cls}`}>
+              {diff.label}
+            </span>
           </div>
-          <p class="mt-2 text-[13px] leading-relaxed text-base-content/70">
-            <span class="font-medium text-base-content/65">Significado: </span>
-            {entry.es || '—'}
-          </p>
+          <p class="mt-1 text-[12.5px] leading-relaxed text-base-content/60">{entry.es || '—'}</p>
           {entry.userExample && (
-            <p class="hint-text mt-1.5 rounded-lg bg-base-100/60 px-2.5 py-2">
-              <span class="font-medium text-base-content/75">Tu ejemplo: </span>
+            <p class="mt-1 text-[11.5px] leading-relaxed text-base-content/50">
+              <span class="font-medium text-base-content/65">Ejemplo: </span>
               <span class="font-mono">{entry.userExample}</span>
             </p>
           )}
           {entry.notes && (
-            <p class="hint-text mt-1.5">
-              <span class="font-medium text-base-content/75">Nota: </span>
+            <p class="mt-1 text-[11.5px] leading-relaxed text-base-content/50">
+              <span class="font-medium text-base-content/65">Nota: </span>
               {entry.notes}
             </p>
           )}
           {(entry.tags?.length ?? 0) > 0 && (
-            <div class="mt-2 hidden flex-wrap gap-1 sm:flex">
+            <div class="mt-1.5 hidden flex-wrap gap-1 sm:flex">
               {entry.tags?.map((t) => (
                 <span
                   key={t}
@@ -518,19 +523,6 @@ function PhraseCard({
             <Trash2 class="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <span class={`rounded-full px-2.5 py-1 text-[10px] font-medium ${m.tone}`}>{m.label}</span>
-        <span class={`rounded-full px-2.5 py-1 text-[10px] font-medium ${diff.cls}`}>
-          {diff.label}
-        </span>
-      </div>
-      <div class="mt-2 h-1 w-full overflow-hidden rounded-full bg-base-content/[0.07]">
-        <div
-          class="h-full rounded-full bg-accent/70 transition-[width] duration-500"
-          style={{ width: `${m.pct}%` }}
-        />
       </div>
 
       {editing && (
@@ -612,6 +604,6 @@ function PhraseCard({
           </div>
         </div>
       )}
-    </article>
+    </li>
   )
 }

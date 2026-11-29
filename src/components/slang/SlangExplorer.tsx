@@ -179,86 +179,77 @@ export default function SlangExplorer({ entries }: Props) {
           </button>
         </div>
       ) : (
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-200">
           {filtered.map((entry) => {
             const saved = state.savedSlang.includes(entry.id)
             const categoryLabel = CATEGORIES.find((item) => item.id === entry.category)?.label
             return (
-              <article
+              <li
                 key={entry.id}
-                class={`group flex flex-col rounded-2xl p-4 transition ${
-                  saved ? 'bg-accent/[0.06]' : 'bg-base-200 hover:bg-base-300/55'
+                class={`flex items-start gap-3 px-3.5 py-3.5 transition sm:px-4 ${
+                  saved ? 'bg-accent/[0.045]' : 'hover:bg-base-100/50'
                 }`}
               >
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <h3 class="font-mono text-[15px] font-medium tracking-tight">{entry.term}</h3>
-                      <span
-                        class={`rounded-full px-2 py-0.5 text-[8px] font-medium tracking-wide ${
-                          entry.status === '2026'
-                            ? 'bg-accent/10 text-accent'
-                            : entry.status === 'en alza'
-                              ? 'bg-info/10 text-info'
-                              : 'bg-base-100/60 text-base-content/35'
-                        }`}
-                      >
-                        {entry.status}
-                      </span>
-                    </div>
-                    <p class="mt-1 text-[12px] text-base-content/55">
-                      {categoryLabel} · {entry.register}
-                    </p>
-                  </div>
-                  <div class="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      data-speak={entry.term}
-                      aria-label={`Escuchar término: ${entry.term}`}
-                      title={`Escuchar ${entry.term}`}
-                      class="speak-btn flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-base-content/30 transition hover:bg-base-100 hover:text-base-content/70 hover:scale-[1.03] active:scale-95"
-                    >
-                      <Volume2 class="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => progressStore.toggleSavedSlang(entry.id)}
-                      class={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-                        saved
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 class="font-mono text-[14px] font-medium tracking-tight">{entry.term}</h3>
+                    <span
+                      class={`rounded-full px-2 py-0.5 text-[8px] font-medium tracking-wide ${
+                        entry.status === '2026'
                           ? 'bg-accent/10 text-accent'
-                          : 'text-base-content/20 hover:bg-base-100 hover:text-base-content/60'
+                          : entry.status === 'en alza'
+                            ? 'bg-info/10 text-info'
+                            : 'bg-base-100/60 text-base-content/35'
                       }`}
-                      aria-label={saved ? 'Quitar de guardados' : 'Guardar término'}
-                      aria-pressed={saved}
                     >
-                      {saved ? <BookmarkCheck class="h-4 w-4" /> : <Bookmark class="h-4 w-4" />}
-                    </button>
+                      {entry.status}
+                    </span>
+                    <span class="text-[10px] text-base-content/35">
+                      {categoryLabel} · {entry.register}
+                    </span>
                   </div>
-                </div>
-
-                <p class="mt-3 flex-1 text-[13px] leading-relaxed text-base-content/70">
-                  {entry.meaningEs}
-                </p>
-
-                <div class="mt-3 rounded-xl bg-base-100/60 px-3 py-2.5">
-                  <p class="text-[13px] italic leading-relaxed text-base-content/85">
+                  <p class="mt-1 text-[12.5px] leading-relaxed text-base-content/70">
+                    {entry.meaningEs}
+                  </p>
+                  <p class="mt-1 text-[12px] italic leading-relaxed text-base-content/45">
                     “{entry.example}”
+                    <span class="not-italic text-base-content/35"> — {entry.exampleEs}</span>
                   </p>
-                  <p class="mt-1 text-[12px] leading-relaxed text-base-content/55">
-                    {entry.exampleEs}
-                  </p>
+                  {entry.caution && (
+                    <p class="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-warning/85">
+                      <TriangleAlert class="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                      {entry.caution}
+                    </p>
+                  )}
                 </div>
-
-                {entry.caution && (
-                  <div class="mt-2.5 flex items-start gap-1.5 px-0.5">
-                    <TriangleAlert class="mt-0.5 h-3 w-3 shrink-0 text-warning/70" />
-                    <p class="text-[11px] leading-relaxed text-warning/90">{entry.caution}</p>
-                  </div>
-                )}
-              </article>
+                <div class="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    data-speak={entry.term}
+                    aria-label={`Escuchar término: ${entry.term}`}
+                    title={`Escuchar ${entry.term}`}
+                    class="speak-btn flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-base-content/30 transition hover:bg-base-100 hover:text-base-content/70 hover:scale-[1.03] active:scale-95"
+                  >
+                    <Volume2 class="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => progressStore.toggleSavedSlang(entry.id)}
+                    class={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                      saved
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-base-content/20 hover:bg-base-100 hover:text-base-content/60'
+                    }`}
+                    aria-label={saved ? 'Quitar de guardados' : 'Guardar término'}
+                    aria-pressed={saved}
+                  >
+                    {saved ? <BookmarkCheck class="h-4 w-4" /> : <Bookmark class="h-4 w-4" />}
+                  </button>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )
