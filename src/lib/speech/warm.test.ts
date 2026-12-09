@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getWebVoices: vi.fn(),
   prefetchGooglePhrase: vi.fn(),
   getGooglePhraseStatus: vi.fn(() => ({ ready: 0, total: 0 })),
+  isGooglePhraseReady: vi.fn(() => false),
   speakWithGoogle: vi.fn(),
   stopGooglePlayback: vi.fn(),
   canAutoLoadKokoroInBackground: vi.fn(() => true),
@@ -75,6 +76,7 @@ vi.mock('./browser', () => ({
 }))
 vi.mock('./google', () => ({
   getGooglePhraseStatus: mocks.getGooglePhraseStatus,
+  isGooglePhraseReady: mocks.isGooglePhraseReady,
   prefetchGooglePhrase: mocks.prefetchGooglePhrase,
   speakWithGoogle: mocks.speakWithGoogle,
   stopGooglePlayback: mocks.stopGooglePlayback,
@@ -142,6 +144,7 @@ vi.mock('./recognition', () => ({
 import {
   getSpeechPhraseStatus,
   primeSpeechPhrase,
+  speak,
   warmSessionPhrases,
   warmSpeechEngine,
   warmSpeechPhrases,
@@ -290,5 +293,35 @@ describe('warmSpeechEngine', () => {
     mocks.isNativePlatform.mockReturnValue(true)
     warmSpeechEngine()
     expect(mocks.loadPiper).not.toHaveBeenCalled()
+  })
+})
+
+describe('speak routing', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.getSpeechEngine.mockReturnValue('system')
+    mocks.isNativePlatform.mockReturnValue(false)
+    mocks.isSpeechEnabled.mockReturnValue(true)
+    mocks.hasUsableWebVoice.mockReturnValue(true)
+    mocks.isGooglePhraseReady.mockReturnValue(false)
+    mocks.speakWithGoogle.mockResolvedValue(true)
+    mocks.speakWeb.mockResolvedValue(true)
+    Object.defineProperty(window, 'speechSynthesis', { value: {}, configurable: true })
+  })
+
+  it('plays already-downloaded online audio before starting a host voice', async () => {
+    mocks.isGooglePhraseReady.mockReturnValue(true)
+    speak('Ready line')
+    await settle()
+    expect(mocks.speakWithGoogle).toHaveBeenCalled()
+    expect(mocks.speakWeb).not.toHaveBeenCalled()
+  })
+
+  it('uses the host voice first when the online audio is not buffered', async () => {
+    speak('Cold line')
+    await settle()
+    expect(mocks.speakWeb).toHaveBeenCalled()
   })
 })

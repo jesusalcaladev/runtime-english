@@ -10,6 +10,7 @@ import {
 } from './browser'
 import {
   getGooglePhraseStatus,
+  isGooglePhraseReady,
   prefetchGooglePhrase,
   speakWithGoogle,
   stopGooglePlayback,
@@ -521,6 +522,11 @@ async function playWithSystemVoice(
     // Some devices have no English TTS data: the online voice still works there.
     return allowOnlineFallback ? tryOnlinePlayback(text, button) : false
   }
+
+  // If this exact line is already downloaded, playing the MP3 starts faster
+  // than booting a host voice (and keeps play() inside the tap's activation on
+  // mobile). The device voice stays the offline path below.
+  if (isGooglePhraseReady(text) && (await tryOnlinePlayback(text, button))) return true
 
   // Skip Web Speech when the browser has no English voice available right now.
   // Waiting for a `voiceschanged` event that may never fire made the first tap

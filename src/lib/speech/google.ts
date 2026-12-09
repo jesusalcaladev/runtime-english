@@ -1,7 +1,7 @@
 import { bumpPhraseStatus } from './phraseStatus'
 import { getSpeechLanguage, getSpeechRate } from './platform'
 import { setSpeaking } from './ui'
-import { TTS_BUFFER_TIMEOUT_MS, ttsAttemptDeadlineMs } from './watchdog'
+import { ttsAttemptDeadlineMs } from './watchdog'
 
 /**
  * Voz online rápida y gratuita (Google Translate TTS). No necesita API key ni
@@ -203,21 +203,18 @@ export function getGooglePhraseStatus(texts: string[]): { ready: number; total: 
   return { ready, total }
 }
 
-/** Waits for a queued download to be playable before starting playback. */
-async function waitForBuffer(audio: HTMLAudioElement): Promise<void> {
-  if ((audio.readyState ?? 0) >= 2 || typeof audio.addEventListener !== 'function') return
-  await new Promise<void>((resolve) => {
-    let done = false
-    const finish = () => {
-      if (done) return
-      done = true
-      clearTimeout(timer)
-      resolve()
-    }
-    const timer = setTimeout(finish, TTS_BUFFER_TIMEOUT_MS)
-    audio.addEventListener('canplaythrough', finish, { once: true })
-    audio.addEventListener('loadeddata', finish, { once: true })
-    audio.addEventListener('error', finish, { once: true })
+/**
+ * True when every chunk of this exact phrase is buffered and can start playing
+ * immediately. The router uses it to prefer the already-downloaded online audio
+ * over spinning up a host voice (which needs its own first-word latency).
+ */
+export function isGooglePhraseReady(text: string): boolean {
+  const chunks = splitGoogleText(text)
+  if (!chunks.length) return false
+  const lang = getSpeechLanguage()
+  return chunks.every((chunk) => {
+    const audio = audioCache.get(audioKey(chunk, lang))
+    return Boolean(audio && (audio.readyState ?? 0) >= 2)
   })
 }
 
@@ -226,10 +223,10 @@ async function playChunk(text: string, lang = getSpeechLanguage()): Promise<void
   const cached = audioCache.get(key)
   const audio = cached ?? createAudio(text, lang)
   if (!cached) cacheAudio(key, audio)
-  // A prefetched chunk may still be downloading: give it a short head start.
-  // A fresh URL is better off calling play() immediately; the browser starts
-  // the stream as soon as it can, while waiting first added visible dead time.
-  if (cached) await waitForBuffer(audio)
+  // Call play() immediately, even for a chunk that is still downloading: the
+  // browser starts the stream as soon as it can. Waiting for `canplaythrough`
+  // first only added dead time (and on mobile it pushed play() out of the tap's
+  // user activation, which made iOS/Android web views reject it).
   audio.playbackRate = Math.min(2, Math.max(0.5, getSpeechRate()))
   currentAudio = audio
 

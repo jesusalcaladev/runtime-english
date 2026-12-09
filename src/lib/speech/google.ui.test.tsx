@@ -10,6 +10,7 @@ vi.mock('./platform', () => ({
 
 import {
   getGooglePhraseStatus,
+  isGooglePhraseReady,
   prefetchGooglePhrase,
   speakWithGoogle,
   splitGoogleText,
@@ -98,6 +99,7 @@ describe('Google TTS', () => {
     prefetched.readyState = 2
     prefetched.oncanplaythrough?.()
     expect(getGooglePhraseStatus(['Prefetch me please.'])).toEqual({ ready: 1, total: 1 })
+    expect(isGooglePhraseReady('Prefetch me please.')).toBe(true)
 
     const promise = speakWithGoogle('Prefetch me please.')
     await Promise.resolve()
@@ -107,6 +109,14 @@ describe('Google TTS', () => {
     expect(FakeAudio.instances).toHaveLength(1)
     prefetched.onended?.()
     expect(await promise).toBe(true)
+  })
+
+  it('is not ready until the chunk has buffered data', () => {
+    prefetchGooglePhrase('Not buffered yet.')
+    expect(isGooglePhraseReady('Not buffered yet.')).toBe(false)
+    FakeAudio.instances[0].readyState = 2
+    expect(isGooglePhraseReady('Not buffered yet.')).toBe(true)
+    expect(isGooglePhraseReady('Never requested.')).toBe(false)
   })
 
   it('returns false when the audio fails', async () => {
