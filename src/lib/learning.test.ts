@@ -215,16 +215,16 @@ describe('learning engine', () => {
     const weakExercise = target?.session.exercises.find((exercise) =>
       weakSkill ? inferExerciseSkills(exercise).includes(weakSkill) : false,
     )
-    expect(weakExercise).toBeDefined()
-    state.attempts[weakExercise!.id] = 5
+    if (!weakExercise || !weakSkill) throw new Error('test setup: no weak exercise found')
+    state.attempts[weakExercise.id] = 5
     state.errorEvents = [0, 1, 2].map((i) => ({
       id: `steer-${i}`,
-      exerciseId: weakExercise!.id,
-      exerciseType: weakExercise!.type,
-      prompt: weakExercise!.prompt,
+      exerciseId: weakExercise.id,
+      exerciseType: weakExercise.type,
+      prompt: weakExercise.prompt,
       userAnswer: 'wrong',
       correctAnswer: 'right',
-      skills: inferExerciseSkills(weakExercise!),
+      skills: inferExerciseSkills(weakExercise),
       at: Date.now() - i * 1000,
     }))
 
