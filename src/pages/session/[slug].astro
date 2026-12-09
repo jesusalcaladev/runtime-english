@@ -83,7 +83,7 @@ const speechTexts = collectSessionSpeechTexts(
       </div>
     </PageHeader>
 
-    <div class="mt-9 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
       <div class="min-w-0">
         <LessonBlocks blocks={session.blocks} />
       </div>
@@ -144,18 +144,16 @@ const speechTexts = collectSessionSpeechTexts(
       </a>
     </div>
 
-    <section id="practica" class="mt-8 max-w-3xl scroll-mt-20">
-      <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p class="mono-label">Ponlo a prueba</p>
-          <h2 class="font-pixel mt-2 text-[1.85rem] leading-tight tracking-tight">
-            Ejercicios de la sesión
-          </h2>
-          <p class="mt-2 max-w-xl text-xs leading-relaxed text-base-content/40">
-            Cada acierto suma XP y guarda las frases correctas en tu diccionario para repasar con
-            flashcards. La sesión se completa al resolverlos todos.
-          </p>
-        </div>
+    <section id="practica" class="mt-7 max-w-3xl scroll-mt-20">
+      <div class="mb-4">
+        <p class="mono-label">Ponlo a prueba</p>
+        <h2 class="font-pixel mt-1.5 text-[1.7rem] leading-tight tracking-tight">
+          Ejercicios de la sesión
+        </h2>
+        <p class="mt-1.5 max-w-xl text-[11.5px] leading-relaxed text-base-content/45">
+          Cada acierto suma XP y guarda las frases en tu diccionario. La sesión se completa al
+          resolverlos todos.
+        </p>
       </div>
 
       <ExerciseRunner
