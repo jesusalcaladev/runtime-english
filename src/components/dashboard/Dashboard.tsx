@@ -104,7 +104,7 @@ export default function Dashboard({
       (entry) => entry.state === 'active' && !isLevelComplete(entry.level, state),
     ) ?? CERTIFICATE_LEVELS[CERTIFICATE_LEVELS.length - 1]
   const selectedLevel: Level = levelParam ?? currentLevel.level
-  const recommendation = getRecommendedNextSession(state)
+  const recommendation = getRecommendedNextSession(state, Date.now(), selectedLevel)
   const retention = getRetentionStats(state)
   const nextSession =
     allSessions.find((session) => session.id === recommendation.sessionId) ??

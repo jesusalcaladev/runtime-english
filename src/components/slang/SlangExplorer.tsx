@@ -11,7 +11,7 @@ import {
   Volume2,
   X,
 } from 'lucide-preact'
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { progressStore } from '../../lib/progress'
 import type { SlangEntry } from '../../lib/types'
 import { useProgress } from '../../lib/useProgress'
@@ -19,6 +19,9 @@ import { useProgress } from '../../lib/useProgress'
 interface Props {
   entries: SlangEntry[]
 }
+
+/** Render the deck in pages: it keeps growing and mobile pays for every row. */
+const PAGE_SIZE = 50
 
 const CATEGORIES = [
   { id: 'all', label: 'Todo', icon: Sparkles },
@@ -50,6 +53,13 @@ export default function SlangExplorer({ entries }: Props) {
   }, [entries, query, category, onlySaved, onlyNew, state.savedSlang])
 
   const newCount = entries.filter((entry) => entry.status === '2026').length
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [query, category, onlySaved, onlyNew])
+  const visibleEntries = filtered.slice(0, visibleCount)
+  const remaining = filtered.length - visibleEntries.length
 
   function clearFilters() {
     setQuery('')
@@ -180,7 +190,7 @@ export default function SlangExplorer({ entries }: Props) {
         </div>
       ) : (
         <ul class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-200">
-          {filtered.map((entry) => {
+          {visibleEntries.map((entry) => {
             const saved = state.savedSlang.includes(entry.id)
             const categoryLabel = CATEGORIES.find((item) => item.id === entry.category)?.label
             return (
@@ -249,6 +259,17 @@ export default function SlangExplorer({ entries }: Props) {
               </li>
             )
           })}
+          {remaining > 0 && (
+            <li class="p-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((value) => value + PAGE_SIZE)}
+                class="w-full cursor-pointer rounded-xl bg-base-100/60 py-2.5 text-[12px] font-medium text-base-content/60 transition hover:bg-base-100 hover:text-base-content"
+              >
+                Mostrar más ({remaining} restantes)
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

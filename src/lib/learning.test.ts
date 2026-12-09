@@ -198,6 +198,24 @@ describe('learning engine', () => {
     }
   })
 
+  it('keeps the recommendation inside the level the learner is browsing', () => {
+    const state = createDefaultState()
+    const rec = getRecommendedNextSession(state, Date.now(), 'B1-B2')
+    const entry = ALL_SESSIONS.find((item) => item.session.id === rec.sessionId)
+    expect(entry?.module.level).toBe('B1-B2')
+  })
+
+  it('falls back to the rest of the path when the preferred level is complete', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    for (const entry of ALL_SESSIONS.filter((item) => item.module.level === 'B1-B2')) {
+      state.completedSessions[entry.session.id] = now
+    }
+    const rec = getRecommendedNextSession(state, now, 'B1-B2')
+    const entry = ALL_SESSIONS.find((item) => item.session.id === rec.sessionId)
+    expect(entry?.module.level).not.toBe('B1-B2')
+  })
+
   it('steers the next session toward the weakest skill instead of the first pending one', () => {
     const state = createDefaultState()
     const firstSession = ALL_SESSIONS[0].session

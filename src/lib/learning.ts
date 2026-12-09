@@ -4,6 +4,7 @@ import { PRACTICE_PACK_EXERCISES } from '../data/practices'
 import { type ErrorSkill, inferExerciseSkills, SKILL_LABELS } from './errorPatterns'
 import { GOAL_LABELS, isSessionRelevantToGoal } from './goals'
 import { getDuePhraseEntries, isExerciseDue, type ProgressState } from './progress'
+import type { Level } from './types'
 
 export type ReviewTaskKind = 'retention' | 'exercise' | 'phrase'
 
@@ -236,11 +237,16 @@ export interface NextRecommendation {
 export function getRecommendedNextSession(
   state: ProgressState,
   now = Date.now(),
+  preferredLevel?: Level,
 ): NextRecommendation {
   const dueCount = getUnifiedReviewQueue(state, now, 50).length
   const flat = ALL_SESSIONS
+  const inPreferredLevel = (entry: (typeof flat)[number]) =>
+    !preferredLevel || entry.module.level === preferredLevel
   const firstIncomplete =
-    flat.find(({ session }) => !state.completedSessions[session.id]) ?? flat[flat.length - 1]
+    flat.find((entry) => inPreferredLevel(entry) && !state.completedSessions[entry.session.id]) ??
+    flat.find(({ session }) => !state.completedSessions[session.id]) ??
+    flat[flat.length - 1]
   const profile = getSkillProfile(state, now)
   const weak = profile[0]
   const weakness = new Map(profile.map((item) => [item.skill, item.weakness] as const))
@@ -248,7 +254,9 @@ export function getRecommendedNextSession(
 
   // Score every unfinished session: how much weak-skill practice it offers,
   // whether it matches the learner's goal, and how early it sits in the path.
-  const candidates = flat.filter(({ session }) => !state.completedSessions[session.id])
+  const unfinished = flat.filter(({ session }) => !state.completedSessions[session.id])
+  const preferredPool = unfinished.filter(inPreferredLevel)
+  const candidates = preferredPool.length > 0 ? preferredPool : unfinished
   const ranked = candidates
     .map((entry, order) => {
       const skills = entry.session.exercises.flatMap((exercise) => inferExerciseSkills(exercise))
