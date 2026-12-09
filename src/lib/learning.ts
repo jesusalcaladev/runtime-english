@@ -35,7 +35,10 @@ const DAY_MS = 86_400_000
 
 /** Perfil de habilidades derivado del historial real de intentos y errores. */
 export function getSkillProfile(state: ProgressState, now = Date.now()): SkillProfileItem[] {
-  const totals = new Map<ErrorSkill, { seen: number; errors: number; recentErrors: number }>()
+  const totals = new Map<
+    ErrorSkill,
+    { seen: number; errors: number; recentErrors: number; lastErrorAt: number }
+  >()
   const exerciseSkills = new Map<string, ErrorSkill[]>()
   // Ejercicios de currículo + prácticas extra + micro-posts (todo integrado).
   const knownExercises = [
@@ -53,19 +56,41 @@ export function getSkillProfile(state: ProgressState, now = Date.now()): SkillPr
     return skills
   }
 
+  // One pass over the error history instead of filtering it per exercise.
+  const errorsByExercise = new Map<
+    string,
+    { errors: number; recentErrors: number; lastErrorAt: number }
+  >()
+  for (const event of state.errorEvents ?? []) {
+    const entry = errorsByExercise.get(event.exerciseId) ?? {
+      errors: 0,
+      recentErrors: 0,
+      lastErrorAt: 0,
+    }
+    entry.errors += 1
+    if (now - event.at <= 7 * DAY_MS) entry.recentErrors += 1
+    entry.lastErrorAt = Math.max(entry.lastErrorAt, event.at)
+    errorsByExercise.set(event.exerciseId, entry)
+  }
+
   for (const [exerciseId, attempts] of Object.entries(state.attempts ?? {})) {
     if (attempts <= 0) continue
-    const errors = (state.errorEvents ?? []).filter(
-      (event) => event.exerciseId === exerciseId,
-    ).length
-    const recentErrors = (state.errorEvents ?? []).filter(
-      (event) => event.exerciseId === exerciseId && now - event.at <= 7 * DAY_MS,
-    ).length
+    const history = errorsByExercise.get(exerciseId) ?? {
+      errors: 0,
+      recentErrors: 0,
+      lastErrorAt: 0,
+    }
     for (const skill of findSkills(exerciseId)) {
-      const current = totals.get(skill) ?? { seen: 0, errors: 0, recentErrors: 0 }
+      const current = totals.get(skill) ?? {
+        seen: 0,
+        errors: 0,
+        recentErrors: 0,
+        lastErrorAt: 0,
+      }
       current.seen += attempts
-      current.errors += errors
-      current.recentErrors += recentErrors
+      current.errors += history.errors
+      current.recentErrors += history.recentErrors
+      current.lastErrorAt = Math.max(current.lastErrorAt, history.lastErrorAt)
       totals.set(skill, current)
     }
   }
@@ -74,13 +99,22 @@ export function getSkillProfile(state: ProgressState, now = Date.now()): SkillPr
     .map(([skill, value]) => {
       const accuracy = value.seen === 0 ? 0 : Math.max(0, (value.seen - value.errors) / value.seen)
       const recency = Math.min(1, value.recentErrors / 3)
+      // A skill that has been clean for weeks should stop steering the plan:
+      // decay only after a grace period so a normal one-week gap is untouched.
+      const daysSinceError = value.lastErrorAt
+        ? Math.max(0, (now - value.lastErrorAt) / DAY_MS)
+        : Number.POSITIVE_INFINITY
+      const freshness = Number.isFinite(daysSinceError)
+        ? Math.max(0.35, Math.exp(-Math.max(0, daysSinceError - 14) / 30))
+        : 0.35
+      const weakness = Math.min(1, ((1 - accuracy) * 0.7 + recency * 0.3) * freshness)
       return {
         skill,
         label: SKILL_LABELS[skill],
         seen: value.seen,
         errors: value.errors,
         accuracy: Math.round(accuracy * 100),
-        weakness: Math.min(1, (1 - accuracy) * 0.7 + recency * 0.3),
+        weakness,
         recentErrors: value.recentErrors,
       }
     })
@@ -207,8 +241,7 @@ function interleaveByKind(sorted: ReviewTask[]): ReviewTask[] {
     if (!entries.length) break
     entries.sort(
       (a, b) =>
-        b[1].length - a[1].length ||
-        (rank.get(a[1][0].id) ?? 0) - (rank.get(b[1][0].id) ?? 0),
+        b[1].length - a[1].length || (rank.get(a[1][0].id) ?? 0) - (rank.get(b[1][0].id) ?? 0),
     )
     const lastKind = result[result.length - 1]?.kind
     const secondLastKind = result[result.length - 2]?.kind

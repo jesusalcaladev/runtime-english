@@ -39,6 +39,28 @@ describe('learning engine', () => {
     expect(profile[0].weakness).toBeGreaterThan(0)
   })
 
+  it('lets old weaknesses fade once the learner stops making those errors', () => {
+    const now = Date.now()
+    const day = 86_400_000
+    const weaknessWithErrorsAt = (errorAt: number) => {
+      const state = createDefaultState()
+      state.attempts[firstExercise.id] = 3
+      state.errorEvents = [0, 1, 2].map((i) => ({
+        id: `stale-${i}`,
+        exerciseId: firstExercise.id,
+        exerciseType: firstExercise.type,
+        prompt: firstExercise.prompt,
+        userAnswer: 'wrong',
+        correctAnswer: 'right',
+        skills: inferExerciseSkills(firstExercise),
+        at: errorAt - i * 1000,
+      }))
+      return getSkillProfile(state, now)[0].weakness
+    }
+
+    expect(weaknessWithErrorsAt(now - 90 * day)).toBeLessThan(weaknessWithErrorsAt(now))
+  })
+
   it('unifies retention, SRS exercises and phrases in one queue', () => {
     const state = createDefaultState()
     const now = Date.now()
