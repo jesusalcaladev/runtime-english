@@ -129,8 +129,7 @@ export function buildExercisePool(
     (weakSkills.size && inferExerciseSkills(item.exercise).some((skill) => weakSkills.has(skill))
       ? 90
       : 0)
-  const keyOf = (item: PracticeItem) =>
-    inferExerciseSkills(item.exercise)[0] ?? item.sessionId
+  const keyOf = (item: PracticeItem) => inferExerciseSkills(item.exercise)[0] ?? item.sessionId
   // Goal first, then learning value. The old code sorted and immediately
   // shuffled, which threw both signals away.
   const rank = (arr: PracticeItem[]) =>
