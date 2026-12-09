@@ -129,12 +129,12 @@ export default function AchievementsGrid({ achievements, totalSessions, totalExe
           </span>
           <div>
             <p class={`text-[13px] font-medium ${courseComplete ? '' : 'text-base-content/50'}`}>
-              {courseComplete ? 'Certificate unlocked' : 'Completion certificate'}
+              {courseComplete ? 'Certificado desbloqueado' : 'Certificado de finalización'}
             </p>
             <p class="mt-0.5 hidden text-[11px] text-base-content/40 sm:block">
               {courseComplete
-                ? 'Print your English for Programmers certificate.'
-                : `Finish everything to unlock it · ${doneSessions}/${totalSessions} sessions, ${doneExercises}/${totalExercises} exercises`}
+                ? 'Imprime tu certificado de inglés para developers.'
+                : `Completa todo para desbloquearlo · ${doneSessions}/${totalSessions} sesiones, ${doneExercises}/${totalExercises} ejercicios`}
             </p>
           </div>
         </div>
@@ -146,7 +146,7 @@ export default function AchievementsGrid({ achievements, totalSessions, totalExe
           }`}
         >
           <Printer class="h-4 w-4" />
-          Open
+          Abrir
         </span>
       </a>
       <div class="grid gap-3 sm:grid-cols-3">
