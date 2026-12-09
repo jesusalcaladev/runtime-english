@@ -13,8 +13,7 @@ test.describe('dashboard stability', () => {
 })
 
 test.describe('video library', () => {
-  test('opens a video and searches its transcript', async ({ page }) => {
-    await page.goto('/learn.html')
+  test('opens a video and searches its transcript', async ({ page }) => {    await page.goto('/learn.html')
     await expect(page.getByRole('heading', { name: 'Biblioteca de videos' })).toBeVisible()
 
     await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
@@ -89,6 +88,16 @@ test.describe('self-study and placement', () => {
     await resources.getByRole('button', { name: 'Todos', exact: true }).click()
     await resources.getByRole('searchbox').fill('youglish')
     await expect(resources.getByText('YouGlish')).toBeVisible()
+  })
+
+  test('deep links open a self-study tab', async ({ page }) => {
+    await page.goto('/learn.html#posts')
+    await expect(page.getByRole('tab', { name: /Posts/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.locator('#learn-panel-posts')).toBeVisible()
+    await expect(page.locator('#learn-panel-videos')).toBeHidden()
   })
 
   test('the placement test recommends a level and a first session', async ({ page }) => {

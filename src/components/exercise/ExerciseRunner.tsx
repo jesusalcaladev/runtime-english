@@ -735,8 +735,8 @@ export default function ExerciseRunner({
         })}
       </fieldset>
 
-      <div class="surface-card bg-base-200 p-1.5">
-        <div class="surface-muted bg-base-100 p-5 sm:p-6">
+      <div class="surface-card overflow-hidden bg-base-100 ring-1 ring-base-content/[0.04]">
+        <div class="p-4 sm:p-5">
           <div class="flex items-start gap-3">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-base-200 text-base-content/50">
               <ExerciseTypeIcon type={exercise.type} />
