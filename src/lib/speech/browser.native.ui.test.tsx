@@ -34,7 +34,7 @@ vi.mock('./watchdog', async (importOriginal) => {
   return { ...actual, ttsAttemptDeadlineMs: () => 60 }
 })
 
-import { speakNative, ttsStartTimeoutForVoice } from './browser'
+import { speakNative, stopNativeSpeech, ttsStartTimeoutForVoice } from './browser'
 
 describe('speakNative', () => {
   beforeEach(() => {
@@ -68,6 +68,25 @@ describe('speakNative', () => {
 
     await expect(speakNative('Hello there')).resolves.toBe(false)
     expect(mocks.stop).toHaveBeenCalled()
+  })
+
+  it('waits for a pending native stop before starting the next utterance', async () => {
+    let releaseStop: () => void = () => {}
+    const stopGate = new Promise<void>((resolve) => {
+      releaseStop = resolve
+    })
+    mocks.stop.mockReturnValue(stopGate)
+
+    const stopping = stopNativeSpeech()
+    const speaking = speakNative('Hello again')
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(mocks.speak).not.toHaveBeenCalled()
+
+    releaseStop()
+    await stopping
+    await expect(speaking).resolves.toBe(true)
+    expect(mocks.speak).toHaveBeenCalledTimes(1)
   })
 
   it('gives remote web voices a longer start window than local ones', () => {

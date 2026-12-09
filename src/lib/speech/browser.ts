@@ -172,12 +172,19 @@ export function ttsStartTimeoutForVoice(voice: SpeechSynthesisVoice | null): num
 export async function stopNativeSpeech() {
   if (!isNativePlatform()) return
   nativeStoppedAt = Date.now()
-  try {
-    const { TextToSpeech } = await import('@capacitor-community/text-to-speech')
-    await TextToSpeech.stop()
-  } catch {
-    // Best effort.
+  // Serialize stops: a stop started by the previous tap must finish before the
+  // next utterance starts, otherwise the bridge call can land late and cut the
+  // new audio off (the classic "tap twice to hear it" bug on Android).
+  const run = async () => {
+    try {
+      const { TextToSpeech } = await import('@capacitor-community/text-to-speech')
+      await TextToSpeech.stop()
+    } catch {
+      // Best effort.
+    }
   }
+  nativeStopChain = nativeStopChain.then(run, run)
+  await nativeStopChain
 }
 
 type NativeVoiceChoice = { lang: string; voice?: number }
@@ -185,6 +192,8 @@ type NativeVoiceChoice = { lang: string; voice?: number }
 const nativeVoicePromises = new Map<string, Promise<NativeVoiceChoice>>()
 /** `speak()` already stopped the engine, so `speakNative()` can skip a second round-trip. */
 let nativeStoppedAt = 0
+/** Pending native stop operations, serialized so none lands after a new utterance. */
+let nativeStopChain: Promise<void> = Promise.resolve()
 
 /** Resuelve la voz nativa una sola vez por idioma (evita consultarla en cada línea). */
 function resolveNativeVoice(): Promise<NativeVoiceChoice> {
@@ -268,8 +277,10 @@ export async function speakNative(
         },
       )
 
-    // `speak()` calls stopSpeech() immediately before this. Re-stopping costs a
-    // plugin round-trip, so only do it when playback was not just cleared.
+    // `speak()` calls stopSpeech() immediately before this. Wait for that stop
+    // to reach the native engine, then skip a redundant second stop if it was
+    // just issued (each bridge round-trip delays the first word).
+    await nativeStopChain
     if (Date.now() - nativeStoppedAt > 500) {
       await TextToSpeech.stop().catch(() => undefined)
     }
