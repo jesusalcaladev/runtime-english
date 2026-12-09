@@ -6,6 +6,20 @@ test('home page loads', async ({ page }) => {
   await expect(page.getByText('RuntimeEnglish').first()).toBeVisible()
 })
 
+test('a page still loads offline once the service worker controls it', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/index.html')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  // The first load registers the worker; a reload is what makes it control us.
+  await page.reload()
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByText(/^(Hola|Hey)/).first()).toBeVisible()
+})
+
 test('search page renders search UI', async ({ page }) => {
   await page.goto('/search.html')
   await expect(page.getByRole('heading', { name: 'Encuentra lo que necesitas' })).toBeVisible()

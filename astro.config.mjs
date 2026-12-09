@@ -35,6 +35,19 @@ export default defineConfig({
         navigateFallback: null,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff,woff2}'],
         globIgnores: ['**/kokoro*', '**/ort*', '**/piper*', '**/*.onnx*', '**/voices/*'],
+        // Astro emits `.html` files (build.format: 'file') but the PWA manifest
+        // lists extensionless routes. On static hosting those 404, `cache.addAll`
+        // rejects and the service worker never installs (no offline mode).
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.map((entry) => {
+              const last = entry.url.split('/').pop() ?? ''
+              const needsHtml = last.length > 0 && !last.includes('.')
+              return needsHtml ? { ...entry, url: `${entry.url}.html` } : entry
+            }),
+            warnings: [],
+          }),
+        ],
         runtimeCaching: [
           {
             urlPattern: ({ request, url }) =>
@@ -54,6 +67,20 @@ export default defineConfig({
             options: {
               cacheName: 'runtimeenglish-assets',
               expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
+            // Google TTS MP3s: cache-first so a line heard once starts instantly
+            // (and still works offline) on later visits. The audio element gets
+            // an opaque no-cors response, hence status 0.
+            urlPattern: ({ url }) =>
+              url.origin === 'https://translate.google.com' &&
+              url.pathname.includes('/translate_tts'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'runtimeenglish-tts',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
         ],
