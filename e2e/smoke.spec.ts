@@ -15,7 +15,7 @@ test('search page renders search UI', async ({ page }) => {
 
 test('practice page renders practice controls', async ({ page }) => {
   await page.goto('/practice.html')
-  await expect(page.getByRole('heading', { name: 'Entrena en modo fluido' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Práctica', exact: true })).toBeVisible()
   await expect(page.getByText('Práctica rápida')).toBeVisible()
   await expect(page.getByRole('button', { name: /Ronda/i })).toBeVisible()
 })
