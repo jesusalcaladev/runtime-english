@@ -42,6 +42,27 @@ export function pickUnique(items: PracticeItem[], n: number): PracticeItem[] {
   return unique
 }
 
+/**
+ * Keeps priority order but avoids runs of the same key (skill/session): after
+ * two equal items the next different one is pulled forward, looking only a few
+ * places ahead so a low-value item never jumps the queue.
+ */
+export function diversify<T>(items: T[], keyOf: (item: T) => string, window = 8): T[] {
+  const pending = [...items]
+  const result: T[] = []
+  while (pending.length > 0) {
+    const last = result.slice(-2)
+    const blocked = last.length === 2 && keyOf(last[0]) === keyOf(last[1]) ? keyOf(last[0]) : null
+    let index = 0
+    if (blocked) {
+      const found = pending.findIndex((item) => keyOf(item) !== blocked)
+      if (found > 0 && found < window) index = found
+    }
+    result.push(pending.splice(index, 1)[0])
+  }
+  return result
+}
+
 export function reviewScore(item: PracticeItem, state: ProgressState, now: number): number {
   const id = item.exercise.id
   const attempts = state.attempts[id] ?? 0
@@ -88,14 +109,6 @@ export function buildExercisePool(
   random: () => number = Math.random,
 ): PracticeItem[] {
   const goal = state.settings.goal ?? 'all'
-  const byGoal = (arr: PracticeItem[]) =>
-    goal === 'all'
-      ? arr
-      : [...arr].sort(
-          (a, b) =>
-            (isSessionRelevantToGoal(b.sessionSlug, goal) ? 1 : 0) -
-            (isSessionRelevantToGoal(a.sessionSlug, goal) ? 1 : 0),
-        )
 
   const due = items.filter((item) => isExerciseDue(state, item.exercise.id, now))
   const weak = items.filter((item) => {
@@ -116,29 +129,33 @@ export function buildExercisePool(
     (weakSkills.size && inferExerciseSkills(item.exercise).some((skill) => weakSkills.has(skill))
       ? 90
       : 0)
-  const ranked = [...items].sort((a, b) => score(b) - score(a))
-  const interleaved = shuffle(ranked.slice(0, Math.max(count * 4, 40)), random)
+  const keyOf = (item: PracticeItem) =>
+    inferExerciseSkills(item.exercise)[0] ?? item.sessionId
+  // Goal first, then learning value. The old code sorted and immediately
+  // shuffled, which threw both signals away.
+  const rank = (arr: PracticeItem[]) =>
+    [...arr].sort((a, b) => {
+      const goalDiff =
+        (isSessionRelevantToGoal(b.sessionSlug, goal) ? 1 : 0) -
+        (isSessionRelevantToGoal(a.sessionSlug, goal) ? 1 : 0)
+      return goalDiff || score(b) - score(a)
+    })
+
+  const ranked = rank(items)
+  const interleaved = diversify(ranked.slice(0, Math.max(count * 4, 40)), keyOf)
+  const dueRanked = diversify(rank(due), keyOf)
+  const weakRanked = diversify(rank(weak), keyOf)
 
   let base: PracticeItem[]
   if (mode === 'review') {
-    base = [
-      ...shuffle(byGoal(due), random),
-      ...shuffle(byGoal(weak), random),
-      ...interleaved,
-      ...shuffle(unseen, random),
-    ]
+    base = [...dueRanked, ...weakRanked, ...interleaved, ...shuffle(unseen, random)]
   } else if (mode === 'weak') {
     base =
       weak.length >= 3
-        ? shuffle(byGoal(weak), random)
-        : [
-            ...shuffle(byGoal(weak), random),
-            ...shuffle(byGoal(due), random),
-            ...interleaved,
-            ...shuffle(unseen, random),
-          ]
+        ? weakRanked
+        : [...weakRanked, ...dueRanked, ...interleaved, ...shuffle(unseen, random)]
   } else if (mode === 'new') {
-    base = unseen.length ? shuffle(byGoal(unseen), random) : interleaved
+    base = unseen.length ? shuffle(rank(unseen), random) : interleaved
   } else {
     base = interleaved
   }

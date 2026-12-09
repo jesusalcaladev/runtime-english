@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildExercisePool,
   buildPhrasePool,
+  diversify,
   getPracticeStats,
   type PracticeItem,
   pickUnique,
@@ -73,6 +74,38 @@ describe('practice', () => {
     const pool = buildExercisePool(items, state, 'mix', 3, now, () => 0.1)
     expect(pool.length).toBeLessThanOrEqual(3)
     expect(new Set(pool.map((p) => p.exercise.id)).size).toBe(pool.length)
+  })
+
+  it('diversify breaks runs of the same key without dropping priority', () => {
+    expect(diversify(['a', 'a', 'a', 'b'], (value) => value)).toEqual(['a', 'a', 'b', 'a'])
+    // A far-away key is not pulled in just to break a run.
+    const spread = diversify(['a', 'a', 'a', ...Array(10).fill('c'), 'b'], (value) => value)
+    expect(spread.slice(0, 4)).toEqual(['a', 'a', 'c', 'a'])
+  })
+
+  it('review mode keeps goal-relevant due items first', () => {
+    const state = createDefaultState()
+    state.settings = { ...state.settings, goal: 'interviews' }
+    const now = Date.now()
+    const relevant = item('rel', 'entrevistas-tecnicas')
+    const other = item('oth', 'slang')
+    for (const id of ['rel', 'oth']) {
+      state.attempts[id] = 1
+      state.completedExercises[id] = now - 1000
+      state.exerciseSrs[id] = { box: 1, due: now - 1000, last: now - 2000, correctStreak: 1 }
+    }
+    const pool = buildExercisePool([other, relevant], state, 'review', 2, now, () => 0.5)
+    expect(pool[0].exercise.id).toBe('rel')
+  })
+
+  it('mix keeps the highest-value exercise first instead of shuffling it away', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    const fresh = item('fresh')
+    const struggling = item('struggling')
+    state.attempts.struggling = 3 // attempted but never completed = top priority
+    const pool = buildExercisePool([fresh, struggling], state, 'mix', 1, now, () => 0.99)
+    expect(pool[0].exercise.id).toBe('struggling')
   })
 
   it('buildPhrasePool merges due and weak phrase entries', () => {
