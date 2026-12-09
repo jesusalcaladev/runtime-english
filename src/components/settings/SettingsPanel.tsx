@@ -223,7 +223,7 @@ export default function SettingsPanel() {
   const authUser = useAuthSession()
   const [confirmReset, setConfirmReset] = useState(false)
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
-    profile: true,
+    profile: false,
     account: false,
     appearance: false,
     audio: false,

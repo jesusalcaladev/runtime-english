@@ -87,17 +87,17 @@ export default function PracticeView({ items }: Props) {
 
   return (
     <div class="page-shell animate-fade-up">
-      <section class="flex flex-wrap items-end justify-between gap-4">
+      <section class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="mono-label flex items-center gap-2">
             <Zap class="h-3.5 w-3.5 text-accent" />
             Práctica rápida
           </p>
-          <h1 class="font-pixel mt-3 text-[2rem] leading-[1.05] tracking-tight sm:text-[3.05rem]">
-            Entrena en modo fluido
+          <h1 class="font-pixel mt-2 text-[1.9rem] leading-[1.05] tracking-tight sm:text-[2.6rem]">
+            Práctica
           </h1>
-          <p class="hint-text mt-2 max-w-xl">
-            Repaso espaciado y frases guardadas, en una sola ronda.
+          <p class="hint-text mt-1.5 max-w-xl">
+            Repaso espaciado, refuerzo y frases guardadas, en una sola ronda.
           </p>
         </div>
         <button
@@ -111,122 +111,108 @@ export default function PracticeView({ items }: Props) {
         </button>
       </section>
 
-      <section class="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-4 sm:gap-3">
-        <div
-          class={`rounded-2xl px-3 py-3 sm:px-4 sm:py-4 ${stats.dueReview > 0 ? 'bg-accent/[0.08] ring-1 ring-accent/20' : 'bg-base-200'}`}
-        >
-          <div class="hint-text flex items-center gap-2">
-            <Brain class="h-3.5 w-3.5 text-accent" /> <span class="truncate">SRS</span>
-          </div>
-          <p class="mt-1.5 font-mono text-lg font-medium sm:mt-2 sm:text-xl">{stats.dueReview}</p>
-          <p class="hint-text mt-0.5">Para repasar</p>
+      <section class="mt-4 overflow-hidden rounded-2xl bg-base-200/60 sm:mt-5">
+        <div class="grid grid-cols-2 gap-px bg-base-content/[0.06] sm:grid-cols-4">
+          <Stat
+            icon={Brain}
+            label="SRS"
+            value={stats.dueReview}
+            sub="Para repasar"
+            highlight={stats.dueReview > 0}
+          />
+          <Stat icon={Target} label="Reforzar" value={stats.weak} sub="Más difíciles" />
+          <Stat
+            icon={BookText}
+            label="Frases"
+            value={stats.duePhrases}
+            sub="Flashcards"
+            highlight={stats.duePhrases > 0}
+          />
+          <Stat icon={CheckCircle2} label="Nuevos" value={stats.unseen} sub="Sin intentar" />
         </div>
-        <div class="rounded-2xl bg-base-200 px-3 py-3 sm:px-4 sm:py-4">
-          <div class="hint-text flex items-center gap-2">
-            <Target class="h-3.5 w-3.5" /> <span class="truncate">Reforzar</span>
-          </div>
-          <p class="mt-1.5 font-mono text-lg font-medium sm:mt-2 sm:text-xl">{stats.weak}</p>
-          <p class="hint-text mt-0.5">Más difíciles</p>
-        </div>
-        <div
-          class={`rounded-2xl px-3 py-3 sm:px-4 sm:py-4 ${stats.duePhrases > 0 ? 'bg-accent/[0.08] ring-1 ring-accent/20' : 'bg-base-200'}`}
-        >
-          <div class="hint-text flex items-center gap-2">
-            <BookText class="h-3.5 w-3.5 text-accent" /> <span class="truncate">Frases</span>
-          </div>
-          <p class="mt-1.5 font-mono text-lg font-medium sm:mt-2 sm:text-xl">{stats.duePhrases}</p>
-          <p class="hint-text mt-0.5">Flashcards</p>
-        </div>
-        <div class="rounded-2xl bg-base-200 px-3 py-3 sm:px-4 sm:py-4">
-          <div class="hint-text flex items-center gap-2">
-            <CheckCircle2 class="h-3.5 w-3.5" /> <span class="truncate">Nuevos</span>
-          </div>
-          <p class="mt-1.5 font-mono text-lg font-medium sm:mt-2 sm:text-xl">{stats.unseen}</p>
-          <p class="hint-text mt-0.5">Sin intentar</p>
-        </div>
-      </section>
 
-      <section class="mt-5 rounded-2xl bg-base-200 p-3.5 sm:mt-6 sm:p-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {MODE_OPTIONS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={mode === id}
-                onClick={() => {
-                  setMode(id)
-                  setSeed((s) => s + 1)
-                }}
-                class={`min-h-10 rounded-xl px-3 py-2 text-left text-[13px] transition sm:text-sm ${mode === id ? 'bg-base-content text-base-100' : 'bg-base-100 text-base-content/65 hover:text-base-content'}`}
-              >
-                {label}
-                {id === 'review' && stats.dueReview > 0 && (
-                  <span
-                    class={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] ${mode === id ? 'bg-base-100/20 text-base-100' : 'bg-accent/20 text-accent'}`}
-                  >
-                    {stats.dueReview}
-                  </span>
-                )}
-                {id === 'phrases' && stats.duePhrases > 0 && (
-                  <span
-                    class={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] ${mode === id ? 'bg-base-100/20 text-base-100' : 'bg-accent/20 text-accent'}`}
-                  >
-                    {stats.duePhrases}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-          <div class="flex items-center justify-between gap-2 text-sm text-base-content/55 sm:ml-auto sm:justify-start">
-            <span class="hidden text-[12px] sm:inline sm:text-sm">Cantidad</span>
-            <div class="flex items-center gap-1.5">
-              {COUNT_OPTIONS.map((n) => (
+        <div class="border-t border-base-content/[0.06] p-3.5 sm:p-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div class="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+              {MODE_OPTIONS.map(({ id, label }) => (
                 <button
-                  key={n}
+                  key={id}
                   type="button"
-                  aria-pressed={count === n}
-                  aria-label={`${n} elementos`}
+                  aria-pressed={mode === id}
                   onClick={() => {
-                    setCount(n)
+                    setMode(id)
                     setSeed((s) => s + 1)
                   }}
-                  class={`h-8 w-10 rounded-lg font-mono text-xs ${count === n ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/50'}`}
+                  class={`min-h-9 rounded-lg px-3 py-1.5 text-left text-[12px] transition sm:text-[13px] ${mode === id ? 'bg-base-content text-base-100' : 'bg-base-100 text-base-content/65 hover:text-base-content'}`}
                 >
-                  {n}
+                  {label}
+                  {id === 'review' && stats.dueReview > 0 && (
+                    <span
+                      class={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] ${mode === id ? 'bg-base-100/20 text-base-100' : 'bg-accent/20 text-accent'}`}
+                    >
+                      {stats.dueReview}
+                    </span>
+                  )}
+                  {id === 'phrases' && stats.duePhrases > 0 && (
+                    <span
+                      class={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[10px] ${mode === id ? 'bg-base-100/20 text-base-100' : 'bg-accent/20 text-accent'}`}
+                    >
+                      {stats.duePhrases}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-
-        {mode !== 'phrases' && sources.length > 0 && (
-          <div class="mt-3 sm:mt-4">
-            <div class="hidden flex-wrap gap-2 sm:flex">
-              {sources.slice(0, 6).map((s) => (
-                <a
-                  key={s.id}
-                  href={route(`/session/${s.sessionSlug}`)}
-                  class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-base-100 px-3 py-1 text-[10px] text-base-content/45 hover:text-base-content/70"
-                >
-                  <span class="truncate">
-                    {s.moduleCode} · {s.sessionTitle}
-                  </span>
-                  <ArrowRight class="h-3 w-3 shrink-0" />
-                </a>
-              ))}
-              {sources.length > 6 && (
-                <span class="px-2 py-1 text-[10px] text-base-content/35">
-                  +{sources.length - 6} más
-                </span>
-              )}
+            <div class="flex items-center justify-between gap-2 text-sm text-base-content/55 sm:ml-auto sm:justify-start">
+              <span class="text-[11px] sm:text-[12px]">Cantidad</span>
+              <div class="flex items-center gap-1">
+                {COUNT_OPTIONS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={count === n}
+                    aria-label={`${n} elementos`}
+                    onClick={() => {
+                      setCount(n)
+                      setSeed((s) => s + 1)
+                    }}
+                    class={`h-8 w-10 rounded-md font-mono text-xs ${count === n ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/50'}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p class="hint-text">
-              {sources.length} ejercicio{sources.length === 1 ? '' : 's'} de{' '}
-              {new Set(sources.map((s) => s.moduleCode)).size} módulo(s) en esta ronda.
-            </p>
           </div>
-        )}
+
+          {mode !== 'phrases' && sources.length > 0 && (
+            <div class="mt-3">
+              <div class="hidden flex-wrap gap-1.5 sm:flex">
+                {sources.slice(0, 6).map((s) => (
+                  <a
+                    key={s.id}
+                    href={route(`/session/${s.sessionSlug}`)}
+                    class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-base-100 px-2.5 py-1 text-[10px] text-base-content/45 hover:text-base-content/70"
+                  >
+                    <span class="truncate">
+                      {s.moduleCode} · {s.sessionTitle}
+                    </span>
+                    <ArrowRight class="h-3 w-3 shrink-0" />
+                  </a>
+                ))}
+                {sources.length > 6 && (
+                  <span class="px-2 py-1 text-[10px] text-base-content/35">
+                    +{sources.length - 6} más
+                  </span>
+                )}
+              </div>
+              <p class="hint-text sm:mt-1.5">
+                {sources.length} ejercicio{sources.length === 1 ? '' : 's'} de{' '}
+                {new Set(sources.map((s) => s.moduleCode)).size} módulo(s) en esta ronda.
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
       <section class="mt-8">
@@ -296,6 +282,31 @@ export default function PracticeView({ items }: Props) {
           />
         )}
       </section>
+    </div>
+  )
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  highlight = false,
+}: {
+  icon: typeof Brain
+  label: string
+  value: number
+  sub: string
+  highlight?: boolean
+}) {
+  return (
+    <div class={`bg-base-200 px-3.5 py-2.5 sm:py-3 ${highlight ? 'text-accent' : ''}`}>
+      <div class="flex items-center gap-1.5 text-[10px] text-base-content/45">
+        <Icon class={`h-3.5 w-3.5 shrink-0 ${highlight ? 'text-accent' : ''}`} />
+        <span class="truncate">{label}</span>
+      </div>
+      <p class="mt-1 font-mono text-lg font-semibold leading-none">{value}</p>
+      <p class="mt-1 text-[10px] text-base-content/35">{sub}</p>
     </div>
   )
 }
