@@ -20,9 +20,12 @@ import {
   Volume2,
   X,
 } from 'lucide-preact'
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { useDictionary } from '../../hooks/useDictionary'
 import { type PhrasebookEntry, progressStore } from '../../lib/progress'
+
+/** The dictionary can hold hundreds of phrases; render a page at a time. */
+const PAGE_SIZE = 40
 
 function mastery(entry: PhrasebookEntry) {
   if (entry.correct >= 3) return { label: 'Dominada', pct: 100, tone: 'text-accent bg-accent/10' }
@@ -83,6 +86,15 @@ export default function DictionaryView() {
     answerReview,
     card,
   } = d
+
+  // A long phrasebook used to render every row at once (tens of thousands of
+  // pixels on mobile). Reset the window when the search/filter changes.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [query, filter])
+  const visibleEntries = filtered.slice(0, visibleCount)
+  const remaining = filtered.length - visibleEntries.length
 
   return (
     <div class="space-y-6">
@@ -315,7 +327,7 @@ export default function DictionaryView() {
           </div>
         ) : (
           <ul class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-200">
-            {filtered.map((entry) => (
+            {visibleEntries.map((entry) => (
               <PhraseCard
                 key={entry.id}
                 entry={entry}
@@ -324,6 +336,17 @@ export default function DictionaryView() {
                 onClose={() => setEditingId(null)}
               />
             ))}
+            {remaining > 0 && (
+              <li class="p-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((value) => value + PAGE_SIZE)}
+                  class="w-full cursor-pointer rounded-xl bg-base-100/60 py-2.5 text-[12px] font-medium text-base-content/60 transition hover:bg-base-100 hover:text-base-content"
+                >
+                  Mostrar más ({remaining} restantes)
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </section>
