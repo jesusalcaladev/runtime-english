@@ -8,60 +8,135 @@ import { LEARNING_RESOURCES, VIDEO_LESSONS } from '../data/learningResources'
 import { MICRO_POSTS } from '../data/posts'
 import { PRACTICE_PACKS } from '../data/practices'
 import BaseLayout from '../layouts/BaseLayout.astro'
+
+const tabs = [
+  { id: 'videos', label: 'Videos', count: VIDEO_LESSONS.length },
+  { id: 'practices', label: 'Prácticas', count: PRACTICE_PACKS.length },
+  { id: 'posts', label: 'Posts', count: MICRO_POSTS.length },
+  { id: 'resources', label: 'Recursos', count: LEARNING_RESOURCES.length },
+]
 ---
 
 <BaseLayout
   title="Aprende por tu cuenta · RuntimeEnglish"
   description="Videos con subtítulos en inglés resaltados, ejercicios de shadowing, prácticas extra, posts cortos y los mejores recursos para aprender inglés por tu cuenta."
 >
-  <div class="page-shell--wide animate-fade-up space-y-10">
+  <div class="page-shell--wide animate-fade-up">
     <PageHeader
       eyebrow="Aprende por tu cuenta"
-      title="Aprende inglés por tu cuenta"
-      description="Videos reales con subtítulos, prácticas extra, posts cortos y recursos. Todo suma al mismo progreso."
+      title="Aprende a tu ritmo"
+      description="Videos reales, prácticas cortas y recursos. Todo suma al mismo progreso."
     />
 
-    <section class="space-y-4">
-      <h2 class="text-[15px] font-semibold tracking-tight text-base-content/90">Videos</h2>
+    <nav
+      class="mt-4 flex gap-1 overflow-x-auto rounded-xl bg-base-200 p-1"
+      role="tablist"
+      aria-label="Contenido de autoaprendizaje"
+    >
+      {
+        tabs.map((tab, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`learn-tab-${tab.id}`}
+            data-learn-tab={tab.id}
+            aria-controls={`learn-panel-${tab.id}`}
+            aria-selected={index === 0 ? 'true' : 'false'}
+            tabindex={index === 0 ? 0 : -1}
+            class="learn-tab flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium text-base-content/55 transition hover:text-base-content aria-selected:bg-base-100 aria-selected:text-base-content"
+          >
+            {tab.label}
+            <span class="font-mono text-[9px] text-base-content/35">{tab.count}</span>
+          </button>
+        ))
+      }
+    </nav>
+
+    <section
+      data-learn-panel="videos"
+      id="learn-panel-videos"
+      role="tabpanel"
+      aria-labelledby="learn-tab-videos"
+      class="mt-5"
+    >
       <VideoLibrary lessons={VIDEO_LESSONS} client:load />
     </section>
 
-    <section class="space-y-4">
-      <div>
-        <h2 class="text-[15px] font-semibold tracking-tight text-base-content/90">Prácticas extra</h2>
-        <p class="mt-1 text-[12px] text-base-content/45">
-          Ejercicios cortos para afianzar; cuentan para tu progreso y repaso.
-        </p>
-      </div>
+    <section
+      data-learn-panel="practices"
+      id="learn-panel-practices"
+      role="tabpanel"
+      aria-labelledby="learn-tab-practices"
+      class="mt-5"
+      hidden
+    >
+      <p class="mb-3 text-[12px] text-base-content/45">
+        Ejercicios cortos para afianzar; cuentan para tu progreso y repaso.
+      </p>
       <div class="grid gap-3 sm:grid-cols-2">
-        {PRACTICE_PACKS.map((pack) => (
-          <PracticePackView pack={pack} client:only="preact" />
-        ))}
+        {PRACTICE_PACKS.map((pack) => <PracticePackView pack={pack} client:only="preact" />)}
       </div>
     </section>
 
-    <section class="space-y-4">
-      <div>
-        <h2 class="text-[15px] font-semibold tracking-tight text-base-content/90">Posts</h2>
-        <p class="mt-1 text-[12px] text-base-content/45">
-          Tips cortos estilo X. Escucha, guarda la frase y practica.
-        </p>
-      </div>
+    <section
+      data-learn-panel="posts"
+      id="learn-panel-posts"
+      role="tabpanel"
+      aria-labelledby="learn-tab-posts"
+      class="mt-5"
+      hidden
+    >
+      <p class="mb-3 text-[12px] text-base-content/45">
+        Tips cortos estilo X. Escucha, guarda la frase y practica.
+      </p>
       <div class="grid gap-3 sm:grid-cols-2">
-        {MICRO_POSTS.map((post) => (
-          <MicroPostCard post={post} client:only="preact" />
-        ))}
+        {MICRO_POSTS.map((post) => <MicroPostCard post={post} client:only="preact" />)}
       </div>
     </section>
 
-    <section class="space-y-4">
-      <div>
-        <h2 class="text-[15px] font-semibold tracking-tight text-base-content/90">Recursos</h2>
-        <p class="mt-1 text-[12px] text-base-content/45">
-          Sitios y canales externos. Se abren en otra pestaña.
-        </p>
-      </div>
+    <section
+      data-learn-panel="resources"
+      id="learn-panel-resources"
+      role="tabpanel"
+      aria-labelledby="learn-tab-resources"
+      class="mt-5"
+      hidden
+    >
+      <p class="mb-3 text-[12px] text-base-content/45">
+        Sitios y canales externos. Se abren en otra pestaña.
+      </p>
       <ResourceExplorer resources={LEARNING_RESOURCES} client:load />
     </section>
   </div>
+
+  <script>
+    const TABS = ['videos', 'practices', 'posts', 'resources'] as const
+    type TabId = (typeof TABS)[number]
+    const isTab = (value: string): value is TabId => (TABS as readonly string[]).includes(value)
+
+    function activateLearnTab(name: TabId, updateHash = true) {
+      for (const tab of document.querySelectorAll<HTMLElement>('[data-learn-tab]')) {
+        const active = tab.dataset.learnTab === name
+        tab.setAttribute('aria-selected', String(active))
+        tab.tabIndex = active ? 0 : -1
+      }
+      for (const panel of document.querySelectorAll<HTMLElement>('[data-learn-panel]')) {
+        panel.hidden = panel.dataset.learnPanel !== name
+      }
+      if (updateHash) {
+        const base = `${location.pathname}${location.search}`
+        history.replaceState(null, '', name === 'videos' ? base : `${base}#${name}`)
+      }
+    }
+
+    for (const tab of document.querySelectorAll<HTMLElement>('[data-learn-tab]')) {
+      tab.addEventListener('click', () => {
+        const name = tab.dataset.learnTab
+        if (name && isTab(name)) activateLearnTab(name)
+      })
+    }
+
+    const initial = location.hash.replace('#', '')
+    if (isTab(initial)) activateLearnTab(initial, false)
+  </script>
 </BaseLayout>
