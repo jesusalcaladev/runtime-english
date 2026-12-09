@@ -2,6 +2,7 @@ import { ALL_SESSIONS } from '../data/curriculum'
 import { MICRO_POST_CHECKS } from '../data/posts'
 import { PRACTICE_PACK_EXERCISES } from '../data/practices'
 import { type ErrorSkill, inferExerciseSkills, SKILL_LABELS } from './errorPatterns'
+import { GOAL_LABELS, isSessionRelevantToGoal } from './goals'
 import { getDuePhraseEntries, isExerciseDue, type ProgressState } from './progress'
 
 export type ReviewTaskKind = 'retention' | 'exercise' | 'phrase'
@@ -152,7 +153,70 @@ export function getUnifiedReviewQueue(
     })
   }
 
-  return tasks.sort((a, b) => a.dueAt - b.dueAt).slice(0, limit)
+  return interleaveByKind(rankReviewTasks(tasks, state, now)).slice(0, limit)
+}
+
+/** Weight per task family: a fragile 24 h recall check beats routine phrase review. */
+const REVIEW_KIND_WEIGHT: Record<ReviewTaskKind, number> = {
+  retention: 2.2,
+  exercise: 1.4,
+  phrase: 1,
+}
+
+/**
+ * Orders review work by learning value instead of raw due date: overdue time,
+ * weak skills and fragile retention checks first. A phrase that has been due
+ * for a week is not more urgent than an exercise the learner keeps failing.
+ */
+function rankReviewTasks(tasks: ReviewTask[], state: ProgressState, now: number): ReviewTask[] {
+  const weakness = new Map(
+    getSkillProfile(state, now).map((item) => [item.skill, item.weakness] as const),
+  )
+  const score = (task: ReviewTask): number => {
+    const overdueHours = Math.max(0, now - task.dueAt) / 3_600_000
+    // Logarithmic and capped: being a week late matters, but repeated failure
+    // on a skill should still outrank a very old, easy phrase.
+    const urgency = Math.min(2, Math.log1p(overdueHours) * 0.6)
+    const weakBoost = task.skill ? (weakness.get(task.skill) ?? 0) * 2 : 0
+    return REVIEW_KIND_WEIGHT[task.kind] + urgency + weakBoost
+  }
+  return [...tasks].sort((a, b) => score(b) - score(a) || a.dueAt - b.dueAt)
+}
+
+/**
+ * Spreads task families across the round (interleaving) while keeping the
+ * highest-value task first and the priority order inside each family. At each
+ * step the family with the most remaining items goes next, unless that would
+ * make three in a row and another family is still waiting.
+ */
+function interleaveByKind(sorted: ReviewTask[]): ReviewTask[] {
+  if (sorted.length <= 2) return sorted
+  const [first, ...rest] = sorted
+  const rank = new Map(rest.map((task, index) => [task.id, index] as const))
+  const buckets = new Map<ReviewTaskKind, ReviewTask[]>()
+  for (const task of rest) {
+    const bucket = buckets.get(task.kind)
+    if (bucket) bucket.push(task)
+    else buckets.set(task.kind, [task])
+  }
+
+  const result: ReviewTask[] = [first]
+  while (result.length < sorted.length) {
+    const entries = [...buckets.entries()].filter(([, list]) => list.length > 0)
+    if (!entries.length) break
+    entries.sort(
+      (a, b) =>
+        b[1].length - a[1].length ||
+        (rank.get(a[1][0].id) ?? 0) - (rank.get(b[1][0].id) ?? 0),
+    )
+    const lastKind = result[result.length - 1]?.kind
+    const secondLastKind = result[result.length - 2]?.kind
+    const blockedKind = lastKind === secondLastKind ? lastKind : null
+    const pick = entries.find(([kind]) => kind !== blockedKind) ?? entries[0]
+    const next = pick[1].shift()
+    if (next) result.push(next)
+  }
+  return result
 }
 
 export interface NextRecommendation {
@@ -177,15 +241,26 @@ export function getRecommendedNextSession(
   const flat = ALL_SESSIONS
   const firstIncomplete =
     flat.find(({ session }) => !state.completedSessions[session.id]) ?? flat[flat.length - 1]
-  const weak = getSkillProfile(state, now)[0]
+  const profile = getSkillProfile(state, now)
+  const weak = profile[0]
+  const weakness = new Map(profile.map((item) => [item.skill, item.weakness] as const))
+  const goal = state.settings.goal ?? 'all'
 
-  const targeted = weak
-    ? flat.find(({ session }) => {
-        if (state.completedSessions[session.id]) return false
-        const skills = session.exercises.flatMap((exercise) => inferExerciseSkills(exercise))
-        return skills.includes(weak.skill)
-      })
-    : undefined
+  // Score every unfinished session: how much weak-skill practice it offers,
+  // whether it matches the learner's goal, and how early it sits in the path.
+  const candidates = flat.filter(({ session }) => !state.completedSessions[session.id])
+  const ranked = candidates
+    .map((entry, order) => {
+      const skills = entry.session.exercises.flatMap((exercise) => inferExerciseSkills(exercise))
+      const weakTraining = skills.reduce((sum, skill) => sum + (weakness.get(skill) ?? 0), 0)
+      const goalBoost = isSessionRelevantToGoal(entry.session.slug, goal) ? 0.8 : 0
+      const pathPenalty = Math.min(0.5, order * 0.002)
+      return { entry, skills, score: weakTraining * 1.2 + goalBoost - pathPenalty }
+    })
+    .sort((a, b) => b.score - a.score)
+  const best = ranked[0]?.entry ?? firstIncomplete
+  const bestTrainsWeak =
+    weak !== undefined && (ranked[0]?.skills ?? []).includes(weak.skill) && weak.weakness >= 0.4
 
   if (dueCount >= 5) {
     return {
@@ -199,12 +274,24 @@ export function getRecommendedNextSession(
     }
   }
 
-  if (targeted && (!weak || weak.weakness >= 0.4)) {
+  if (bestTrainsWeak && weak) {
     return {
-      sessionId: targeted.session.id,
-      slug: targeted.session.slug,
-      title: targeted.session.title,
-      reason: `Refuerza ${weak?.label ?? 'tu habilidad más débil'} antes de seguir la ruta.`,
+      sessionId: best.session.id,
+      slug: best.session.slug,
+      title: best.session.title,
+      reason: `Refuerza ${weak.label}: esta sesión lo practica antes de seguir la ruta.`,
+      reviewFirst: false,
+      dueCount,
+      weakSkill: weak,
+    }
+  }
+
+  if (goal !== 'all' && isSessionRelevantToGoal(best.session.slug, goal)) {
+    return {
+      sessionId: best.session.id,
+      slug: best.session.slug,
+      title: best.session.title,
+      reason: `Encaja con tu objetivo · ${GOAL_LABELS[goal]}.`,
       reviewFirst: false,
       dueCount,
       weakSkill: weak,
@@ -212,10 +299,13 @@ export function getRecommendedNextSession(
   }
 
   return {
-    sessionId: firstIncomplete.session.id,
-    slug: firstIncomplete.session.slug,
-    title: firstIncomplete.session.title,
-    reason: 'Siguiente sesión del recorrido: tus habilidades bases están en buen estado.',
+    sessionId: best.session.id,
+    slug: best.session.slug,
+    title: best.session.title,
+    reason:
+      dueCount > 0
+        ? `Siguiente sesión del recorrido · ${dueCount} repasos cortos te esperan.`
+        : 'Siguiente sesión del recorrido: tus habilidades bases están en buen estado.',
     reviewFirst: false,
     dueCount,
     weakSkill: weak,

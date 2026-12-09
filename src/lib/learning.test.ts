@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ALL_SESSIONS } from '../data/curriculum'
+import { inferExerciseSkills } from './errorPatterns'
 import {
   getRecommendedNextSession,
   getRetentionStats,
@@ -117,5 +118,118 @@ describe('learning engine', () => {
     expect(stats.rate).toBe(50)
     expect(stats.byOffset[1].rate).toBe(100)
     expect(stats.byOffset[3].rate).toBe(0)
+  })
+
+  it('ranks a weak exercise above an older due phrase', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    state.attempts[firstExercise.id] = 3
+    state.errorEvents = [0, 1, 2].map((i) => ({
+      id: `weak-${i}`,
+      exerciseId: firstExercise.id,
+      exerciseType: firstExercise.type,
+      prompt: firstExercise.prompt,
+      userAnswer: 'wrong',
+      correctAnswer: 'right',
+      skills: inferExerciseSkills(firstExercise),
+      at: now - i * 1000,
+    }))
+    state.exerciseSrs[firstExercise.id] = {
+      box: 0,
+      due: now - 1000,
+      last: now - 1000,
+      correctStreak: 0,
+    }
+    state.phrasebook[phraseId('older phrase')] = {
+      id: phraseId('older phrase'),
+      en: 'older phrase',
+      es: 'frase antigua',
+      source: 'Práctica',
+      addedAt: now - 20_000,
+      updatedAt: now - 20_000,
+      seen: 1,
+      correct: 1,
+      saved: true,
+      box: 0,
+      due: now - 10 * 3_600_000,
+      last: now - 20_000,
+      correctStreak: 1,
+    } as (typeof state.phrasebook)[string]
+
+    const queue = getUnifiedReviewQueue(state, now)
+    expect(queue[0].kind).toBe('exercise')
+  })
+
+  it('interleaves kinds so a long due list never repeats one family three times', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    for (let i = 0; i < 4; i++) {
+      const id = phraseId(`phrase ${i}`)
+      state.phrasebook[id] = {
+        id,
+        en: `phrase ${i}`,
+        es: `frase ${i}`,
+        source: 'Práctica',
+        addedAt: now - 30_000,
+        updatedAt: now - 30_000,
+        seen: 1,
+        correct: 1,
+        saved: true,
+        box: 0,
+        due: now - 10 * 3_600_000,
+        last: now - 30_000,
+        correctStreak: 1,
+      } as (typeof state.phrasebook)[string]
+    }
+    for (const exercise of ALL_SESSIONS[0].session.exercises.slice(0, 2)) {
+      state.exerciseSrs[exercise.id] = {
+        box: 0,
+        due: now - 1000,
+        last: now - 1000,
+        correctStreak: 0,
+      }
+    }
+
+    const kinds = getUnifiedReviewQueue(state, now).map((task) => task.kind)
+    expect(kinds).toHaveLength(6)
+    for (let i = 2; i < kinds.length; i++) {
+      const threeInARow = kinds[i] === kinds[i - 1] && kinds[i] === kinds[i - 2]
+      expect(threeInARow).toBe(false)
+    }
+  })
+
+  it('steers the next session toward the weakest skill instead of the first pending one', () => {
+    const state = createDefaultState()
+    const firstSession = ALL_SESSIONS[0].session
+    const firstSkills = new Set(
+      firstSession.exercises.flatMap((exercise) => inferExerciseSkills(exercise)),
+    )
+    const target = ALL_SESSIONS.slice(1)
+      .map(({ session }) => ({
+        session,
+        skills: new Set(session.exercises.flatMap((exercise) => inferExerciseSkills(exercise))),
+      }))
+      .find((entry) => [...entry.skills].some((skill) => !firstSkills.has(skill)))
+    expect(target).toBeDefined()
+    const weakSkill = [...(target?.skills ?? [])].find((skill) => !firstSkills.has(skill))
+    const weakExercise = target?.session.exercises.find((exercise) =>
+      weakSkill ? inferExerciseSkills(exercise).includes(weakSkill) : false,
+    )
+    expect(weakExercise).toBeDefined()
+    state.attempts[weakExercise!.id] = 5
+    state.errorEvents = [0, 1, 2].map((i) => ({
+      id: `steer-${i}`,
+      exerciseId: weakExercise!.id,
+      exerciseType: weakExercise!.type,
+      prompt: weakExercise!.prompt,
+      userAnswer: 'wrong',
+      correctAnswer: 'right',
+      skills: inferExerciseSkills(weakExercise!),
+      at: Date.now() - i * 1000,
+    }))
+
+    const rec = getRecommendedNextSession(state)
+    expect(rec.sessionId).not.toBe(firstSession.id)
+    expect(rec.reason).toContain('Refuerza')
   })
 })
