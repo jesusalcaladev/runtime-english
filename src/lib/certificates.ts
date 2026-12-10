@@ -23,6 +23,22 @@ function verifyEndpoint(): string | null {
   return ep || null
 }
 
+/** Collapse transport failures into one actionable code for the UI. */
+function mapVerifyError(message: string | undefined): string {
+  const text = (message ?? '').toLowerCase()
+  if (!text) return 'unknown'
+  if (
+    text.includes('failed to fetch') ||
+    text.includes('networkerror') ||
+    text.includes('network error') ||
+    text.includes('load failed') ||
+    text.includes('fetch failed')
+  ) {
+    return 'network'
+  }
+  return message ?? 'unknown'
+}
+
 export async function verifyCertificate(id: string): Promise<VerifyResult> {
   const code = (id || '').trim().toUpperCase()
   if (!code) return { ok: false, error: 'missing_id' }
@@ -53,16 +69,26 @@ export async function verifyCertificate(id: string): Promise<VerifyResult> {
       }
       return { ok: true, certificate: normalizeCert(row) }
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : 'network_error' }
+      return {
+        ok: false,
+        error: mapVerifyError(e instanceof Error ? e.message : undefined),
+      }
     }
   }
 
   if (!supabase) return { ok: false, error: 'not_configured' }
-  const { data, error } = await supabase.rpc('verify_certificate', { cert_id: code })
-  if (error) return { ok: false, error: error.message }
-  const row = Array.isArray(data) ? data[0] : data
-  if (!row) return { ok: false, error: 'not_found' }
-  return { ok: true, certificate: normalizeCert(row) }
+  try {
+    const { data, error } = await supabase.rpc('verify_certificate', { cert_id: code })
+    if (error) return { ok: false, error: mapVerifyError(error.message) }
+    const row = Array.isArray(data) ? data[0] : data
+    if (!row) return { ok: false, error: 'not_found' }
+    return { ok: true, certificate: normalizeCert(row) }
+  } catch (error) {
+    return {
+      ok: false,
+      error: mapVerifyError(error instanceof Error ? error.message : undefined),
+    }
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,4 +1,4 @@
-import { Download, RefreshCw } from 'lucide-preact'
+import { ArrowRight, Download, RefreshCw } from 'lucide-preact'
 import { useState } from 'preact/hooks'
 import { type AppUpdateInfo, openAppUpdateDownload } from '../../lib/appUpdate'
 import ResponsiveDialog from '../ui/ResponsiveDialog'
@@ -25,7 +25,7 @@ export default function AppUpdateModal({ open, update, onDismiss }: AppUpdateMod
     }
   }
 
-  const updateLabel = busy ? 'Abriendo…' : 'Actualizar'
+  const updateLabel = busy ? 'Abriendo…' : 'Descargar APK'
 
   const desktopFooter = (
     <div class="flex flex-row-reverse gap-2">
@@ -86,18 +86,28 @@ export default function AppUpdateModal({ open, update, onDismiss }: AppUpdateMod
       footer={desktopFooter}
       sheetFooter={sheetFooter}
     >
-      <div class="rounded-2xl bg-base-200/70 p-4">
+      <div class="rounded-xl bg-base-200/70 p-3.5">
         <p class="text-[12px] leading-relaxed text-base-content/80">{update.notes}</p>
       </div>
 
-      <p class="mt-3 font-mono text-[10px] text-base-content/40">
-        Instalada: {update.currentVersionName} ({update.currentBuild}) · Nueva:{' '}
-        {update.latestVersionName} ({update.latestBuild})
-      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+        <span class="rounded-full bg-base-200 px-2.5 py-1 text-base-content/50">
+          Instalada {update.currentVersionName} · {update.currentBuild}
+        </span>
+        <ArrowRight class="h-3 w-3 text-base-content/30" aria-hidden="true" />
+        <span class="rounded-full bg-accent/12 px-2.5 py-1 font-medium text-accent">
+          Nueva {update.latestVersionName} · {update.latestBuild}
+        </span>
+        {update.mandatory && (
+          <span class="rounded-full bg-warning/12 px-2 py-1 text-[9px] font-medium text-warning">
+            Obligatoria
+          </span>
+        )}
+      </div>
 
       <p class="mt-3 text-[11px] leading-relaxed text-base-content/55">
-        Al tocar “Actualizar” se abrirá la descarga del APK. Cuando termine, ábrelo e instala la
-        nueva versión.
+        Al tocar “Descargar APK” se abrirá la descarga. Cuando termine, ábrela e instala la nueva
+        versión.
       </p>
     </ResponsiveDialog>
   )

@@ -245,6 +245,10 @@ export default function SettingsPanel() {
   const [authBusy, setAuthBusy] = useState<'google' | 'github' | 'out' | 'sync' | null>(null)
   const [showSyncHistory, setShowSyncHistory] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [updateNote, setUpdateNote] = useState<{
+    tone: 'ok' | 'info' | 'error'
+    text: string
+  } | null>(null)
   const [notificationPermission, setNotificationPermission] = useState<string>('unknown')
   const [micPermission, setMicPermission] = useState<string>('unknown')
   const [micDiagnostic, setMicDiagnostic] = useState<string | null>(null)
@@ -389,9 +393,14 @@ export default function SettingsPanel() {
       return
     }
     setCheckingUpdate(true)
+    setUpdateNote(null)
     try {
       const result = await checkForAppUpdateDetailed({ force: true })
       if (result.status === 'update-available' && result.info) {
+        setUpdateNote({
+          tone: 'info',
+          text: `Nueva versión ${result.info.latestVersionName} (build ${result.info.latestBuild}) disponible.`,
+        })
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent(APP_UPDATE_CHECK_EVENT))
         }
@@ -402,10 +411,15 @@ export default function SettingsPanel() {
         return
       }
       if (result.status === 'up-to-date') {
+        setUpdateNote({ tone: 'ok', text: 'Ya tienes la última versión disponible.' })
         emitToast('Ya tienes la última versión disponible.', 'success')
         return
       }
       if (result.status === 'not-configured') {
+        setUpdateNote({
+          tone: 'error',
+          text: 'No hay una URL de manifiesto configurada en esta build.',
+        })
         emitToast(
           'No hay una URL de manifiesto de actualización configurada en esta build.',
           'error',
@@ -413,6 +427,10 @@ export default function SettingsPanel() {
         return
       }
       if (result.status === 'not-native') {
+        setUpdateNote({
+          tone: 'info',
+          text: 'La actualización de la APK solo está disponible en la app Android instalada.',
+        })
         emitToast(
           'La búsqueda de actualizaciones de APK solo está disponible en la app Android instalada.',
           'info',
@@ -420,6 +438,10 @@ export default function SettingsPanel() {
         return
       }
       if (result.status === 'dismissed') {
+        setUpdateNote({
+          tone: 'info',
+          text: 'Hay una actualización omitida antes; abre el aviso para instalarla.',
+        })
         emitToast(
           'Hay una actualización disponible que fue omitida antes. Revisa el aviso de actualización.',
           'info',
@@ -429,6 +451,10 @@ export default function SettingsPanel() {
         }
         return
       }
+      setUpdateNote({
+        tone: 'error',
+        text: result.error || 'No se pudo comprobar si hay actualizaciones.',
+      })
       emitToast(result.error || 'No se pudo comprobar si hay actualizaciones.', 'error')
     } finally {
       setCheckingUpdate(false)
@@ -1374,9 +1400,23 @@ export default function SettingsPanel() {
                 </div>
                 <p class="hint-text mt-1">
                   {nativeAndroid
-                    ? 'Busca una versión nueva publicada.'
-                    : 'Disponible solo en la app Android.'}
+                    ? `Versión instalada ${CURRENT_APP_VERSION}. Busca una versión nueva publicada.`
+                    : 'Disponible solo en la app Android instalada.'}
                 </p>
+                {updateNote && (
+                  <p
+                    role="status"
+                    class={`mt-1.5 text-[11px] leading-relaxed ${
+                      updateNote.tone === 'error'
+                        ? 'text-error/85'
+                        : updateNote.tone === 'ok'
+                          ? 'text-success/85'
+                          : 'text-accent/85'
+                    }`}
+                  >
+                    {updateNote.text}
+                  </p>
+                )}
               </div>
               <button
                 type="button"

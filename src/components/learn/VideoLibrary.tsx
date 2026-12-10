@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Clock, EyeOff, Play, Search, Sparkles, X } from 'lucide-preact'
+import { ArrowLeft, Check, Clock, EyeOff, Play, Search, X } from 'lucide-preact'
 import { useMemo, useState } from 'preact/hooks'
 import type { VideoLesson } from '../../data/learningResources'
 import { useUiStage } from '../../hooks/useUiStage'
@@ -226,45 +226,45 @@ export default function VideoLibrary({ lessons }: Props) {
   ]
 
   return (
-    <section class="space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
           <p class="mono-label text-accent/75">VideoLab</p>
-          <h2 class="mt-1 text-[19px] font-semibold tracking-tight text-base-content/90">
+          <h2 class="mt-1 text-[18px] font-semibold tracking-tight text-base-content/90">
             {tAction(stage, 'videoLibrary')}
           </h2>
-          <p class="mt-1 text-[12px] text-base-content/45">{tAction(stage, 'chooseVideo')}</p>
         </div>
-        <span class="flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-[10px] text-accent">
-          <Sparkles class="h-3 w-3" />
-          {lessons.length} {tAction(stage, 'videosAvailable')}
-        </span>
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-base-content/45">
+          <span class="font-mono">
+            <b class="font-medium text-accent">{`${stats.watched}/${lessons.length}`}</b>{' '}
+            {tAction(stage, 'watched')}
+          </span>
+          <span class="text-base-content/20" aria-hidden="true">
+            ·
+          </span>
+          <span class="font-mono">
+            <b class="font-medium text-accent">{stats.minutes}</b>{' '}
+            {tAction(stage, 'minutesWatched')}
+          </span>
+          <span class="text-base-content/20" aria-hidden="true">
+            ·
+          </span>
+          <span class="font-mono">
+            {tAction(stage, 'quizAccuracy')}{' '}
+            <b class="font-medium text-accent">{stats.accuracy}%</b>
+          </span>
+        </div>
       </div>
 
       <DailyRoute lessons={lessons} onOpenLesson={open} />
-
-      <div class="flex flex-wrap gap-2">
-        <span class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5 font-mono text-[10px] text-base-content/55">
-          {tAction(stage, 'watched')}{' '}
-          <b class="text-accent">
-            {stats.watched}/{lessons.length}
-          </b>
-        </span>
-        <span class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5 font-mono text-[10px] text-base-content/55">
-          {tAction(stage, 'minutesWatched')} <b class="text-accent">{stats.minutes}</b>
-        </span>
-        <span class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5 font-mono text-[10px] text-base-content/55">
-          {tAction(stage, 'quizAccuracy')} <b class="text-accent">{stats.accuracy}%</b>
-        </span>
-      </div>
 
       {resume && (
         <button
           type="button"
           onClick={() => open(resume.lesson.id)}
-          class="flex w-full flex-wrap items-center gap-3 rounded-2xl bg-accent/[0.08] p-4 text-left ring-1 ring-accent/20 transition hover:ring-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          class="flex w-full flex-wrap items-center gap-3 rounded-xl bg-accent/[0.08] p-3.5 text-left ring-1 ring-accent/20 transition hover:ring-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-content">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-content">
             <Play class="h-4 w-4 fill-current" />
           </span>
           <span class="min-w-0 flex-1">
@@ -279,8 +279,8 @@ export default function VideoLibrary({ lessons }: Props) {
         </button>
       )}
 
-      <div class="flex flex-wrap items-center gap-2">
-        <label class="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-xl bg-base-200 px-3 focus-within:ring-2 focus-within:ring-accent/40 sm:max-w-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <label class="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-lg bg-base-200 px-3 focus-within:ring-2 focus-within:ring-accent/40 sm:max-w-xs">
           <Search class="h-3.5 w-3.5 text-base-content/35" />
           <input
             type="search"
@@ -291,7 +291,7 @@ export default function VideoLibrary({ lessons }: Props) {
             class="w-full bg-transparent text-[11px] text-base-content/80 outline-none placeholder:text-base-content/30"
           />
         </label>
-        <fieldset class="flex flex-wrap gap-1.5">
+        <fieldset class="flex flex-wrap gap-1">
           <legend class="sr-only">{tAction(stage, 'filterByLevel')}</legend>
           {filters.map((filter) => (
             <button
@@ -309,18 +309,15 @@ export default function VideoLibrary({ lessons }: Props) {
             </button>
           ))}
         </fieldset>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setUnwatchedOnly((value) => !value)}
           aria-pressed={unwatchedOnly}
-          class={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[10px] transition ${unwatchedOnly ? 'bg-accent/15 text-accent' : 'bg-base-200 text-base-content/55 hover:text-base-content'}`}
+          class={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[10px] transition ${unwatchedOnly ? 'bg-accent/15 text-accent' : 'bg-base-200 text-base-content/55 hover:text-base-content'}`}
         >
           <EyeOff class="h-3 w-3" /> {tAction(stage, 'unwatchedOnly')}
         </button>
-        <label class="flex h-8 items-center gap-2 rounded-full bg-base-200 px-3 text-[10px] text-base-content/55">
+        <label class="flex h-9 items-center gap-2 rounded-full bg-base-200 px-3 text-[10px] text-base-content/55">
           <span class="sr-only">{tAction(stage, 'sortVideos')}</span>
           <select
             value={sort}
