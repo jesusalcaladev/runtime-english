@@ -75,6 +75,11 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          # The certificate-verification e2e specs mock the Supabase RPC, so the
+          # client must exist; CI has no .env. Values are never contacted.
+          PUBLIC_SUPABASE_URL: https://e2e.supabase.co
+          PUBLIC_SUPABASE_ANON_KEY: e2e-anon-key
 
       - name: Run E2E tests
         run: pnpm test:e2e
