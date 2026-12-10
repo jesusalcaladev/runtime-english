@@ -66,7 +66,7 @@ const GOALS: { id: LearningGoal; label: string; desc: string }[] = [
   { id: 'all', label: 'Ruta completa', desc: 'Ruta equilibrada A1–B2' },
 ]
 
-export default function OnboardingCard() {
+export default function OnboardingCard({ compact = false }: { compact?: boolean }) {
   const stage = useUiStage()
   const [step, setStep] = useState<Step>(1)
   const [name, setName] = useState('')
@@ -100,26 +100,41 @@ export default function OnboardingCard() {
   }
 
   return (
-    <section class="mb-6 overflow-hidden rounded-[28px] bg-accent/[0.07] p-5 sm:p-7 animate-fade-up">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="max-w-2xl">
+    <section
+      class={`overflow-hidden bg-accent/[0.07] animate-fade-up ${
+        compact ? 'rounded-2xl p-4 sm:p-5' : 'mb-6 rounded-[28px] p-5 sm:p-7'
+      }`}
+    >
+      {compact ? (
+        <div class="flex items-center justify-between gap-2">
           <p class="mono-label flex items-center gap-2 text-accent/90">
-            <Sparkles class="h-3.5 w-3.5" /> Bienvenido a RuntimeEnglish
+            <Sparkles class="h-3.5 w-3.5" /> Matrícula
           </p>
-          <h2 class="font-pixel mt-3 text-[1.7rem] tracking-tight sm:text-[2.1rem]">
-            Empieza tu ruta
-          </h2>
-          <p class="mt-2 hidden text-sm leading-6 text-base-content/55 sm:block">
-            Cuéntanos tu nivel y tu objetivo; te armamos un plan a tu medida.
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Mascot mood="idle" size="sm" lines={[tAction(stage, 'mascotWelcome')]} />
-          <div class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-3 py-1.5 text-[11px] font-medium text-base-content/60">
+          <div class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-2.5 py-1 text-[10px] font-medium text-base-content/60">
             Paso {step} de 4
           </div>
         </div>
-      </div>
+      ) : (
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="max-w-2xl">
+            <p class="mono-label flex items-center gap-2 text-accent/90">
+              <Sparkles class="h-3.5 w-3.5" /> Bienvenido a RuntimeEnglish
+            </p>
+            <h2 class="font-pixel mt-3 text-[1.7rem] tracking-tight sm:text-[2.1rem]">
+              Empieza tu ruta
+            </h2>
+            <p class="mt-2 hidden text-sm leading-6 text-base-content/55 sm:block">
+              Cuéntanos tu nivel y tu objetivo; te armamos un plan a tu medida.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Mascot mood="idle" size="sm" lines={[tAction(stage, 'mascotWelcome')]} />
+            <div class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-3 py-1.5 text-[11px] font-medium text-base-content/60">
+              Paso {step} de 4
+            </div>
+          </div>
+        </div>
+      )}
 
       {step === 1 && (
         <div class="mt-5 space-y-4">

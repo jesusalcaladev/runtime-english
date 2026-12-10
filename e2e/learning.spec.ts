@@ -50,7 +50,7 @@ test.describe('dashboard stability', () => {
       page.getByRole('heading', { name: 'El inglés que tu carrera ya usa.' }),
     ).toBeVisible()
     await expect(page.getByRole('link', { name: /Empezar mi ruta/ })).toBeVisible()
-    await expect(page.getByText('Empieza tu ruta')).toBeVisible()
+    await expect(page.getByText('Matrícula')).toBeVisible()
   })
 })
 

@@ -144,7 +144,7 @@ export default function AcademyLanding({ modules, totalExercises, totalAchieveme
       </section>
 
       <div id="onboarding" class="mt-3 scroll-mt-24">
-        <OnboardingCard />
+        <OnboardingCard compact />
       </div>
     </div>
   )
