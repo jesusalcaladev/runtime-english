@@ -10,10 +10,18 @@ test.describe('dashboard stability', () => {
     await page.waitForTimeout(1500)
     await expect(page.getByText(/^(Hola|Hey)/).first()).toHaveText(before ?? '')
   })
+
+  test('the level switcher changes the roadmap in place', async ({ page }) => {
+    await page.goto('/index.html')
+    await page.getByRole('button', { name: /B1-B2/ }).click()
+    await expect(page.getByRole('heading', { name: /Sesiones · B1-B2/ })).toBeVisible()
+    await expect(page).toHaveURL(/\?level=B1-B2/)
+  })
 })
 
 test.describe('video library', () => {
-  test('opens a video and searches its transcript', async ({ page }) => {    await page.goto('/learn.html')
+  test('opens a video and searches its transcript', async ({ page }) => {
+    await page.goto('/learn.html')
     await expect(page.getByRole('heading', { name: 'Biblioteca de videos' })).toBeVisible()
 
     await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
@@ -92,10 +100,7 @@ test.describe('self-study and placement', () => {
 
   test('deep links open a self-study tab', async ({ page }) => {
     await page.goto('/learn.html#posts')
-    await expect(page.getByRole('tab', { name: /Posts/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    await expect(page.getByRole('tab', { name: /Posts/ })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('#learn-panel-posts')).toBeVisible()
     await expect(page.locator('#learn-panel-videos')).toBeHidden()
   })

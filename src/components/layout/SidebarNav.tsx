@@ -107,6 +107,16 @@ export default function SidebarNav() {
     setLevelParam(new URLSearchParams(search).get('level'))
   }, [search])
 
+  // The dashboard level switcher also changes the level: keep the sidebar in sync.
+  useEffect(() => {
+    const onSelect = (event: Event) => {
+      const level = (event as CustomEvent<string>).detail
+      if (level) setLevelParam(level)
+    }
+    window.addEventListener('runtimeenglish:select-level', onSelect)
+    return () => window.removeEventListener('runtimeenglish:select-level', onSelect)
+  }, [])
+
   function selectLevel(level: string) {
     setOpen(false)
     history.replaceState(null, '', route(`/?level=${level}`))

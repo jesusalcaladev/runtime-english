@@ -21,7 +21,7 @@ import {
 import type { ComponentChildren, ComponentType } from 'preact'
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { NavModule } from '../../data/curriculum'
-import { CERTIFICATE_LEVELS, isLevelComplete } from '../../lib/certificateLevels'
+import { CERTIFICATE_LEVELS, getLevelStats, isLevelComplete } from '../../lib/certificateLevels'
 import { aggregateErrorPatterns } from '../../lib/errorPatterns'
 import { GOAL_LABELS, isSessionRelevantToGoal } from '../../lib/goals'
 import { getUiStage, t, tAction } from '../../lib/i18n'
@@ -131,6 +131,19 @@ export default function Dashboard({
         ) ??
         null)
   const showGoalPick = goalSession && goalSession.id !== nextSession.id
+
+  const levelTabs = CERTIFICATE_LEVELS.map((info) => {
+    const stats = getLevelStats(info.level, state)
+    const pct = stats.sessions === 0 ? 0 : Math.round((stats.doneSessions / stats.sessions) * 100)
+    return { ...info, pct, complete: isLevelComplete(info.level, state) }
+  })
+
+  function selectLevel(level: Level) {
+    if (typeof window === 'undefined') return
+    window.history.replaceState(null, '', route(`/?level=${level}`))
+    setLevelParam(level)
+    window.dispatchEvent(new CustomEvent('runtimeenglish:select-level', { detail: level }))
+  }
 
   const doneSessions = allSessions.filter((session) => state.completedSessions[session.id]).length
   const doneExercises = Object.keys(state.completedExercises).length
@@ -303,6 +316,40 @@ export default function Dashboard({
           </div>
         </div>
       </section>
+
+      {/* Nivel visible y navegable también en móvil (la barra lateral es un cajón). */}
+      <div
+        class="mt-4 flex items-center gap-1 rounded-xl bg-base-200/60 p-1"
+        role="group"
+        aria-label="Nivel"
+      >
+        {levelTabs.map((info) => {
+          const active = info.level === selectedLevel
+          return (
+            <button
+              key={info.level}
+              type="button"
+              aria-pressed={active}
+              onClick={() => selectLevel(info.level)}
+              class={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-medium transition ${
+                active
+                  ? 'bg-base-100 text-base-content shadow-sm'
+                  : 'text-base-content/50 hover:text-base-content/75'
+              }`}
+            >
+              {info.complete ? (
+                <CheckCircle2 class="h-3 w-3 text-accent" aria-hidden="true" />
+              ) : null}
+              <span>{info.label}</span>
+              <span
+                class={`font-mono text-[9px] ${active ? 'text-accent' : 'text-base-content/35'}`}
+              >
+                {info.pct}%
+              </span>
+            </button>
+          )
+        })}
+      </div>
 
       <Roadmap modules={modules} nextSessionId={nextSession.id} level={selectedLevel} />
 
