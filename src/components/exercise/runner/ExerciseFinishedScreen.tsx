@@ -47,8 +47,8 @@ export function ExerciseFinishedScreen({
       ? Math.round((levelStats.doneSessions / levelStats.sessions) * 100)
       : 0
   return (
-    <div class="animate-pop overflow-hidden rounded-[26px] bg-base-200 p-1.5">
-      <div class="relative overflow-hidden rounded-[20px] bg-base-100 px-6 py-12 text-center sm:px-10">
+    <div class="animate-pop overflow-hidden rounded-2xl bg-base-100 ring-1 ring-base-content/[0.04]">
+      <div class="relative overflow-hidden px-5 py-8 text-center sm:px-8 sm:py-10">
         <div class="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-accent/[0.07] to-transparent" />
         <div class="relative mx-auto flex justify-center">
           <Mascot mood="finished" size="lg" lines={[tAction(stage, 'mascotFinish')]} />

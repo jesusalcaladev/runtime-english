@@ -107,10 +107,10 @@ export default function OnboardingCard() {
             <Sparkles class="h-3.5 w-3.5" /> Bienvenido a RuntimeEnglish
           </p>
           <h2 class="font-pixel mt-3 text-[1.7rem] tracking-tight sm:text-[2.1rem]">
-            Onboarding guiado
+            Empieza tu ruta
           </h2>
           <p class="mt-2 hidden text-sm leading-6 text-base-content/55 sm:block">
-            Diagnóstico rápido, objetivo y plan personalizado para empezar con foco.
+            Cuéntanos tu nivel y tu objetivo; te armamos un plan a tu medida.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -284,8 +284,7 @@ export default function OnboardingCard() {
             <span class="font-medium text-base-content/75">
               {GOALS.find((g) => g.id === goal)?.label}
             </span>
-            . El plan se adapta a tu objetivo y se mide con tu progreso real (compatible con el
-            repaso espaciado y tu ruta actual).
+            . Se ajusta con tu progreso real.
           </p>
           <div class="flex justify-between gap-2">
             <button

@@ -14,6 +14,7 @@ vi.mock('../../lib/speech', () => ({
     .mockImplementation((_expected: unknown, alternatives: string[]) => alternatives[0] ?? ''),
   wordDiff: vi.fn().mockReturnValue(null),
   recognizeOnce: vi.fn().mockResolvedValue({ transcript: '', confidence: 0, supported: false }),
+  warmSpeechRecognition: vi.fn(),
   releaseMicStream: vi.fn(),
   speechMatchScore: vi.fn().mockReturnValue(1),
   startMicLevelMeter: vi.fn().mockResolvedValue(() => {}),
