@@ -543,7 +543,7 @@ export default function SettingsPanel() {
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 })
               }}
-              class="shrink-0 cursor-pointer rounded-full bg-base-200 px-3 py-1.5 text-[11px] font-medium text-base-content/55 transition hover:bg-base-300/70 hover:text-base-content"
+              class="min-h-9 shrink-0 cursor-pointer rounded-full bg-base-200 px-3.5 text-[11px] font-medium text-base-content/55 transition hover:bg-base-300/70 hover:text-base-content"
             >
               {section.label}
             </button>
@@ -1185,10 +1185,10 @@ export default function SettingsPanel() {
                       },
                     })
                   }
-                  class={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
+                  class={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
                 >
                   <span
-                    class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
+                    class={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
                   />
                 </button>
               </div>

@@ -96,7 +96,7 @@ export default function SidebarNav({
         href={routedHref}
         onClick={() => setOpen(false)}
         aria-current={active ? 'page' : undefined}
-        class={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
+        class={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
           active
             ? 'bg-base-300/70 font-medium text-base-content'
             : 'text-base-content/55 hover:bg-base-300/40 hover:text-base-content'
@@ -168,7 +168,7 @@ export default function SidebarNav({
             <a
               href={route('/')}
               onClick={() => setOpen(false)}
-              class="group flex min-w-0 select-none items-center gap-2"
+              class="group flex min-h-10 min-w-0 select-none items-center gap-2"
               aria-label="RuntimeEnglish — inicio"
             >
               <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-base-content text-base-100 transition group-hover:opacity-80">
@@ -187,7 +187,7 @@ export default function SidebarNav({
                 setOpen(false)
                 document.getElementById('mobile-menu-btn')?.focus()
               }}
-              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 lg:hidden"
+              class="flex h-9 w-9 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 lg:hidden"
               aria-label={tAction(stage, 'closeMenu')}
             >
               <X class="h-4 w-4" />
@@ -235,7 +235,7 @@ export default function SidebarNav({
                       }
                     }}
                     aria-current={active ? 'page' : undefined}
-                    class={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
+                    class={`flex min-h-9 items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
                       active
                         ? 'bg-base-300/70 font-medium text-base-content'
                         : 'text-base-content/55 hover:bg-base-300/40 hover:text-base-content'

@@ -143,7 +143,7 @@ export default function PracticeView({ items }: Props) {
                     setMode(id)
                     setSeed((s) => s + 1)
                   }}
-                  class={`min-h-9 rounded-lg px-3 py-1.5 text-left text-[12px] transition sm:text-[13px] ${mode === id ? 'bg-base-content text-base-100' : 'bg-base-100 text-base-content/65 hover:text-base-content'}`}
+                  class={`min-h-10 rounded-lg px-3 py-1.5 text-left text-[12px] transition sm:text-[13px] ${mode === id ? 'bg-base-content text-base-100' : 'bg-base-100 text-base-content/65 hover:text-base-content'}`}
                 >
                   {label}
                   {id === 'review' && stats.dueReview > 0 && (
@@ -176,7 +176,7 @@ export default function PracticeView({ items }: Props) {
                       setCount(n)
                       setSeed((s) => s + 1)
                     }}
-                    class={`h-8 w-10 rounded-md font-mono text-xs ${count === n ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/50'}`}
+                    class={`h-9 w-10 rounded-md font-mono text-xs ${count === n ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/50'}`}
                   >
                     {n}
                   </button>

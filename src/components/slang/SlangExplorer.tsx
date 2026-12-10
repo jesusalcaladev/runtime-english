@@ -245,7 +245,7 @@ export default function SlangExplorer({ entries }: Props) {
                   <button
                     type="button"
                     onClick={() => progressStore.toggleSavedSlang(entry.id)}
-                    class={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                    class={`flex h-9 w-9 items-center justify-center rounded-full transition ${
                       saved
                         ? 'bg-accent/10 text-accent'
                         : 'text-base-content/20 hover:bg-base-100 hover:text-base-content/60'

@@ -40,7 +40,7 @@ export default function SavePhraseButton({
       type="button"
       onClick={toggle}
       class={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full transition ${
-        showLabel ? 'h-8 px-3 text-[11px] font-medium' : 'h-8 w-8'
+        showLabel ? 'h-9 px-3 text-[11px] font-medium' : 'h-9 w-9'
       } ${
         saved
           ? 'bg-accent/12 text-accent ring-1 ring-accent/15'

@@ -190,10 +190,10 @@ export default function TtsStudio() {
           aria-checked={enabled}
           aria-label={tAction(stage, 'toggleVoice')}
           onClick={toggleEnabled}
-          class={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition ${enabled ? 'bg-accent' : 'bg-base-300'}`}
+          class={`relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${enabled ? 'bg-accent' : 'bg-base-300'}`}
         >
           <span
-            class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`}
+            class={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`}
           />
         </button>
       </div>
@@ -244,7 +244,7 @@ export default function TtsStudio() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setRate(value)}
-                  class={`h-7 min-w-[46px] cursor-pointer rounded-full font-mono text-[11px] transition ${
+                  class={`h-9 min-w-[46px] cursor-pointer rounded-full font-mono text-[11px] transition ${
                     active
                       ? 'bg-base-content text-base-100'
                       : 'text-base-content/45 hover:bg-base-100 hover:text-base-content'
