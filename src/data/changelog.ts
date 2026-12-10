@@ -21,6 +21,33 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '2.1.0',
+    title: 'Estudio de video y móvil más fino',
+    date: '2026-12-10',
+    entries: [
+      {
+        kind: 'improvement',
+        text: 'VideoLab más limpio: cabecera de una línea con menú de opciones, una sola barra de transporte táctil y pestañas en móvil (Transcripción, Practicar, Frases, Comprensión) para no apilar actividades en un scroll eterno.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Aprende por tu cuenta: estadísticas integradas en la cabecera y una sola fila de filtros (nivel, solo sin ver y orden).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Móvil: controles con área táctil más cómoda (chips, interruptores, guardar frase, acciones del sidebar y del menú lateral).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Verificación de certificados: mensajes de red claros con reintento y certificados guardados en el dispositivo listados y comprobables aunque el registro público no responda.',
+      },
+      {
+        kind: 'fix',
+        text: 'Actualización de la APK: estado de la comprobación dentro de Ajustes y salto de versión instalada → nueva con descarga directa.',
+      },
+    ],
+  },
+  {
     version: '2.0.0',
     title: 'Renovación: academia en negro',
     date: '2026-12-10',
