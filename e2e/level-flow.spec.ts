@@ -1,7 +1,17 @@
 import { expect, test } from '@playwright/test'
 
+/** Seed an onboarded learner so the dashboard (not the landing) renders. */
+const seedOnboarded = () => {
+  localStorage.setItem(
+    'runtimeenglish_v3',
+    JSON.stringify({ settings: { onboarded: true, name: 'Dev' } }),
+  )
+  localStorage.setItem('runtimeenglish_changelog_seen_v1', '999.0.0')
+}
+
 test.describe('flujo por nivel', () => {
   test('el selector del sidebar cambia el panel de sesiones', async ({ page }) => {
+    await page.addInitScript(seedOnboarded)
     await page.goto('/index.html')
     await expect(page.locator('#roadmap h2')).toHaveText(/Sesiones · A1-A2/, { timeout: 10000 })
 

@@ -14,8 +14,19 @@ async function openVideo(page: Page) {
   }).toPass({ timeout: 15_000 })
 }
 
+/** Seed an onboarded learner so the dashboard (not the landing) renders. */
+const seedOnboarded = () => {
+  localStorage.setItem(
+    'runtimeenglish_v3',
+    JSON.stringify({ settings: { onboarded: true, name: 'Dev' } }),
+  )
+  // Pretend every release was already read, so the notes modal does not cover the page.
+  localStorage.setItem('runtimeenglish_changelog_seen_v1', '999.0.0')
+}
+
 test.describe('dashboard stability', () => {
   test('removes the loading skeleton and keeps the greeting stable', async ({ page }) => {
+    await page.addInitScript(seedOnboarded)
     await page.goto('/index.html')
     await expect(page.locator('#dashboard-skeleton')).toHaveCount(0)
 
@@ -26,10 +37,20 @@ test.describe('dashboard stability', () => {
   })
 
   test('the level switcher changes the roadmap in place', async ({ page }) => {
+    await page.addInitScript(seedOnboarded)
     await page.goto('/index.html')
     await page.getByRole('button', { name: /B1-B2/ }).click()
     await expect(page.getByRole('heading', { name: /Sesiones · B1-B2/ })).toBeVisible()
     await expect(page).toHaveURL(/\?level=B1-B2/)
+  })
+
+  test('a first visit shows the academy landing and its enrollment', async ({ page }) => {
+    await page.goto('/index.html')
+    await expect(
+      page.getByRole('heading', { name: 'El inglés que tu carrera ya usa.' }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: /Empezar mi ruta/ })).toBeVisible()
+    await expect(page.getByText('Empieza tu ruta')).toBeVisible()
   })
 })
 

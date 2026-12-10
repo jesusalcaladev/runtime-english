@@ -37,7 +37,7 @@ import {
 import type { Level } from '../../lib/types'
 import { useProgress } from '../../lib/useProgress'
 import Mascot from '../ui/Mascot'
-import OnboardingCard from './OnboardingCard'
+import AcademyLanding from './AcademyLanding'
 import Roadmap from './Roadmap'
 
 interface Props {
@@ -210,10 +210,20 @@ export default function Dashboard({
           ? `Flashcards (${duePhrases} frases)`
           : 'Repasar hoy'
 
+  if (!state.settings.onboarded) {
+    return (
+      <div class="app-container">
+        <AcademyLanding
+          modules={modules}
+          totalExercises={totalExercises}
+          totalAchievements={totalAchievements}
+        />
+      </div>
+    )
+  }
+
   return (
     <div class="app-container animate-fade-up">
-      {!state.settings.onboarded && <OnboardingCard />}
-
       {/* Acción inmediata: continuar la sesión y, si toca, repasar. */}
       <section class="relative mt-2 overflow-hidden rounded-[24px] bg-base-200 p-4 sm:rounded-[28px] sm:p-7">
         <div class="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-accent/[0.07] blur-3xl" />

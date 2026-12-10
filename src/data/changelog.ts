@@ -21,6 +21,45 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '1.5.0',
+    title: 'Una academia más clara, rápida y segura',
+    date: '2026-12-10',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Nueva portada de academia en la primera visita: en tres pasos te dice cómo funciona, te enseña la ruta A1-A2 / B1-B2 / C1-C2 con sus cifras y deja la matrícula guiada justo debajo.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Dashboard reordenado: la siguiente sesión manda en la cabecera y, en escritorio, el progreso, las metas, los patrones y los accesos pasan a un rail lateral fijo en vez de apilarse al final de la página.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Menos tarjetas y más ritmo: roadmap, lección, práctica, diccionario, slang, logros y ajustes comparten superficies planas con divisores; el diccionario y el slang cargan por páginas en vez de renderizar cientos de filas de golpe.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Aprende por tu cuenta ahora son pestañas enlazables (videos, prácticas, posts, recursos) y los ajustes tienen un índice de secciones siempre a mano.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Voz más rápida: se prefiere el audio ya descargado, el reconocedor se calienta antes del primer toque, se recuerda el permiso del micrófono y, si la voz del navegador depende de la red, el MP3 online se descarga en paralelo.',
+      },
+      {
+        kind: 'fix',
+        text: 'El service worker ya se instala en hosting estático (modo offline real) y guarda los MP3 de voz ya escuchados para repetirlos al instante o sin conexión.',
+      },
+      {
+        kind: 'fix',
+        text: 'El TTS nativo ya no puede silenciar la línea siguiente con un stop tardío, y la voz se corta al cambiar de página.',
+      },
+      {
+        kind: 'fix',
+        text: 'Seguridad: solo se aceptan descargas de actualización por HTTPS, se añaden cabeceras de protección en Vercel y se limitan los backups y lecciones importados.',
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     title: 'Nivel C1-C2: maestría para developers',
     entries: [

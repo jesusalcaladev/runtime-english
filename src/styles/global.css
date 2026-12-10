@@ -240,6 +240,18 @@
     background-color: color-mix(in oklab, var(--color-base-content) 3%, transparent);
   }
 
+  /* Academy dot grid: same accent token, faded out by a mask. */
+  .dot-grid {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklab, var(--color-accent) 16%, transparent) 1px,
+      transparent 0
+    );
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse at 25% 15%, #000 0%, transparent 72%);
+    mask-image: radial-gradient(ellipse at 25% 15%, #000 0%, transparent 72%);
+  }
+
   .mono-label {
     @apply font-mono text-[10px] font-medium tracking-[0.04em] text-base-content/55;
   }

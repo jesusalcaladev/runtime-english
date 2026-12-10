@@ -110,6 +110,17 @@ const SECTION_IDS: readonly SectionId[] = [
   'data',
 ]
 
+/** Short index shown above the accordion; each chip opens and scrolls to its section. */
+const SECTION_INDEX: { id: SectionId; label: string }[] = [
+  { id: 'profile', label: 'Perfil y plan' },
+  { id: 'account', label: 'Cuenta' },
+  { id: 'appearance', label: 'Apariencia' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'permissions', label: 'Permisos' },
+  { id: 'about', label: 'Acerca de' },
+  { id: 'data', label: 'Datos' },
+]
+
 function readSectionHash(): SectionId | null {
   if (typeof window === 'undefined') return null
   const id = window.location.hash.replace('#', '')
@@ -487,6 +498,32 @@ export default function SettingsPanel() {
   return (
     <div class="space-y-3">
       <SyncStatusBar syncStatus={syncStatus} />
+
+      <nav
+        class="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+        aria-label="Secciones de ajustes"
+      >
+        {SECTION_INDEX.filter((section) => section.id !== 'permissions' || nativeAndroid).map(
+          (section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => {
+                setOpen((o) => ({ ...o, [section.id]: true }))
+                syncHash(section.id)
+                requestAnimationFrame(() => {
+                  document
+                    .getElementById(section.id)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                })
+              }}
+              class="shrink-0 cursor-pointer rounded-full bg-base-200 px-3 py-1.5 text-[11px] font-medium text-base-content/55 transition hover:bg-base-300/70 hover:text-base-content"
+            >
+              {section.label}
+            </button>
+          ),
+        )}
+      </nav>
 
       <SectionCard
         id="profile"
