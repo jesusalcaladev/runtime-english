@@ -21,10 +21,18 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
-    version: '1.5.0',
-    title: 'Una academia más clara, rápida y segura',
+    version: '2.0.0',
+    title: 'Renovación: academia en negro',
     date: '2026-12-10',
     entries: [
+      {
+        kind: 'feature',
+        text: 'Nuevo tema oscuro por defecto, más negro y con más contraste, y un logo renovado: burbuja de voz con prompt de terminal. El tema claro sigue disponible en Ajustes.',
+      },
+      {
+        kind: 'feature',
+        text: 'Navegación inferior en el móvil (Inicio, Práctica, Aprender, Frases, Ajustes) al estilo de una app de academia, oculta durante las lecciones.',
+      },
       {
         kind: 'feature',
         text: 'Nueva portada de academia en la primera visita: en tres pasos te dice cómo funciona, te enseña la ruta A1-A2 / B1-B2 / C1-C2 con sus cifras y deja la matrícula guiada justo debajo.',
