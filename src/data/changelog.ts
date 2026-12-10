@@ -21,6 +21,29 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '3.0.0',
+    title: 'Aprende con un plan, no con menús',
+    date: '2026-12-10',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Plan de hoy en el inicio: repasos vencidos, la habilidad más débil y la siguiente lección en una sola lista ordenada, con tiempo estimado y un toque para empezar por lo que más te conviene.',
+      },
+      {
+        kind: 'feature',
+        text: 'Preparación de entrevista: una puntuación honesta que combina las sesiones de la ruta de entrevistas, tu precisión real y la retención a largo plazo.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Un solo lugar para repasar: el diccionario deja de duplicar las flashcards y enlaza al hub de práctica.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Plan de estudio más simple: solo minutos y ejercicios diarios; las metas semanales y mensuales se recalculan en proporción.',
+      },
+    ],
+  },
+  {
     version: '2.1.0',
     title: 'Estudio de video y móvil más fino',
     date: '2026-12-10',
