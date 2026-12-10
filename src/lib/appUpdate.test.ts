@@ -170,6 +170,29 @@ describe('appUpdate', () => {
       })
     })
 
+    it('rejects a manifest that points to a non-HTTPS download', async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)
+      vi.mocked(Capacitor.getPlatform).mockReturnValue('android')
+      vi.stubEnv('PUBLIC_APP_UPDATE_URL', 'https://example.com/app-update.json')
+      vi.mocked(App.getInfo).mockResolvedValue({ version: '1.2.3', build: '6' } as any)
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            versionCode: 7,
+            versionName: '1.3.0',
+            apkUrl: 'http://evil.example/RuntimeEnglish.apk',
+          }),
+        }),
+      )
+
+      const result = await checkForAppUpdateDetailed({ force: true })
+      expect(result.status).toBe('error')
+      expect(result.error).toContain('no segura')
+    })
+
     it('respects dismissed build unless forced', async () => {
       vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)
       vi.mocked(Capacitor.getPlatform).mockReturnValue('android')

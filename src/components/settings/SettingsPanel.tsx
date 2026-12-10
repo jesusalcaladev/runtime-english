@@ -466,6 +466,13 @@ export default function SettingsPanel() {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
     if (!file) return
+    // A progress backup is a few hundred KB at most; refuse huge files before
+    // reading/parsing them into the tab.
+    if (file.size > 5 * 1024 * 1024) {
+      emitToast('El archivo es demasiado grande para ser un respaldo de progreso.', 'error')
+      input.value = ''
+      return
+    }
     try {
       const raw = JSON.parse(await file.text())
       if (!progressStore.importProgress(raw)) throw new Error('invalid')

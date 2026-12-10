@@ -53,6 +53,20 @@ function toAbsoluteUrl(url: string, manifestUrl: string): string {
   }
 }
 
+/** Update downloads must be HTTPS (plain HTTP only for local development). */
+function isSafeDownloadUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'https:') return true
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    )
+  } catch {
+    return false
+  }
+}
+
 export function getAppUpdateManifestUrl(): string | null {
   const explicit = (import.meta.env.PUBLIC_APP_UPDATE_URL as string | undefined)?.trim()
   if (explicit) return explicit
@@ -138,6 +152,15 @@ export async function checkForAppUpdateDetailed(options?: {
       } catch {}
       return { status: 'up-to-date', info: null, manifestUrl }
     }
+    const apkUrl = toAbsoluteUrl(apkUrlRaw, manifestUrl)
+    if (!isSafeDownloadUrl(apkUrl)) {
+      return {
+        status: 'error',
+        info: null,
+        manifestUrl,
+        error: 'El manifiesto de actualización apunta a una descarga no segura.',
+      }
+    }
 
     try {
       const dismissed = toInt(window.localStorage.getItem(DISMISSED_BUILD_KEY))
@@ -159,7 +182,7 @@ export async function checkForAppUpdateDetailed(options?: {
         currentBuild,
         latestVersionName,
         latestBuild,
-        apkUrl: toAbsoluteUrl(apkUrlRaw, manifestUrl),
+        apkUrl,
         title: String(manifest.title || 'Nueva versión disponible').trim(),
         notes: String(
           manifest.notes ||
@@ -183,6 +206,10 @@ export async function checkForAppUpdate(options?: {
 }
 
 export async function openAppUpdateDownload(apkUrl: string): Promise<void> {
+  if (!isSafeDownloadUrl(apkUrl)) {
+    console.warn('Refusing to open a non-HTTPS app update URL')
+    return
+  }
   try {
     if (isNativeAndroidApp()) {
       await Browser.open({ url: apkUrl })

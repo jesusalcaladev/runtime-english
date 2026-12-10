@@ -48,6 +48,12 @@ export default function CustomLessonsView() {
     setImporting(true)
     setErrors([])
     try {
+      // A generated lesson is a small JSON document; cap pasted input so a huge
+      // blob cannot lock the tab while parsing.
+      if (jsonText.length > 2_000_000) {
+        setErrors(['El JSON es demasiado grande. Pega solo la lección generada.'])
+        return
+      }
       const parsed = JSON.parse(jsonText) as unknown
       const result = importCustomLessonJson(parsed, { source: 'ai', topic })
       if (!result.ok || !result.lesson) {
