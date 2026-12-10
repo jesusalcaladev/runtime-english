@@ -36,6 +36,7 @@ import {
   releaseMicStream,
   speechMatchScore,
   startMicLevelMeter,
+  stopSpeech,
   stopSpeechRecognition,
   type WordDiff,
   warmSpeechRecognition,
@@ -360,6 +361,9 @@ export default function ExerciseRunner({
 
   async function startSpeaking() {
     if (exercise?.type !== 'speak' && exercise?.type !== 'shadow') return
+    // Free the speakers first: the mic must not capture the app's own voice,
+    // and stopping any queued audio makes recognition start sooner.
+    stopSpeech()
     const run = ++micRunRef.current
     setMicError(null)
     setLiveText('')

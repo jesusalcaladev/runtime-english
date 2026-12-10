@@ -110,10 +110,10 @@ export default function AchievementsGrid({ achievements, totalSessions, totalExe
   const courseComplete = doneSessions >= totalSessions && doneExercises >= totalExercises
 
   return (
-    <div class="space-y-6">
+    <div class="space-y-4">
       <a
         href={route('/certificate')}
-        class={`group flex items-center justify-between gap-4 rounded-3xl p-5 transition ${
+        class={`group flex items-center justify-between gap-4 rounded-2xl p-4 transition ${
           courseComplete
             ? 'bg-accent/[0.08] hover:bg-accent/[0.12]'
             : 'bg-base-300/55 text-base-content/55 opacity-80 hover:bg-base-300/70 hover:opacity-90'
@@ -149,17 +149,19 @@ export default function AchievementsGrid({ achievements, totalSessions, totalExe
           Abrir
         </span>
       </a>
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div class="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-base-content/[0.06]">
         {[
           { label: 'Desbloqueados', value: `${unlocked.length}/${achievements.length}` },
           { label: 'En progreso', value: `${inProgress.length}` },
           { label: 'XP de logros', value: `${xpFromAchievements}` },
         ].map((stat) => (
-          <div key={stat.label} class="rounded-2xl bg-base-200 p-4">
-            <p class="text-[10px] font-medium tracking-[0.1em] text-base-content/35">
+          <div key={stat.label} class="bg-base-200 px-3 py-2.5">
+            <p class="truncate text-[9px] font-medium tracking-[0.08em] text-base-content/35">
               {stat.label}
             </p>
-            <p class="mt-2 font-mono text-xl font-medium tracking-tight">{stat.value}</p>
+            <p class="mt-1 font-mono text-lg font-medium leading-none tracking-tight">
+              {stat.value}
+            </p>
           </div>
         ))}
       </div>

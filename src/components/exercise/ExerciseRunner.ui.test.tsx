@@ -18,6 +18,7 @@ vi.mock('../../lib/speech', () => ({
   releaseMicStream: vi.fn(),
   speechMatchScore: vi.fn().mockReturnValue(1),
   startMicLevelMeter: vi.fn().mockResolvedValue(() => {}),
+  stopSpeech: vi.fn(),
   stopSpeechRecognition: vi.fn(),
 }))
 
@@ -174,6 +175,7 @@ describe('ExerciseRunner new exercise types', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Practicar pronunciación con micrófono' }))
+    expect(speech.stopSpeech).toHaveBeenCalled()
 
     await waitFor(() => expect(screen.getByText(/palabras\/min/)).toBeTruthy())
     // Two words in three seconds of actual speech -> 40 ppm.
