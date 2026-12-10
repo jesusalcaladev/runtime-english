@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isMicLevelMeterSupported, recognizeOnce, stopSpeechRecognition } from './recognition'
+import {
+  isMicLevelMeterSupported,
+  recognizeOnce,
+  stopSpeechRecognition,
+  warmSpeechRecognition,
+} from './recognition'
 
 type ListenerData = { matches?: string[]; status?: 'started' | 'stopped' }
 type Listener = (data: ListenerData) => void
@@ -212,5 +217,17 @@ describe('recognizeOnce (native plugin)', () => {
     listeners.partialResults?.({ matches: ['hello'] })
     listeners.listeningState?.({ status: 'stopped' })
     await expect(promise).resolves.toMatchObject({ transcript: 'hello' })
+  })
+
+  it('warms the recognizer and reuses a granted permission', async () => {
+    const native = await getNativeMock()
+    warmSpeechRecognition()
+    await flushMicrotasks()
+    expect(native.checkPermissions).toHaveBeenCalled()
+
+    native.checkPermissions.mockClear()
+    const result = await recognizeOnce('en-US', 3_000)
+    expect(result.supported).toBe(true)
+    expect(native.checkPermissions).not.toHaveBeenCalled()
   })
 })

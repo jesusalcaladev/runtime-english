@@ -164,6 +164,21 @@ export function hasUsableWebVoice(): boolean {
   }
 }
 
+/**
+ * True when the best host voice is network-backed. Those voices need a network
+ * round-trip for their first word, so the already-fast online MP3 is worth
+ * warming in parallel.
+ */
+export function preferredWebVoiceIsRemote(): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
+  try {
+    const voice = pickEnglishVoice(window.speechSynthesis.getVoices())
+    return Boolean(voice && !voice.localService)
+  } catch {
+    return false
+  }
+}
+
 /** Network voices need a longer first-word window than local ones. */
 export function ttsStartTimeoutForVoice(voice: SpeechSynthesisVoice | null): number {
   return voice && !voice.localService ? TTS_REMOTE_START_TIMEOUT_MS : TTS_START_TIMEOUT_MS

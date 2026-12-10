@@ -38,6 +38,7 @@ import {
   startMicLevelMeter,
   stopSpeechRecognition,
   type WordDiff,
+  warmSpeechRecognition,
   wordDiff,
 } from '../../lib/speech'
 import type { Exercise, Level } from '../../lib/types'
@@ -486,6 +487,12 @@ export default function ExerciseRunner({
       releaseMicStream()
     }
   }, [exercise?.id])
+
+  // Resolve the recognizer and permission while the learner reads the prompt,
+  // so tapping the mic only has to start listening.
+  useEffect(() => {
+    if (exercise?.type === 'speak' || exercise?.type === 'shadow') warmSpeechRecognition()
+  }, [exercise?.id, exercise?.type])
 
   useEffect(() => {
     const onRestart = (event: Event) => {

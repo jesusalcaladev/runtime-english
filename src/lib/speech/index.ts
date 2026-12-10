@@ -2,6 +2,7 @@ import { emitToast } from '../toast'
 import {
   hasUsableWebVoice,
   noteSpeechCancel,
+  preferredWebVoiceIsRemote,
   primeWebVoices,
   speakNative,
   speakWeb,
@@ -73,6 +74,7 @@ export {
   releaseMicStream,
   startMicLevelMeter,
   stopSpeechRecognition,
+  warmSpeechRecognition,
 } from './recognition'
 export type { KokoroStatus, SpeechRecognitionResult, SpeechStyle } from './types'
 export {
@@ -330,17 +332,18 @@ function canUseWebSpeech(): boolean {
 }
 
 /**
- * On web with the default `system` engine, playback actually falls through to the
- * fast online voice when the browser exposes no usable host voice (Brave/Linux).
- * Warm Google's audio in that case so the first tap plays instantly instead of
- * waiting for an MP3 download. Native platforms use their own voice and skip this.
+ * On web with the default `system` engine, playback falls through to the fast
+ * online voice when the browser exposes no usable host voice (Brave/Linux) or
+ * only a network-backed one (slower first word than a cached MP3). Warm Google's
+ * audio in those cases so the first tap plays instantly. Native platforms use
+ * their own voice and skip this.
  */
 function shouldWarmGoogleAsWebFallback(): boolean {
   return (
     !isNativePlatform() &&
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
-    !hasUsableWebVoice()
+    (!hasUsableWebVoice() || preferredWebVoiceIsRemote())
   )
 }
 

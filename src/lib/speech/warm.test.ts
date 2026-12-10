@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   primeWebVoices: vi.fn(),
   warmNativeVoices: vi.fn(),
   hasUsableWebVoice: vi.fn(() => false),
+  preferredWebVoiceIsRemote: vi.fn(() => false),
   noteSpeechCancel: vi.fn(),
   speakNative: vi.fn(),
   speakWeb: vi.fn(),
@@ -72,6 +73,7 @@ vi.mock('./browser', () => ({
   stopNativeSpeech: mocks.stopNativeSpeech,
   warmNativeVoices: mocks.warmNativeVoices,
   hasUsableWebVoice: mocks.hasUsableWebVoice,
+  preferredWebVoiceIsRemote: mocks.preferredWebVoiceIsRemote,
   getWebVoices: mocks.getWebVoices,
 }))
 vi.mock('./google', () => ({
@@ -160,6 +162,7 @@ describe('warmSessionPhrases', () => {
     mocks.isSpeechEnabled.mockReturnValue(true)
     mocks.kokoroIsCached.mockReturnValue(false)
     mocks.hasUsableWebVoice.mockReturnValue(false)
+    mocks.preferredWebVoiceIsRemote.mockReturnValue(false)
     Object.defineProperty(window, 'speechSynthesis', { value: {}, configurable: true })
   })
 
@@ -226,6 +229,14 @@ describe('warmSessionPhrases', () => {
     mocks.hasUsableWebVoice.mockReturnValue(true)
     warmSessionPhrases(texts.slice(0, 10))
     expect(mocks.prefetchGooglePhrase).not.toHaveBeenCalled()
+  })
+
+  it('prefetches Google audio when the host voice is network-backed', () => {
+    mocks.getSpeechEngine.mockReturnValue('system')
+    mocks.hasUsableWebVoice.mockReturnValue(true)
+    mocks.preferredWebVoiceIsRemote.mockReturnValue(true)
+    warmSessionPhrases(texts.slice(0, 3))
+    expect(mocks.prefetchGooglePhrase).toHaveBeenCalledTimes(3)
   })
 
   it('never prefetches Google audio on native for the system engine', () => {

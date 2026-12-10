@@ -115,4 +115,23 @@ describe('recognizeOnce (web speech)', () => {
       if (original) Object.defineProperty(navigator, 'mediaDevices', original)
     }
   })
+
+  it('probes the microphone only once per session', async () => {
+    const stop = vi.fn()
+    const getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop }] }))
+    const original = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia },
+      configurable: true,
+    })
+    try {
+      await expect(ensureMicrophonePermission()).resolves.toBe(true)
+      await expect(ensureMicrophonePermission()).resolves.toBe(true)
+      expect(getUserMedia).toHaveBeenCalledTimes(1)
+      expect(stop).toHaveBeenCalledTimes(1)
+    } finally {
+      if (original) Object.defineProperty(navigator, 'mediaDevices', original)
+      else Reflect.deleteProperty(navigator, 'mediaDevices')
+    }
+  })
 })

@@ -92,6 +92,11 @@ const NATIVE_START_FAILED_MESSAGE =
 
 /** Time after the last partial result before we treat natural speech as finished. */
 const NATIVE_SILENCE_MS = 2_500
+/**
+ * Once the recognizer has heard words, a shorter pause is enough: waiting the
+ * full startup window after the learner stops talking feels like lag.
+ */
+const NATIVE_SILENCE_AFTER_SPEECH_MS = 1_800
 /** A `stopped` with no text this soon after start means the recognizer never really started. */
 const NATIVE_STARTUP_GRACE_MS = 600
 /**
@@ -105,6 +110,9 @@ let nativeSpeechPromise: Promise<NativeSpeechRecognition | null> | null = null
 let activeWebRecognition: SpeechRecognitionInstance | null = null
 let activeNativeRecognition: NativeSpeechRecognition | null = null
 let micStream: MediaStream | null = null
+/** Granted mic access is remembered: probing getUserMedia on every tap added real delay. */
+let webMicPermissionGranted = false
+let nativeMicPermissionGranted = false
 
 async function getMicStream(): Promise<MediaStream | null> {
   if (typeof navigator === 'undefined') return null
@@ -332,6 +340,27 @@ export function isSpeechRecognitionSupported(): boolean {
   return getSpeechRecognitionCtor() !== null
 }
 
+/**
+ * Resolve the recognizer (and its permission state) before the learner taps the
+ * mic, so the first tap does not pay for the plugin import and bridge calls.
+ */
+export function warmSpeechRecognition(): void {
+  if (typeof window === 'undefined') return
+  if (!isNativePlatform()) {
+    getSpeechRecognitionCtor()
+    return
+  }
+  void getNativeSpeechRecognition().then(async (native) => {
+    if (!native) return
+    try {
+      const status = await native.checkPermissions()
+      if (status.speechRecognition === 'granted') nativeMicPermissionGranted = true
+    } catch {
+      // Best effort.
+    }
+  })
+}
+
 export async function getMicrophonePermissionStatus(): Promise<
   'granted' | 'denied' | 'prompt' | 'unknown'
 > {
@@ -371,14 +400,22 @@ export async function ensureMicrophonePermission(): Promise<boolean> {
     const native = await getNativeSpeechRecognition()
     if (native) {
       try {
-        const current = await native.checkPermissions()
-        if (current.speechRecognition === 'granted') return true
+        const current = nativeMicPermissionGranted
+          ? { speechRecognition: 'granted' as NativePermissionState }
+          : await native.checkPermissions()
+        if (current.speechRecognition === 'granted') {
+          nativeMicPermissionGranted = true
+          return true
+        }
         if (current.speechRecognition === 'denied') {
           emitToast('Micrófono denegado. Actívalo en Ajustes → Permisos.', 'error')
           return false
         }
         const requested = await native.requestPermissions()
-        if (requested.speechRecognition === 'granted') return true
+        if (requested.speechRecognition === 'granted') {
+          nativeMicPermissionGranted = true
+          return true
+        }
         emitToast('No se concedió permiso de micrófono.', 'error')
         return false
       } catch {
@@ -392,6 +429,8 @@ export async function ensureMicrophonePermission(): Promise<boolean> {
     // Web Speech prompts for the mic itself when getUserMedia is not exposed.
     return true
   }
+  // Already granted in this session (or an active stream exists): skip the probe.
+  if (webMicPermissionGranted || micStream?.active) return true
 
   try {
     const stream = await getUserMedia({ audio: true })
@@ -400,6 +439,7 @@ export async function ensureMicrophonePermission(): Promise<boolean> {
         track.stop()
       })
     } catch {}
+    webMicPermissionGranted = true
     return true
   } catch (error) {
     const name = getErrorName(error)
@@ -555,10 +595,14 @@ function runNativeAttempt(
       clearFinalResultTimer()
       clearSilenceTimer()
       // Native recognition stays open until stopped: a pause means the user finished.
-      silenceId = window.setTimeout(() => {
-        stopListening()
-        scheduleFinalSettlement()
-      }, NATIVE_SILENCE_MS)
+      // After real speech we can react faster than during the silent startup.
+      silenceId = window.setTimeout(
+        () => {
+          stopListening()
+          scheduleFinalSettlement()
+        },
+        lastText ? NATIVE_SILENCE_AFTER_SPEECH_MS : NATIVE_SILENCE_MS,
+      )
     }
 
     const handleListeningState = (data: NativeListenerData) => {
@@ -654,7 +698,9 @@ async function recognizeWithNative(
   }
 
   try {
-    const status = await native.checkPermissions()
+    const status = nativeMicPermissionGranted
+      ? { speechRecognition: 'granted' as NativePermissionState }
+      : await native.checkPermissions()
     if (status.speechRecognition === 'denied') {
       return {
         transcript: '',
@@ -674,6 +720,7 @@ async function recognizeWithNative(
         }
       }
     }
+    nativeMicPermissionGranted = true
   } catch {
     // Permission probing is best effort; start() will surface any real failure.
   }
