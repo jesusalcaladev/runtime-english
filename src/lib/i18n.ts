@@ -126,6 +126,7 @@ export const UI_STRINGS: Record<string, Entry> = {
   of: { es: 'de', en: 'of' },
   active: { es: 'Activo', en: 'Live' },
   closeMenu: { es: 'Cerrar menú', en: 'Close menu' },
+  moreOptions: { es: 'Más opciones', en: 'More options' },
   featured: { es: 'Destacado', en: 'Featured' },
   slangYear: { es: 'Slang del año', en: 'Slang of the year' },
   slangYearBody: {

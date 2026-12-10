@@ -248,7 +248,7 @@ export default function SubtitleList({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onSeek(cue.start)}
-                class="flex h-7 w-7 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-200 hover:text-accent"
+                class="flex h-9 w-9 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-200 hover:text-accent sm:h-7 sm:w-7"
                 aria-label={`Ir a: ${cue.en}`}
                 title="Ir a esta línea"
               >
@@ -257,7 +257,7 @@ export default function SubtitleList({
               <button
                 type="button"
                 onClick={() => onShadow(index, cue.en)}
-                class={`flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-base-200 hover:text-accent ${shadowLine === index ? 'text-accent' : 'text-base-content/40'}`}
+                class={`flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-base-200 hover:text-accent sm:h-7 sm:w-7 ${shadowLine === index ? 'text-accent' : 'text-base-content/40'}`}
                 aria-label={`${shadowLabel}: ${cue.en}`}
                 title={shadowLabel}
               >

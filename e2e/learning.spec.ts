@@ -167,7 +167,8 @@ test.describe('daily route and offline mode', () => {
   }) => {
     await page.goto('/learn.html')
     await openVideo(page)
-    await page.getByRole('button', { name: 'Sin conexión' }).click()
+    await page.getByRole('button', { name: 'Más opciones' }).click()
+    await page.getByRole('menuitem', { name: 'Sin conexión' }).click()
 
     await expect(page.getByText('Modo transcripción', { exact: true })).toBeVisible()
     await expect(page.getByText(/Subtítulos originales de YouTube/)).toBeVisible()
