@@ -218,30 +218,32 @@ export default function Dashboard({
       <section class="relative mt-2 overflow-hidden rounded-[24px] bg-base-200 p-4 sm:rounded-[28px] sm:p-7">
         <div class="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-accent/[0.07] blur-3xl" />
         <div class="relative">
-          <div class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="font-pixel m-0 text-[1.8rem] leading-[1.02] tracking-tight sm:text-[2.5rem]">
-              {greeting}
-            </h1>
-            <div class="flex flex-wrap items-center gap-2 self-center">
-              {state.settings.onboarded ? (
-                <Mascot
-                  mood="idle"
-                  size="md"
-                  lines={[tAction(stage, 'mascotHello'), tAction(stage, 'mascotHello2')]}
-                />
-              ) : null}
-              <span class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-2.5 py-1.5">
-                <span class="h-1.5 w-1.5 rounded-full bg-accent" />
-                <span class="font-mono text-[10px] font-semibold text-base-content/75">{cefr}</span>
-                <span class="text-[10px] text-base-content/40">·</span>
-                <span class="text-[10px] font-medium text-base-content/50">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="font-pixel m-0 text-[1.8rem] leading-[1.02] tracking-tight sm:text-[2.5rem]">
+                {greeting}
+              </h1>
+              <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-base-content/45">
+                <span class="h-1 w-1 rounded-full bg-accent" />
+                <span>Tu academia de inglés técnico</span>
+                <span class="text-base-content/25">·</span>
+                <span class="font-mono font-medium text-base-content/60">{cefr}</span>
+                <span class="text-base-content/25">·</span>
+                <span>
                   Nv {xpLevel} {levelLabel}
                 </span>
-              </span>
+              </p>
             </div>
+            {state.settings.onboarded ? (
+              <Mascot
+                mood="idle"
+                size="md"
+                lines={[tAction(stage, 'mascotHello'), tAction(stage, 'mascotHello2')]}
+              />
+            ) : null}
           </div>
 
-          <div class="mt-4 sm:mt-5">
+          <div class="mt-4 border-l-2 border-accent/30 pl-3.5 sm:mt-5 sm:pl-4">
             <div class="max-w-2xl">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="mono-label text-accent">{t(stage, 'nextUp')}</span>
@@ -317,232 +319,243 @@ export default function Dashboard({
         </div>
       </section>
 
-      {/* Nivel visible y navegable también en móvil (la barra lateral es un cajón). */}
-      <div
-        class="mt-4 flex items-center gap-1 rounded-xl bg-base-200/60 p-1"
-        role="group"
-        aria-label="Nivel"
-      >
-        {levelTabs.map((info) => {
-          const active = info.level === selectedLevel
-          return (
-            <button
-              key={info.level}
-              type="button"
-              aria-pressed={active}
-              onClick={() => selectLevel(info.level)}
-              class={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-medium transition ${
-                active
-                  ? 'bg-base-100 text-base-content shadow-sm'
-                  : 'text-base-content/50 hover:text-base-content/75'
-              }`}
-            >
-              {info.complete ? (
-                <CheckCircle2 class="h-3 w-3 text-accent" aria-hidden="true" />
-              ) : null}
-              <span>{info.label}</span>
-              <span
-                class={`font-mono text-[9px] ${active ? 'text-accent' : 'text-base-content/35'}`}
-              >
-                {info.pct}%
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <Roadmap modules={modules} nextSessionId={nextSession.id} level={selectedLevel} />
-
-      <section class="mt-4 rounded-3xl bg-base-200/40 p-4 sm:p-5">
-        {/* Métricas clave, planas y sin duplicados */}
-        <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
-          <Metric
-            icon={Flame}
-            label={t(stage, 'streak')}
-            value={`${state.streak.current}`}
-            detail={`${t(stage, 'days')} · récord ${state.streak.longest}`}
-          />
-          <Metric
-            icon={Zap}
-            label="XP · Nivel"
-            value={`${state.xp}`}
-            detail={`Nivel ${xpLevel} (${levelLabel}) · ${intoLevel}/150`}
-          />
-          <Metric
-            icon={Layers}
-            label="Progreso total"
-            value={`${pct}%`}
-            detail={`${doneExercises}/${totalExercises} ejercicios`}
-          />
-          <Metric
-            icon={BarChart3}
-            label="Precisión"
-            value={`${accuracy}%`}
-            detail={`${weakRate}% a reforzar · ${review.weak} débiles`}
-          />
-        </div>
-
-        {retention.due > 0 && (
-          <p class="hint-text mt-3 font-mono">
-            Retención: {retention.rate}% · {retention.due} pruebas pendientes.
-          </p>
-        )}
-
-        <div class="mt-4 divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/40">
-          <Disclosure
-            icon={Calendar}
-            title="Metas y hábitos"
-            summary={
-              plan
-                ? `Hoy ${consistency.todayExercises}/${plan.dailyExercises} · Semana ${consistency.weekSessions}/${plan.weeklySessions}`
-                : 'Sin plan configurado'
-            }
-            open={showHabits}
-            onToggle={() => setShowHabits((value) => !value)}
+      <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div class="min-w-0">
+          {/* Nivel visible y navegable también en móvil (la barra lateral es un cajón). */}
+          <div
+            class="flex items-center gap-1 rounded-xl bg-base-200/60 p-1"
+            role="group"
+            aria-label="Nivel"
           >
-            {plan ? (
-              <div class="space-y-3">
-                <div class="grid gap-3 sm:grid-cols-3">
-                  <MiniGoal
-                    title="Hoy"
-                    value={`${consistency.todayExercises}/${plan.dailyExercises}`}
-                    sub="ejercicios"
-                    pct={Math.round(
-                      (consistency.todayExercises / Math.max(plan.dailyExercises, 1)) * 100,
-                    )}
-                    extra={`${plan.dailyMinutes} min/día`}
-                  />
-                  <MiniGoal
-                    title="Semana"
-                    value={`${consistency.weekSessions}/${plan.weeklySessions}`}
-                    sub="sesiones"
-                    pct={Math.round(
-                      (consistency.weekSessions / Math.max(plan.weeklySessions, 1)) * 100,
-                    )}
-                    extra={`${consistency.weekExercises}/${plan.weeklyExercises} ej · ${consistency.activeDaysThisWeek} días`}
-                  />
-                  <MiniGoal
-                    title="Mes"
-                    value={`${consistency.monthSessions}/${plan.monthlySessions}`}
-                    sub="sesiones"
-                    pct={Math.round(
-                      (consistency.monthSessions / Math.max(plan.monthlySessions, 1)) * 100,
-                    )}
-                    extra={`${consistency.monthExercises}/${plan.monthlyExercises} ej · ${consistency.activeDaysThisMonth} días`}
-                  />
-                </div>
-                <div class="space-y-1">
-                  {consistencyTips.map((tip, i) => (
-                    <p
-                      key={i}
-                      class="flex items-start gap-2 text-[11.5px] leading-relaxed text-base-content/55"
-                    >
-                      <CheckCircle2 class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/70" />
-                      {tip}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p class="text-[12px] text-base-content/50">
-                Aún no tienes un plan personalizado.{' '}
-                <a
-                  href={route('/settings')}
-                  class="font-medium text-accent transition hover:underline"
+            {levelTabs.map((info) => {
+              const active = info.level === selectedLevel
+              return (
+                <button
+                  key={info.level}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => selectLevel(info.level)}
+                  class={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-medium transition ${
+                    active
+                      ? 'bg-base-100 text-base-content shadow-sm'
+                      : 'text-base-content/50 hover:text-base-content/75'
+                  }`}
                 >
-                  Configurar plan
-                </a>
-              </p>
-            )}
-          </Disclosure>
-
-          <Disclosure
-            icon={Lightbulb}
-            title="Recomendaciones y patrones"
-            summary={
-              recommendations[0]
-                ? `${recommendations[0].title}${recommendations.length > 1 ? ` · +${recommendations.length - 1}` : ''}`
-                : 'Sin pendientes'
-            }
-            open={showPatterns}
-            onToggle={() => setShowPatterns((value) => !value)}
-          >
-            <div class="space-y-2.5">
-              <p class="text-[11px] text-base-content/50">
-                Precisión{' '}
-                <span class="font-mono font-medium text-base-content/75">{accuracy}%</span> ·{' '}
-                <span class="font-mono font-medium text-base-content/75">{review.weak}</span> a
-                reforzar ·{' '}
-                <span class="font-mono font-medium text-base-content/75">{review.due}</span> SRS ·{' '}
-                <span class="font-mono font-medium text-base-content/75">{duePhrases}</span> frases
-                {hardPhraseCount > 0 ? ` · ${hardPhraseCount} difíciles` : ''}
-              </p>
-
-              {errorPatterns.length > 0 && (
-                <div class="flex flex-wrap gap-1.5">
-                  {errorPatterns.map((pattern) => (
-                    <span
-                      key={pattern.skill}
-                      class="inline-flex items-center gap-1.5 rounded-full bg-error/8 px-2.5 py-1 text-[10px] text-error/80"
-                    >
-                      {pattern.label}
-                      <span class="font-mono font-medium">{pattern.count}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div class="space-y-0.5">
-                {recommendations.map((rec) => (
-                  <a
-                    key={rec.title}
-                    href={route(rec.href)}
-                    class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11.5px] text-base-content/65 transition hover:bg-base-100 hover:text-base-content"
+                  {info.complete ? (
+                    <CheckCircle2 class="h-3 w-3 text-accent" aria-hidden="true" />
+                  ) : null}
+                  <span>{info.label}</span>
+                  <span
+                    class={`font-mono text-[9px] ${active ? 'text-accent' : 'text-base-content/35'}`}
                   >
-                    <span class="min-w-0 truncate">{rec.title}</span>
-                    <ArrowUpRight
-                      class={`h-3.5 w-3.5 shrink-0 ${rec.tone === 'accent' ? 'text-accent' : rec.tone === 'warn' ? 'text-warning' : 'text-base-content/40'}`}
-                    />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </Disclosure>
+                    {info.pct}%
+                  </span>
+                </button>
+              )
+            })}
+          </div>
 
-          <a
-            href={route('/achievements')}
-            class="group flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-base-100/50"
-          >
-            <Trophy class="h-4 w-4 shrink-0 text-base-content/45" />
-            <span class="flex-1 text-[12px] font-medium">{t(stage, 'achievements')}</span>
-            <span class="text-[10px] text-base-content/40">
-              {unlockedAchievements} {tAction(stage, 'of')} {totalAchievements}{' '}
-              {tAction(stage, 'unlocked')}
-            </span>
-            <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
-          </a>
-
-          <a
-            href={route(levelCertificateReady ? `/certificate?level=${selectedLevel}` : '/slang')}
-            class="group flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-base-100/50"
-          >
-            {levelCertificateReady ? (
-              <Award class="h-4 w-4 shrink-0 text-accent" />
-            ) : (
-              <Sparkles class="h-4 w-4 shrink-0 text-accent" />
-            )}
-            <span class="flex-1 text-[12px] font-medium">
-              {levelCertificateReady
-                ? `${tAction(stage, 'certificateLevel')} ${selectedLevel}`
-                : tAction(stage, 'slangTitle')}
-            </span>
-            <span class="hidden text-[10px] text-base-content/40 sm:inline">
-              {levelCertificateReady ? tAction(stage, 'levelReady') : tAction(stage, 'slangBody')}
-            </span>
-            <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
-          </a>
+          <Roadmap modules={modules} nextSessionId={nextSession.id} level={selectedLevel} />
         </div>
-      </section>
+
+        <aside class="space-y-3 lg:sticky lg:top-20">
+          <section class="rounded-3xl bg-base-200/40 p-3.5 sm:p-5">
+            {/* Métricas clave, planas y sin duplicados */}
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3.5">
+              <Metric
+                icon={Flame}
+                label={t(stage, 'streak')}
+                value={`${state.streak.current}`}
+                detail={`${t(stage, 'days')} · récord ${state.streak.longest}`}
+              />
+              <Metric
+                icon={Zap}
+                label="XP · Nivel"
+                value={`${state.xp}`}
+                detail={`Nivel ${xpLevel} (${levelLabel}) · ${intoLevel}/150`}
+              />
+              <Metric
+                icon={Layers}
+                label="Progreso total"
+                value={`${pct}%`}
+                detail={`${doneExercises}/${totalExercises} ejercicios`}
+              />
+              <Metric
+                icon={BarChart3}
+                label="Precisión"
+                value={`${accuracy}%`}
+                detail={`${weakRate}% a reforzar · ${review.weak} débiles`}
+              />
+            </div>
+
+            {retention.due > 0 && (
+              <p class="hint-text mt-3 font-mono">
+                Retención: {retention.rate}% · {retention.due} pruebas pendientes.
+              </p>
+            )}
+
+            <div class="mt-4 divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/40">
+              <Disclosure
+                icon={Calendar}
+                title="Metas y hábitos"
+                summary={
+                  plan
+                    ? `Hoy ${consistency.todayExercises}/${plan.dailyExercises} · Semana ${consistency.weekSessions}/${plan.weeklySessions}`
+                    : 'Sin plan configurado'
+                }
+                open={showHabits}
+                onToggle={() => setShowHabits((value) => !value)}
+              >
+                {plan ? (
+                  <div class="space-y-3">
+                    <div class="grid gap-3">
+                      <MiniGoal
+                        title="Hoy"
+                        value={`${consistency.todayExercises}/${plan.dailyExercises}`}
+                        sub="ejercicios"
+                        pct={Math.round(
+                          (consistency.todayExercises / Math.max(plan.dailyExercises, 1)) * 100,
+                        )}
+                        extra={`${plan.dailyMinutes} min/día`}
+                      />
+                      <MiniGoal
+                        title="Semana"
+                        value={`${consistency.weekSessions}/${plan.weeklySessions}`}
+                        sub="sesiones"
+                        pct={Math.round(
+                          (consistency.weekSessions / Math.max(plan.weeklySessions, 1)) * 100,
+                        )}
+                        extra={`${consistency.weekExercises}/${plan.weeklyExercises} ej · ${consistency.activeDaysThisWeek} días`}
+                      />
+                      <MiniGoal
+                        title="Mes"
+                        value={`${consistency.monthSessions}/${plan.monthlySessions}`}
+                        sub="sesiones"
+                        pct={Math.round(
+                          (consistency.monthSessions / Math.max(plan.monthlySessions, 1)) * 100,
+                        )}
+                        extra={`${consistency.monthExercises}/${plan.monthlyExercises} ej · ${consistency.activeDaysThisMonth} días`}
+                      />
+                    </div>
+                    <div class="space-y-1">
+                      {consistencyTips.map((tip, i) => (
+                        <p
+                          key={i}
+                          class="flex items-start gap-2 text-[11.5px] leading-relaxed text-base-content/55"
+                        >
+                          <CheckCircle2 class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/70" />
+                          {tip}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p class="text-[12px] text-base-content/50">
+                    Aún no tienes un plan personalizado.{' '}
+                    <a
+                      href={route('/settings')}
+                      class="font-medium text-accent transition hover:underline"
+                    >
+                      Configurar plan
+                    </a>
+                  </p>
+                )}
+              </Disclosure>
+
+              <Disclosure
+                icon={Lightbulb}
+                title="Recomendaciones y patrones"
+                summary={
+                  recommendations[0]
+                    ? `${recommendations[0].title}${recommendations.length > 1 ? ` · +${recommendations.length - 1}` : ''}`
+                    : 'Sin pendientes'
+                }
+                open={showPatterns}
+                onToggle={() => setShowPatterns((value) => !value)}
+              >
+                <div class="space-y-2.5">
+                  <p class="text-[11px] text-base-content/50">
+                    Precisión{' '}
+                    <span class="font-mono font-medium text-base-content/75">{accuracy}%</span> ·{' '}
+                    <span class="font-mono font-medium text-base-content/75">{review.weak}</span> a
+                    reforzar ·{' '}
+                    <span class="font-mono font-medium text-base-content/75">{review.due}</span> SRS
+                    · <span class="font-mono font-medium text-base-content/75">{duePhrases}</span>{' '}
+                    frases
+                    {hardPhraseCount > 0 ? ` · ${hardPhraseCount} difíciles` : ''}
+                  </p>
+
+                  {errorPatterns.length > 0 && (
+                    <div class="flex flex-wrap gap-1.5">
+                      {errorPatterns.map((pattern) => (
+                        <span
+                          key={pattern.skill}
+                          class="inline-flex items-center gap-1.5 rounded-full bg-error/8 px-2.5 py-1 text-[10px] text-error/80"
+                        >
+                          {pattern.label}
+                          <span class="font-mono font-medium">{pattern.count}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div class="space-y-0.5">
+                    {recommendations.map((rec) => (
+                      <a
+                        key={rec.title}
+                        href={route(rec.href)}
+                        class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11.5px] text-base-content/65 transition hover:bg-base-100 hover:text-base-content"
+                      >
+                        <span class="min-w-0 truncate">{rec.title}</span>
+                        <ArrowUpRight
+                          class={`h-3.5 w-3.5 shrink-0 ${rec.tone === 'accent' ? 'text-accent' : rec.tone === 'warn' ? 'text-warning' : 'text-base-content/40'}`}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </Disclosure>
+
+              <a
+                href={route('/achievements')}
+                class="group flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-base-100/50"
+              >
+                <Trophy class="h-4 w-4 shrink-0 text-base-content/45" />
+                <span class="flex-1 text-[12px] font-medium">{t(stage, 'achievements')}</span>
+                <span class="text-[10px] text-base-content/40">
+                  {unlockedAchievements} {tAction(stage, 'of')} {totalAchievements}{' '}
+                  {tAction(stage, 'unlocked')}
+                </span>
+                <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
+              </a>
+
+              <a
+                href={route(
+                  levelCertificateReady ? `/certificate?level=${selectedLevel}` : '/slang',
+                )}
+                class="group flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-base-100/50"
+              >
+                {levelCertificateReady ? (
+                  <Award class="h-4 w-4 shrink-0 text-accent" />
+                ) : (
+                  <Sparkles class="h-4 w-4 shrink-0 text-accent" />
+                )}
+                <span class="flex-1 text-[12px] font-medium">
+                  {levelCertificateReady
+                    ? `${tAction(stage, 'certificateLevel')} ${selectedLevel}`
+                    : tAction(stage, 'slangTitle')}
+                </span>
+                <span class="hidden text-[10px] text-base-content/40 sm:inline">
+                  {levelCertificateReady
+                    ? tAction(stage, 'levelReady')
+                    : tAction(stage, 'slangBody')}
+                </span>
+                <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
+              </a>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }
