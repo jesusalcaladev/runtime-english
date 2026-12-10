@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
+import { CURRENT_APP_VERSION } from '../../data/changelog'
 import { useSidebarNav } from '../../hooks/useSidebarNav'
 import { CERTIFICATE_LEVELS, getLevelStats, isLevelComplete } from '../../lib/certificateLevels'
 import { getUiStage, t, tAction } from '../../lib/i18n'
@@ -256,7 +257,11 @@ export default function SidebarNav({
           <div class="flex items-center gap-1 border-t border-base-content/[0.06] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))]">
             <a
               href={route('/search')}
-              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 hover:text-base-content"
+              class={`flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-base-300 hover:text-base-content ${
+                path.startsWith(route('/search'))
+                  ? 'bg-base-300 text-base-content'
+                  : 'text-base-content/50'
+              }`}
               aria-label="Buscar"
               title="Buscar"
             >
@@ -265,13 +270,19 @@ export default function SidebarNav({
             <ThemeToggle />
             <a
               href={route('/settings')}
-              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 hover:text-base-content"
+              class={`flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-base-300 hover:text-base-content ${
+                path.startsWith(route('/settings'))
+                  ? 'bg-base-300 text-base-content'
+                  : 'text-base-content/50'
+              }`}
               aria-label="Ajustes"
               title="Ajustes"
             >
               <Settings class="h-4 w-4" />
             </a>
-            <span class="ml-auto font-mono text-[9px] text-base-content/25">v2.0</span>
+            <span class="ml-auto font-mono text-[9px] text-base-content/25">
+              v{CURRENT_APP_VERSION}
+            </span>
           </div>
         </div>
       </aside>
