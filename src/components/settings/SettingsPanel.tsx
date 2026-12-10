@@ -674,10 +674,16 @@ export default function SettingsPanel() {
                   ? { ...fallbackPlan, ...state.settings.plan, focus: state.settings.goal }
                   : fallbackPlan
 
-                const setPlan = (patch: Partial<StudyPlan>) =>
-                  progressStore.setSettings({
-                    plan: { ...plan, ...patch, focus: state.settings.goal },
-                  })
+                const setPlan = (patch: Partial<StudyPlan>) => {
+                  const next = { ...plan, ...patch, focus: state.settings.goal }
+                  if (patch.dailyExercises !== undefined && plan.dailyExercises > 0) {
+                    // Keep the weekly/monthly goals proportional to the daily one.
+                    const ratio = patch.dailyExercises / plan.dailyExercises
+                    next.weeklyExercises = Math.max(1, Math.round(plan.weeklyExercises * ratio))
+                    next.monthlyExercises = Math.max(1, Math.round(plan.monthlyExercises * ratio))
+                  }
+                  progressStore.setSettings({ plan: next })
+                }
 
                 const num = (value: string, min: number, max: number) =>
                   Math.max(min, Math.min(max, Number(value) || min))
@@ -686,8 +692,8 @@ export default function SettingsPanel() {
                   event.currentTarget instanceof HTMLInputElement ? event.currentTarget.value : ''
 
                 return (
-                  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
                       <span class="text-[11px] font-medium text-base-content/55">
                         Minutos por día
                       </span>
@@ -699,10 +705,10 @@ export default function SettingsPanel() {
                         onInput={(event) =>
                           setPlan({ dailyMinutes: num(readInputValue(event), 5, 120) })
                         }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
+                        class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
                       />
                     </label>
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
+                    <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
                       <span class="text-[11px] font-medium text-base-content/55">
                         Ejercicios por día
                       </span>
@@ -714,74 +720,15 @@ export default function SettingsPanel() {
                         onInput={(event) =>
                           setPlan({ dailyExercises: num(readInputValue(event), 1, 100) })
                         }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Sesiones por semana
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="30"
-                        value={plan.weeklySessions}
-                        onInput={(event) =>
-                          setPlan({ weeklySessions: num(readInputValue(event), 1, 30) })
-                        }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Ejercicios por semana
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="300"
-                        value={plan.weeklyExercises}
-                        onInput={(event) =>
-                          setPlan({ weeklyExercises: num(readInputValue(event), 1, 300) })
-                        }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Sesiones por mes
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="120"
-                        value={plan.monthlySessions}
-                        onInput={(event) =>
-                          setPlan({ monthlySessions: num(readInputValue(event), 1, 120) })
-                        }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                    <label class="space-y-1 rounded-xl bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Ejercicios por mes
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="1200"
-                        value={plan.monthlyExercises}
-                        onInput={(event) =>
-                          setPlan({ monthlyExercises: num(readInputValue(event), 1, 1200) })
-                        }
-                        class="h-9 w-full rounded-lg bg-base-100 px-3 text-sm"
+                        class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
                       />
                     </label>
                   </div>
                 )
               })()}
               <p class="text-[11px] leading-relaxed text-base-content/45">
-                Se usan para tu seguimiento diario, semanal y mensual.
+                Con esto ajustamos tu seguimiento diario; lo semanal y mensual se recalcula en
+                proporción.
               </p>
             </div>
           </div>

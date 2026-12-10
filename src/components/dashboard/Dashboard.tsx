@@ -11,6 +11,7 @@ import {
   Flame,
   Layers,
   Lightbulb,
+  MessagesSquare,
   Play,
   RotateCcw,
   Sparkles,
@@ -23,9 +24,12 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { NavModule } from '../../data/curriculum'
 import { CERTIFICATE_LEVELS, getLevelStats, isLevelComplete } from '../../lib/certificateLevels'
 import { aggregateErrorPatterns } from '../../lib/errorPatterns'
-import { GOAL_LABELS, isSessionRelevantToGoal } from '../../lib/goals'
 import { getUiStage, t, tAction } from '../../lib/i18n'
-import { getRecommendedNextSession, getRetentionStats } from '../../lib/learning'
+import {
+  getInterviewReadiness,
+  getRecommendedNextSession,
+  getRetentionStats,
+} from '../../lib/learning'
 import { getDuePhraseEntries, getReviewStats } from '../../lib/progress'
 import { route } from '../../lib/routes'
 import { warmSpeechEngine } from '../../lib/speech'
@@ -34,6 +38,7 @@ import {
   getConsistencyStats,
   getLearningRecommendations,
 } from '../../lib/studyPlan'
+import { getTodayPlan } from '../../lib/todayPlan'
 import type { Level } from '../../lib/types'
 import { useProgress } from '../../lib/useProgress'
 import Mascot from '../ui/Mascot'
@@ -104,7 +109,10 @@ export default function Dashboard({
       (entry) => entry.state === 'active' && !isLevelComplete(entry.level, state),
     ) ?? CERTIFICATE_LEVELS[CERTIFICATE_LEVELS.length - 1]
   const selectedLevel: Level = levelParam ?? currentLevel.level
-  const recommendation = getRecommendedNextSession(state, Date.now(), selectedLevel)
+  const now = Date.now()
+  const recommendation = getRecommendedNextSession(state, now, selectedLevel)
+  const today = getTodayPlan(state, { now, level: selectedLevel })
+  const readiness = getInterviewReadiness(state, now)
   const retention = getRetentionStats(state)
   const nextSession =
     allSessions.find((session) => session.id === recommendation.sessionId) ??
@@ -113,24 +121,6 @@ export default function Dashboard({
       .find((session) => !state.completedSessions[session.id]) ??
     allSessions.find((session) => !state.completedSessions[session.id]) ??
     allSessions[allSessions.length - 1]
-
-  const goal = state.settings.goal ?? 'all'
-  const goalLabel = GOAL_LABELS[goal]
-  const nextIdx = Math.max(
-    0,
-    allSessions.findIndex((s) => s.id === nextSession.id),
-  )
-  const goalSession =
-    goal === 'all'
-      ? null
-      : (allSessions
-          .slice(nextIdx)
-          .find((s) => !state.completedSessions[s.id] && isSessionRelevantToGoal(s.slug, goal)) ??
-        allSessions.find(
-          (s) => !state.completedSessions[s.id] && isSessionRelevantToGoal(s.slug, goal),
-        ) ??
-        null)
-  const showGoalPick = goalSession && goalSession.id !== nextSession.id
 
   const levelTabs = CERTIFICATE_LEVELS.map((info) => {
     const stats = getLevelStats(info.level, state)
@@ -145,7 +135,6 @@ export default function Dashboard({
     window.dispatchEvent(new CustomEvent('runtimeenglish:select-level', { detail: level }))
   }
 
-  const doneSessions = allSessions.filter((session) => state.completedSessions[session.id]).length
   const doneExercises = Object.keys(state.completedExercises).length
   const pct = totalExercises === 0 ? 0 : Math.round((doneExercises / totalExercises) * 100)
   const unlockedAchievements = Object.keys(state.achievements).length
@@ -179,7 +168,6 @@ export default function Dashboard({
       : Math.min(100, Math.round((doneExercises / attemptedExercises) * 100))
   const review = getReviewStats(state, exerciseIds, Date.now())
   const duePhrases = getDuePhraseEntries(state).length
-  const totalDue = review.due + duePhrases
   const consistency = getConsistencyStats(state)
   const plan = state.settings.plan
   const hardPhraseCount = Object.values(state.phrasebook ?? {}).filter(
@@ -198,17 +186,6 @@ export default function Dashboard({
     attemptedExercises === 0 ? 0 : Math.round((review.weak / attemptedExercises) * 100)
   const recentErrorEvents = (state.errorEvents ?? []).slice(-120)
   const errorPatterns = aggregateErrorPatterns(recentErrorEvents).slice(0, 5)
-
-  const reviewHref =
-    duePhrases > 0 && review.due === 0 ? '/dictionary?review=1' : '/practice?mode=review'
-  const reviewLabel =
-    review.due > 0 && duePhrases > 0
-      ? `Repasar (${review.due} ej. + ${duePhrases} frases)`
-      : review.due > 0
-        ? `Repasar (${review.due} ejercicios)`
-        : duePhrases > 0
-          ? `Flashcards (${duePhrases} frases)`
-          : 'Repasar hoy'
 
   if (!state.settings.onboarded) {
     return (
@@ -281,49 +258,54 @@ export default function Dashboard({
                 </span>
               </div>
 
-              <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <a
-                  href={route(`/session/${nextSession.slug}`)}
-                  class="btn btn-primary h-11 w-full gap-2 rounded-xl px-5 text-[13px] sm:w-auto"
-                >
-                  <Play class="h-4 w-4 fill-current" />
-                  {doneSessions > 0 ? t(stage, 'continue') : t(stage, 'start')}
-                </a>
-                {totalDue > 0 ? (
-                  <a
-                    href={route(reviewHref)}
-                    class="btn btn-ghost h-11 w-full gap-2 rounded-xl bg-accent/10 px-4 text-[13px] text-accent ring-1 ring-accent/20 hover:bg-accent/15 sm:w-auto"
-                  >
-                    <RotateCcw class="h-4 w-4" />
-                    {reviewLabel}
-                  </a>
-                ) : (
-                  <a
-                    href={route('/practice')}
-                    class="btn btn-ghost h-11 w-full gap-2 rounded-xl bg-base-100/60 px-4 text-[13px] text-base-content/70 hover:bg-base-100 sm:w-auto"
-                  >
-                    <Zap class="h-4 w-4" /> Práctica rápida
-                  </a>
-                )}
+              <div class="mt-4 space-y-1">
+                {today.steps.map((step, index) => {
+                  const Icon =
+                    step.kind === 'review' ? RotateCcw : step.kind === 'weak' ? Target : Play
+                  const primary = index === 0
+                  return (
+                    <a
+                      key={step.id}
+                      href={route(step.href)}
+                      class={`flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 transition ${
+                        primary
+                          ? 'bg-accent/10 ring-1 ring-accent/20 hover:bg-accent/15'
+                          : 'hover:bg-base-100/60'
+                      }`}
+                    >
+                      <span
+                        class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                          primary
+                            ? 'bg-accent text-accent-content'
+                            : 'bg-base-100 text-base-content/45'
+                        }`}
+                      >
+                        <Icon class="h-3.5 w-3.5" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span
+                          class={`block truncate text-[12.5px] ${
+                            primary ? 'font-medium text-base-content' : 'text-base-content/75'
+                          }`}
+                        >
+                          {step.title}
+                        </span>
+                        <span class="block truncate text-[10px] text-base-content/40">
+                          {step.detail}
+                        </span>
+                      </span>
+                      <span class="shrink-0 font-mono text-[9px] text-base-content/30">
+                        {step.minutes}m
+                      </span>
+                      <ArrowRight class="h-3.5 w-3.5 shrink-0 text-base-content/25" />
+                    </a>
+                  )
+                })}
+                <p class="px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
+                  Hoy {today.done.exercises}/{today.done.target} ejercicios · ~{today.minutes} min
+                  de plan
+                </p>
               </div>
-
-              <p class="mt-2.5 hidden items-start gap-1.5 text-[10.5px] leading-relaxed text-base-content/40 sm:flex">
-                <Target class="mt-0.5 h-3 w-3 shrink-0 text-accent/70" />
-                {recommendation.reason}
-              </p>
-
-              {showGoalPick && goalSession && (
-                <a
-                  href={route(`/session/${goalSession.slug}`)}
-                  class="mt-3 inline-flex max-w-full items-center gap-1.5 text-[11px] font-medium text-accent/90 transition hover:text-accent hover:underline"
-                >
-                  <Target class="h-3.5 w-3.5 shrink-0" />
-                  <span class="truncate">
-                    Para tu objetivo · {goalLabel}: {goalSession.title}
-                  </span>
-                  <ArrowRight class="h-3 w-3 shrink-0" />
-                </a>
-              )}
             </div>
           </div>
         </div>
@@ -403,6 +385,32 @@ export default function Dashboard({
                 Retención: {retention.rate}% · {retention.due} pruebas pendientes.
               </p>
             )}
+
+            <div class="mt-3 rounded-2xl bg-base-100/40 p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-[10px] font-medium text-base-content/50">
+                  <MessagesSquare class="h-3.5 w-3.5 text-accent/70" /> Entrevista
+                </span>
+                <span class="font-mono text-[10px] font-medium text-accent">
+                  {readiness.score}%
+                </span>
+              </div>
+              <div class="mt-2 h-1 overflow-hidden rounded-full bg-base-content/10">
+                <div
+                  class="h-full rounded-full bg-accent"
+                  style={{ width: `${readiness.score}%` }}
+                />
+              </div>
+              <p class="mt-1.5 text-[9.5px] leading-relaxed text-base-content/40">
+                {readiness.sessionsDone}/{readiness.sessionsTotal} sesiones · retención{' '}
+                {readiness.retentionRate}% ·{' '}
+                {readiness.band === 'listo'
+                  ? 'listo para probar'
+                  : readiness.band === 'calentando'
+                    ? 'calentando'
+                    : 'empezando'}
+              </p>
+            </div>
 
             <div class="mt-4 divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/40">
               <Disclosure

@@ -360,9 +360,7 @@ export interface RetentionStats {
   failed: number
   rate: number
   byOffset: Record<1 | 3, { passed: number; failed: number; rate: number }>
-}
-
-/** Métrica real de retención diferida (24 h y 72 h). */
+} /** Métrica real de retención diferida (24 h y 72 h). */
 export function getRetentionStats(state: ProgressState, now = Date.now()): RetentionStats {
   const checks = Object.values(state.retentionChecks ?? {})
   const byOffset: RetentionStats['byOffset'] = {
@@ -391,5 +389,56 @@ export function getRetentionStats(state: ProgressState, now = Date.now()): Reten
     failed,
     rate: total === 0 ? 0 : Math.round((passed / total) * 100),
     byOffset,
+  }
+}
+
+export interface InterviewReadiness {
+  score: number
+  band: 'empezando' | 'calentando' | 'listo'
+  sessionsDone: number
+  sessionsTotal: number
+  retentionRate: number
+  accuracy: number
+  weakest?: SkillProfileItem
+}
+
+/**
+ * "Am I ready for an interview?" blends three honest signals: how much of the
+ * interview-relevant path is done, how accurate the learner is on real attempts
+ * and how well material is retained after delays.
+ */
+export function getInterviewReadiness(state: ProgressState, now = Date.now()): InterviewReadiness {
+  const interviewSessions = ALL_SESSIONS.filter(({ session }) =>
+    isSessionRelevantToGoal(session.slug, 'interviews'),
+  )
+  const sessionsDone = interviewSessions.filter(
+    ({ session }) => state.completedSessions[session.id],
+  ).length
+  const sessionsTotal = interviewSessions.length
+  const coverage = sessionsTotal === 0 ? 0 : sessionsDone / sessionsTotal
+
+  const profile = getSkillProfile(state, now)
+  const accuracy =
+    profile.length === 0
+      ? 0
+      : Math.round(profile.reduce((sum, item) => sum + item.accuracy, 0) / profile.length)
+  const averageWeakness =
+    profile.length === 0
+      ? 0
+      : profile.reduce((sum, item) => sum + item.weakness, 0) / profile.length
+  const retentionRate = getRetentionStats(state, now).rate
+
+  const score = Math.round(
+    Math.min(1, coverage * 0.5 + (1 - averageWeakness) * 0.3 + (retentionRate / 100) * 0.2) * 100,
+  )
+
+  return {
+    score,
+    band: score >= 70 ? 'listo' : score >= 40 ? 'calentando' : 'empezando',
+    sessionsDone,
+    sessionsTotal,
+    retentionRate,
+    accuracy,
+    weakest: profile[0],
   }
 }

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ALL_SESSIONS } from '../data/curriculum'
 import { inferExerciseSkills } from './errorPatterns'
+import { isSessionRelevantToGoal } from './goals'
 import {
+  getInterviewReadiness,
   getRecommendedNextSession,
   getRetentionStats,
   getSkillProfile,
@@ -271,5 +273,25 @@ describe('learning engine', () => {
     const rec = getRecommendedNextSession(state)
     expect(rec.sessionId).not.toBe(firstSession.id)
     expect(rec.reason).toContain('Refuerza')
+  })
+
+  it('measures interview readiness from coverage, accuracy and retention', () => {
+    const fresh = createDefaultState()
+    const start = getInterviewReadiness(fresh)
+    expect(start.sessionsTotal).toBeGreaterThan(0)
+    expect(start.sessionsDone).toBe(0)
+    expect(start.band).toBe('empezando')
+
+    const trained = createDefaultState()
+    const now = Date.now()
+    for (const entry of ALL_SESSIONS.filter(({ session }) =>
+      isSessionRelevantToGoal(session.slug, 'interviews'),
+    )) {
+      trained.completedSessions[entry.session.id] = now
+    }
+    const ready = getInterviewReadiness(trained, now)
+    expect(ready.sessionsDone).toBe(ready.sessionsTotal)
+    expect(ready.score).toBeGreaterThan(start.score)
+    expect(ready.band).toBe('listo')
   })
 })

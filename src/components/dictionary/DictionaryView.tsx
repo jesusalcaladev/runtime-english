@@ -1,28 +1,23 @@
 import {
   Bookmark,
   BookmarkCheck,
-  BookOpen,
   BookText,
   Brain,
-  Check,
   ChevronDown,
   ChevronUp,
   Download,
-  Eye,
-  EyeOff,
   Pencil,
   Plus,
-  RotateCcw,
   Save,
   Search,
   Tag,
   Trash2,
   Volume2,
-  X,
 } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import { useDictionary } from '../../hooks/useDictionary'
 import { type PhrasebookEntry, progressStore } from '../../lib/progress'
+import { route } from '../../lib/routes'
 
 /** The dictionary can hold hundreds of phrases; render a page at a time. */
 const PAGE_SIZE = 40
@@ -65,13 +60,6 @@ export default function DictionaryView() {
     setManualEs,
     editingId,
     setEditingId,
-    reviewMode,
-    setReviewMode,
-    reviewIndex,
-    revealed,
-    setRevealed,
-    reviewedCount,
-    setReviewQueue,
     showAdd,
     setShowAdd,
     dueEntries,
@@ -82,9 +70,6 @@ export default function DictionaryView() {
     hard,
     progressPct,
     addManual,
-    startReview,
-    answerReview,
-    card,
   } = d
 
   // A long phrasebook used to render every row at once (tens of thousands of
@@ -98,168 +83,44 @@ export default function DictionaryView() {
 
   return (
     <div class="space-y-6">
-      <section class="rounded-3xl bg-base-200 p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p class="flex items-center gap-2 text-sm font-medium">
-              <Brain class="h-4 w-4 text-accent" /> Repasar (flashcards SRS)
-            </p>
+      <section class="rounded-2xl bg-base-200 p-3.5 sm:p-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="grid flex-1 grid-cols-3 gap-2 sm:max-w-xs">
+            <Stat label="Total" value={String(total)} />
+            <Stat label="Aprendidas" value={String(learned)} accent />
+            <Stat label="Vencidas" value={String(dueEntries.length)} warn={dueEntries.length > 0} />
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => startReview('due')}
-              class="btn btn-primary btn-sm h-9 gap-2 rounded-xl px-3"
-            >
-              <BookOpen class="h-4 w-4" /> Repasar vencidas{' '}
-              {dueEntries.length > 0 ? `(${dueEntries.length})` : ''}
-            </button>
-            <button
-              type="button"
-              onClick={() => startReview('weak')}
-              class="btn btn-ghost btn-sm h-9 gap-2 rounded-xl bg-base-100 px-3"
-            >
-              <RotateCcw class="h-4 w-4" /> Reforzar débiles
-            </button>
+          <div class="flex min-w-[150px] flex-1 flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] text-base-content/45">Dominio</span>
+              <span class="font-mono text-[11px] font-medium text-accent">{progressPct}%</span>
+            </div>
+            <div class="h-1 w-full overflow-hidden rounded-full bg-base-content/10">
+              <div class="h-full rounded-full bg-accent" style={{ width: `${progressPct}%` }} />
+            </div>
+            <span class="text-[9.5px] text-base-content/35">
+              {mastered} dominadas · {hard} difíciles
+            </span>
           </div>
+          <a
+            href={route('/practice?mode=phrases')}
+            class="btn btn-primary btn-sm h-10 gap-2 rounded-lg px-3"
+          >
+            <Brain class="h-4 w-4" /> Repasar
+            {dueEntries.length > 0 ? ` (${dueEntries.length})` : ''}
+          </a>
         </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <Stat label="Total" value={String(total)} />
-          <Stat label="Aprendidas" value={String(learned)} accent />
-          <Stat label="Vencidas" value={String(dueEntries.length)} warn={dueEntries.length > 0} />
-        </div>
-
-        <div class="rounded-2xl bg-accent/[0.07] p-3">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] text-base-content/45">Dominio</p>
-            <p class="font-mono text-sm font-medium leading-none text-accent">{progressPct}%</p>
-          </div>
-          <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-base-content/10">
-            <div
-              class="h-full rounded-full bg-accent transition-[width] duration-500"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-          {hard > 0 && (
-            <p class="mt-1.5 text-[10px] text-base-content/45">
-              {hard} difíciles · {mastered} dominadas
-            </p>
-          )}
-        </div>
-
         {!state.dictionaryBackfilledAt && total > 0 && (
-          <p class="rounded-xl bg-info/10 px-3 py-2 text-[11px] text-info">
-            Importa frases del contenido y de tus ejercicios ya completados.{' '}
+          <p class="mt-2 text-[10px] text-base-content/40">
+            Importa frases de tus ejercicios ya completados.{' '}
             <button
               type="button"
-              class="font-medium underline"
+              class="font-medium text-accent underline"
               onClick={() => progressStore.backfillPhrasebook()}
             >
-              Importar frases iniciales
+              Importar
             </button>
           </p>
-        )}
-
-        {reviewMode !== 'none' && card && (
-          <div class="rounded-2xl bg-base-100 p-4 sm:p-6 ring-1 ring-accent/10">
-            <div class="flex items-center justify-between gap-2 text-[11px] text-base-content/45">
-              <span>
-                Tarjeta {reviewIndex + 1} / {d.reviewQueue.length}
-              </span>
-              <span class="hidden sm:inline">
-                {reviewedCount} respondida{reviewedCount === 1 ? '' : 's'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setReviewMode('none')
-                  setReviewQueue([])
-                }}
-                class="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-base-200"
-              >
-                <X class="h-3.5 w-3.5" /> <span class="hidden sm:inline">Cerrar</span>
-              </button>
-            </div>
-            <div class="mt-4 text-center">
-              <p class="hidden text-[11px] font-medium text-base-content/40 sm:block">
-                Frase en inglés
-              </p>
-              <div class="mt-2 inline-flex max-w-full items-center rounded-2xl bg-accent/[0.08] px-5 py-3 ring-1 ring-accent/15">
-                <p class="font-mono text-lg font-medium text-base-content sm:text-xl">{card.en}</p>
-              </div>
-              <div class="mt-3 flex justify-center gap-2">
-                <button
-                  type="button"
-                  data-speak={card.en}
-                  class="btn btn-ghost btn-sm h-10 cursor-pointer gap-2 rounded-xl bg-base-200 transition hover:bg-base-300 hover:text-base-content active:scale-[0.99]"
-                  aria-label={`Escuchar frase: ${card.en}`}
-                >
-                  <Volume2 class="h-4 w-4" aria-hidden="true" /> Escuchar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRevealed((v) => !v)}
-                  class="btn btn-ghost btn-sm h-10 cursor-pointer gap-2 rounded-xl bg-base-200 transition hover:bg-base-300 hover:text-base-content active:scale-[0.99]"
-                  aria-pressed={revealed}
-                >
-                  {revealed ? (
-                    <EyeOff class="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye class="h-4 w-4" aria-hidden="true" />
-                  )}{' '}
-                  {revealed ? 'Ocultar' : 'Revelar significado'}
-                </button>
-              </div>
-              {revealed ? (
-                <div class="mx-auto mt-4 max-w-2xl space-y-2 rounded-2xl bg-base-200/70 p-4 text-left">
-                  <p class="text-sm leading-relaxed text-base-content/80">
-                    <span class="hidden font-medium text-base-content/50 sm:inline">
-                      Significado:{' '}
-                    </span>
-                    {card.es || '—'}
-                  </p>
-                  {card.userExample && (
-                    <p class="hint-text">
-                      <span class="font-medium text-base-content/75">Tu ejemplo: </span>
-                      <span class="font-mono">{card.userExample}</span>
-                    </p>
-                  )}
-                  {card.notes && (
-                    <p class="hint-text">
-                      <span class="font-medium text-base-content/75">Nota: </span>
-                      {card.notes}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p class="hint-text mt-4">Piensa el significado y luego revélalo.</p>
-              )}
-            </div>
-            <div class="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => answerReview(false)}
-                class="btn h-11 flex-1 gap-2 rounded-xl bg-error/10 text-error hover:bg-error/20 sm:max-w-[180px]"
-              >
-                <X class="h-4 w-4" /> Aún no
-              </button>
-              <button
-                type="button"
-                onClick={() => answerReview(true, true)}
-                class="btn h-11 flex-1 gap-2 rounded-xl bg-base-200 text-base-content/70 hover:bg-base-300 sm:max-w-[180px]"
-              >
-                <RotateCcw class="h-4 w-4" /> Me costó
-              </button>
-              <button
-                type="button"
-                onClick={() => answerReview(true)}
-                class="btn h-11 flex-1 gap-2 rounded-xl bg-accent text-accent-content hover:bg-accent/90 sm:max-w-[180px]"
-              >
-                <Check class="h-4 w-4" /> Lo recordé
-              </button>
-            </div>
-          </div>
         )}
       </section>
 
