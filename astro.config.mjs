@@ -19,8 +19,8 @@ export default defineConfig({
         description: 'Inglés técnico A1-B2 para developers, con ejercicios, progreso y slang 2026.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#101010',
-        theme_color: '#101010',
+        background_color: '#060606',
+        theme_color: '#060606',
         lang: 'es',
         icons: [
           {

@@ -1012,7 +1012,7 @@ export default function SettingsPanel() {
             <div class="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
               {[
                 { value: 'light' as const, label: 'Claro', icon: Sun, preview: 'bg-[#ffffff]' },
-                { value: 'dark' as const, label: 'Oscuro', icon: Moon, preview: 'bg-[#101010]' },
+                { value: 'dark' as const, label: 'Oscuro', icon: Moon, preview: 'bg-[#060606]' },
               ].map((option) => {
                 const active = state.settings.theme === option.value
                 return (

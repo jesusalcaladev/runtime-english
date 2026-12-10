@@ -41,7 +41,7 @@ export const studyPlanSchema = z
   .optional()
 
 export const settingsSchema = z.object({
-  theme: themeSchema.catch('light'),
+  theme: themeSchema.catch('dark'),
   immersion: immersionSchema.catch('auto'),
   ttsEnabled: z.boolean().catch(true),
   ttsRate: z.number().refine(Number.isFinite).catch(1),

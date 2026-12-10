@@ -197,6 +197,8 @@ export interface ProgressExportEnvelope {
 
 export const STORAGE_KEY = 'runtimeenglish_v3'
 const LEGACY_STORAGE_KEYS = ['runtimeenglish_v2', 'devlingo_v3', 'devlingo_v2', 'deveng_core_v2']
+/** 2.0 moved to a dark-first theme; applied once to existing light users. */
+const THEME_DARK_DEFAULT_KEY = 'runtimeenglish_dark_default_v2'
 export const PROGRESS_SCHEMA_VERSION = 3
 
 const RETENTION_DAY_MS = 86_400_000
@@ -247,14 +249,8 @@ function updateRetentionChecks(
 }
 
 function preferredTheme(): 'light' | 'dark' {
-  if (
-    isBrowser() &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark'
-  }
-  return 'light'
+  // Dark-first product: the black theme is the default, light is opt-in.
+  return 'dark'
 }
 
 export function createDefaultState(): ProgressState {
@@ -703,6 +699,26 @@ export function mergeState(raw: unknown): ProgressState {
   return merged
 }
 
+/**
+ * One-time migration to the dark-first look. Users keep the toggle afterwards;
+ * this only makes sure the new default is what they see after upgrading.
+ */
+function migrateToDarkDefault(state: ProgressState): ProgressState {
+  if (!isBrowser()) return state
+  try {
+    if (window.localStorage.getItem(THEME_DARK_DEFAULT_KEY)) return state
+    window.localStorage.setItem(THEME_DARK_DEFAULT_KEY, '1')
+    if (state.settings.theme === 'light') {
+      const next: ProgressState = { ...state, settings: { ...state.settings, theme: 'dark' } }
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      return next
+    }
+  } catch {
+    // Storage can be unavailable; the default theme still applies.
+  }
+  return state
+}
+
 export function readProgress(): ProgressState {
   if (!isBrowser()) return createDefaultState()
   try {
@@ -719,7 +735,7 @@ export function readProgress(): ProgressState {
       }
     }
     const parsed = raw ? JSON.parse(raw) : null
-    const state = mergeState(parsed)
+    const state = migrateToDarkDefault(mergeState(parsed))
     if (
       migratedFromLegacy ||
       (raw &&

@@ -5,6 +5,7 @@ import '@fontsource-variable/geist-pixel'
 import '../styles/global.css'
 import { ClientRouter } from 'astro:transitions'
 import AppModals from '../components/layout/AppModals'
+import MobileTabBar from '../components/layout/MobileTabBar'
 import SidebarNav from '../components/layout/SidebarNav'
 import ToastHost from '../components/layout/ToastHost'
 import Topbar from '../components/layout/Topbar.astro'
@@ -54,14 +55,14 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
 ---
 
 <!doctype html>
-<html lang="es" data-theme="runtimeenglish">
+<html lang="es" data-theme="runtimeenglish-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- El TTS online (translate.google.com) responde 404/ORB si recibe Referer. -->
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#101010" />
+    <meta name="theme-color" content="#060606" />
     <meta name="color-scheme" content="light dark" />
     <meta name="application-name" content={siteName} />
     <meta name="apple-mobile-web-app-title" content={siteName} />
@@ -107,14 +108,15 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
             var state = parsed && parsed.state && typeof parsed.state === "object" ? parsed.state : parsed;
             var settings = state && state.settings ? state.settings : null;
             var theme = settings ? settings.theme : null;
+            // Dark-first: the black theme is the product default, light is opt-in.
             if (theme !== "dark" && theme !== "light") {
-              theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+              theme = "dark";
             }
             document.documentElement.dataset.theme = theme === "dark" ? "runtimeenglish-dark" : "runtimeenglish";
             var ttsEnabled = settings ? settings.ttsEnabled : true;
             document.documentElement.dataset.tts = ttsEnabled === false ? "off" : "on";
           } catch (error) {
-            document.documentElement.dataset.theme = "runtimeenglish";
+            document.documentElement.dataset.theme = "runtimeenglish-dark";
             document.documentElement.dataset.tts = "on";
           }
         }
@@ -148,6 +150,8 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
         <slot />
       </main>
     </div>
+
+    <MobileTabBar client:only="preact" transition:persist />
 
     <ToastHost client:only="preact" transition:persist />
     <AppModals client:only="preact" transition:persist />

@@ -4,7 +4,8 @@ import { useProgress } from '../../lib/useProgress'
 
 export default function ThemeToggle() {
   const state = useProgress()
-  const dark = state.settings.theme === 'dark'
+  // Dark is the product default, so an unset theme counts as dark.
+  const dark = state.settings.theme !== 'light'
 
   return (
     <button

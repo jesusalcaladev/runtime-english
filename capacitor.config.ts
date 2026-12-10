@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'com.runtimeenglish.core',
   appName: 'RuntimeEnglish',
   webDir: 'dist',
-  backgroundColor: '#101010',
+  backgroundColor: '#060606',
   android: {
-    backgroundColor: '#101010',
+    backgroundColor: '#060606',
     allowMixedContent: false,
   },
   server: {
