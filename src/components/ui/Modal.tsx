@@ -1,5 +1,5 @@
 import { X } from 'lucide-preact'
-import { type ComponentChildren } from 'preact'
+import type { ComponentChildren } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 import { useDialogBehavior } from '../../hooks/useDialogBehavior'
 

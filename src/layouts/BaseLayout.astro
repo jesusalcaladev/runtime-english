@@ -129,22 +129,24 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
   </head>
 
   <body class="min-h-screen bg-base-100 font-sans text-base-content">
-    <Topbar
-      a1SessionIds={a1SessionIds}
-      b1SessionIds={b1SessionIds}
-      totalSessions={TOTAL_SESSIONS}
-      totalExercises={TOTAL_EXERCISES}
-    />
+    <Topbar />
 
     <div class="mx-auto flex w-full max-w-[1600px] flex-1 items-start">
-      <SidebarNav client:only="preact" transition:persist />
+      <SidebarNav
+        client:only="preact"
+        transition:persist
+        a1SessionIds={a1SessionIds}
+        b1SessionIds={b1SessionIds}
+        totalSessions={TOTAL_SESSIONS}
+        totalExercises={TOTAL_EXERCISES}
+      />
 
       <main
         class:list={[
           "min-w-0 flex-1",
           fullWidth
             ? "pb-[env(safe-area-inset-bottom,0px)]"
-            : "px-4 pt-6 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-8 lg:px-10 lg:pt-10",
+            : "px-4 pt-6 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-8 lg:px-10 lg:pt-8",
         ]}
       >
         <slot />

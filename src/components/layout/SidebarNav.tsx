@@ -7,6 +7,7 @@ import {
   Dumbbell,
   LayoutGrid,
   MessageSquare,
+  Search,
   Settings,
   Sparkles,
   Trophy,
@@ -18,8 +19,23 @@ import { CERTIFICATE_LEVELS, getLevelStats, isLevelComplete } from '../../lib/ce
 import { getUiStage, t, tAction } from '../../lib/i18n'
 import { route } from '../../lib/routes'
 import { useProgress } from '../../lib/useProgress'
+import ProgressPill from '../dashboard/ProgressPill'
+import LogoMark from '../ui/LogoMark'
+import ThemeToggle from './ThemeToggle'
 
-export default function SidebarNav() {
+interface Props {
+  a1SessionIds?: string[]
+  b1SessionIds?: string[]
+  totalSessions?: number
+  totalExercises?: number
+}
+
+export default function SidebarNav({
+  a1SessionIds = [],
+  b1SessionIds = [],
+  totalSessions = 0,
+  totalExercises = 0,
+}: Props) {
   const state = useProgress()
   const stage = getUiStage(state)
   const { open, setOpen, path, search } = useSidebarNav()
@@ -69,7 +85,6 @@ export default function SidebarNav() {
       icon: Trophy,
       group: 'progress' as const,
     },
-    { href: '/settings', label: t(stage, 'settings'), icon: Settings, group: 'progress' as const },
   ]
 
   const renderLink = (href: string, label: string, Icon: typeof LayoutGrid) => {
@@ -80,15 +95,15 @@ export default function SidebarNav() {
         href={routedHref}
         onClick={() => setOpen(false)}
         aria-current={active ? 'page' : undefined}
-        class={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
+        class={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
           active
-            ? 'bg-base-300 font-medium text-base-content'
-            : 'text-base-content/60 hover:bg-base-300/55 hover:text-base-content'
+            ? 'bg-base-300/70 font-medium text-base-content'
+            : 'text-base-content/55 hover:bg-base-300/40 hover:text-base-content'
         }`}
       >
-        <Icon class={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-base-content/40'}`} />
+        <Icon class={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-base-content/35'}`} />
         <span class="truncate">{label}</span>
-        {active && <ChevronRight class="ml-auto h-3.5 w-3.5 text-base-content/30" />}
+        {active && <ChevronRight class="ml-auto h-3 w-3 text-base-content/30" />}
       </a>
     )
   }
@@ -124,10 +139,16 @@ export default function SidebarNav() {
     window.dispatchEvent(new CustomEvent('runtimeenglish:select-level', { detail: level }))
   }
 
+  const groups = [
+    { id: 'main', label: t(stage, 'workspace') },
+    { id: 'tools', label: stage === 'en' ? 'Tools' : 'Herramientas' },
+    { id: 'progress', label: t(stage, 'progress') },
+  ] as const
+
   return (
     <>
       <div
-        class={`fixed inset-0 z-30 bg-black/40 backdrop-blur-sm transition-opacity lg:hidden ${
+        class={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity lg:hidden ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={() => setOpen(false)}
@@ -137,82 +158,120 @@ export default function SidebarNav() {
       <aside
         id="app-sidebar"
         aria-label={stage === 'en' ? 'Main navigation' : 'Navegación principal'}
-        class={`fixed bottom-0 left-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-40 flex w-[264px] flex-col bg-base-100 pb-[env(safe-area-inset-bottom,0px)] transition-transform duration-200 print:hidden lg:sticky lg:top-[calc(3.5rem+env(safe-area-inset-top,0px))] lg:h-[calc(100vh-3.5rem-env(safe-area-inset-top,0px))] lg:translate-x-0 lg:bg-transparent ${
+        class={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-base-100 transition-transform duration-200 print:hidden lg:sticky lg:top-0 lg:h-dvh lg:w-[252px] lg:translate-x-0 lg:bg-transparent ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div class="flex items-center justify-end px-4 py-3 lg:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false)
-              document.getElementById('mobile-menu-btn')?.focus()
-            }}
-            class="flex h-9 w-9 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300"
-            aria-label={tAction(stage, 'closeMenu')}
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
+        <div class="flex min-h-0 flex-1 flex-col">
+          <div class="flex items-center justify-between gap-2 px-4 pb-2.5 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] lg:pt-5">
+            <a
+              href={route('/')}
+              onClick={() => setOpen(false)}
+              class="group flex min-w-0 select-none items-center gap-2"
+              aria-label="RuntimeEnglish — inicio"
+            >
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-base-content text-base-100 transition group-hover:opacity-80">
+                <LogoMark size={20} />
+              </span>
+              <span class="flex min-w-0 items-baseline gap-1 truncate">
+                <span class="font-mono text-[12px] font-medium lowercase tracking-tight text-base-content/50">
+                  runtime
+                </span>
+                <span class="font-pixel text-[15px] leading-none">English</span>
+              </span>
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                document.getElementById('mobile-menu-btn')?.focus()
+              }}
+              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 lg:hidden"
+              aria-label={tAction(stage, 'closeMenu')}
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
 
-        <div class="flex-1 space-y-7 overflow-y-auto px-3 pb-4 pt-5">
-          <div class="space-y-5">
-            <div class="space-y-1">
-              <p class="mono-label px-3 pb-2 text-base-content/55">{t(stage, 'workspace')}</p>
-              {workspaceLinks
-                .filter((link) => link.group === 'main')
-                .map((link) => renderLink(link.href, link.label, link.icon))}
+          {totalSessions > 0 && (
+            <div class="px-3 pb-2">
+              <ProgressPill
+                a1SessionIds={a1SessionIds}
+                b1SessionIds={b1SessionIds}
+                totalSessions={totalSessions}
+                totalExercises={totalExercises}
+              />
             </div>
-            <div class="space-y-1">
-              <p class="mono-label px-3 pb-2 text-base-content/45">
-                {stage === 'en' ? 'Tools' : 'Herramientas'}
-              </p>
-              {workspaceLinks
-                .filter((link) => link.group === 'tools')
-                .map((link) => renderLink(link.href, link.label, link.icon))}
-            </div>
-            <div class="space-y-1">
-              <p class="mono-label px-3 pb-2 text-base-content/45">{t(stage, 'progress')}</p>
-              {workspaceLinks
-                .filter((link) => link.group === 'progress')
-                .map((link) => renderLink(link.href, link.label, link.icon))}
+          )}
+
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-4 pt-1">
+            {groups.map((group) => (
+              <div key={group.id} class="space-y-0.5">
+                <p class="mono-label px-2.5 pb-1.5">{group.label}</p>
+                {workspaceLinks
+                  .filter((link) => link.group === group.id)
+                  .map((link) => renderLink(link.href, link.label, link.icon))}
+              </div>
+            ))}
+
+            <div class="space-y-0.5">
+              <p class="mono-label px-2.5 pb-1.5">{t(stage, 'level')}</p>
+              {CERTIFICATE_LEVELS.map((info) => {
+                const active = onDashboard && activeLevel === info.level
+                const stats = getLevelStats(info.level, state)
+                const pct =
+                  stats.sessions === 0 ? 0 : Math.round((stats.doneSessions / stats.sessions) * 100)
+                return (
+                  <a
+                    key={info.level}
+                    href={route(`/?level=${info.level}`)}
+                    onClick={(event) => {
+                      if (onDashboard) {
+                        event.preventDefault()
+                        selectLevel(info.level)
+                      } else {
+                        setOpen(false)
+                      }
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                    class={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] transition ${
+                      active
+                        ? 'bg-base-300/70 font-medium text-base-content'
+                        : 'text-base-content/55 hover:bg-base-300/40 hover:text-base-content'
+                    }`}
+                  >
+                    <span class="flex items-center gap-2.5 truncate">
+                      <Award
+                        class={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-base-content/35'}`}
+                      />
+                      {info.label}
+                    </span>
+                    <span class="font-mono text-[9px] text-base-content/30">{pct}%</span>
+                  </a>
+                )
+              })}
             </div>
           </div>
 
-          <div class="space-y-1">
-            <p class="mono-label px-3 pb-2 text-base-content/55">{t(stage, 'level')}</p>
-            {CERTIFICATE_LEVELS.map((info) => {
-              const active = onDashboard && activeLevel === info.level
-              const stats = getLevelStats(info.level, state)
-              const pct =
-                stats.sessions === 0 ? 0 : Math.round((stats.doneSessions / stats.sessions) * 100)
-              return (
-                <a
-                  key={info.level}
-                  href={route(`/?level=${info.level}`)}
-                  onClick={(event) => {
-                    if (onDashboard) {
-                      event.preventDefault()
-                      selectLevel(info.level)
-                    }
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  class={`flex items-center justify-between rounded-xl px-3 py-2 text-[13px] transition ${
-                    active
-                      ? 'bg-base-300 font-medium text-base-content'
-                      : 'text-base-content/60 hover:bg-base-300/55 hover:text-base-content'
-                  }`}
-                >
-                  <span class="flex items-center gap-2.5 truncate">
-                    <Award
-                      class={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-base-content/40'}`}
-                    />
-                    {info.label}
-                  </span>
-                  <span class="font-mono text-[9px] text-base-content/30">{pct}%</span>
-                </a>
-              )
-            })}
+          <div class="flex items-center gap-1 border-t border-base-content/[0.06] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))]">
+            <a
+              href={route('/search')}
+              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 hover:text-base-content"
+              aria-label="Buscar"
+              title="Buscar"
+            >
+              <Search class="h-4 w-4" />
+            </a>
+            <ThemeToggle />
+            <a
+              href={route('/settings')}
+              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 hover:text-base-content"
+              aria-label="Ajustes"
+              title="Ajustes"
+            >
+              <Settings class="h-4 w-4" />
+            </a>
+            <span class="ml-auto font-mono text-[9px] text-base-content/25">v2.0</span>
           </div>
         </div>
       </aside>

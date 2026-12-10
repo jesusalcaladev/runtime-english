@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('home page loads', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle(/RuntimeEnglish|Learn English|English/i)
-  await expect(page.getByText('RuntimeEnglish').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'RuntimeEnglish — inicio' }).first()).toBeVisible()
 })
 
 test('a page still loads offline once the service worker controls it', async ({
