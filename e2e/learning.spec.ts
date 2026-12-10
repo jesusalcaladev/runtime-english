@@ -1,4 +1,18 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+
+/**
+ * The video list is a hydrated island: a click that lands before hydration is
+ * silently lost. Retry until the detail view actually opens.
+ */
+async function openVideo(page: Page) {
+  await expect(async () => {
+    await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
+    await expect(page.getByRole('button', { name: 'Volver a la biblioteca' })).toBeVisible({
+      timeout: 1_500,
+    })
+  }).toPass({ timeout: 15_000 })
+}
 
 test.describe('dashboard stability', () => {
   test('removes the loading skeleton and keeps the greeting stable', async ({ page }) => {
@@ -24,8 +38,7 @@ test.describe('video library', () => {
     await page.goto('/learn.html')
     await expect(page.getByRole('heading', { name: 'Biblioteca de videos' })).toBeVisible()
 
-    await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
-    await expect(page.getByRole('button', { name: 'Volver a la biblioteca' })).toBeVisible()
+    await openVideo(page)
     await expect(page.getByText(/Subtítulos originales de YouTube/)).toBeVisible()
 
     await page.getByRole('searchbox', { name: /Buscar en la transcripción/ }).fill('listen')
@@ -55,7 +68,7 @@ test.describe('player sync and accessibility', () => {
     })
 
     await page.goto('/learn.html')
-    await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
+    await openVideo(page)
 
     await page.evaluate(() => {
       ;(window as unknown as Record<string, unknown>).__ytTime = 95
@@ -132,7 +145,7 @@ test.describe('daily route and offline mode', () => {
     context,
   }) => {
     await page.goto('/learn.html')
-    await page.getByRole('button', { name: /How to Speak So That People Want to Listen/ }).click()
+    await openVideo(page)
     await page.getByRole('button', { name: 'Sin conexión' }).click()
 
     await expect(page.getByText('Modo transcripción', { exact: true })).toBeVisible()
