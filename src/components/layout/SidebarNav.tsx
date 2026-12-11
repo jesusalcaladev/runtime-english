@@ -166,7 +166,7 @@ export default function SidebarNav({
       <aside
         id="app-sidebar"
         aria-label={stage === 'en' ? 'Main navigation' : 'Navegación principal'}
-        class={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-base-100 transition-transform duration-200 print:hidden lg:sticky lg:top-0 lg:h-dvh lg:w-[252px] lg:translate-x-0 lg:bg-transparent ${
+        class={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col bg-base-100 transition-transform duration-200 print:hidden lg:left-[max(0px,calc((100vw-1600px)/2))] lg:w-[252px] lg:translate-x-0 lg:bg-transparent ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

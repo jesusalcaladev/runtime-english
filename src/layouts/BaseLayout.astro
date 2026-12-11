@@ -133,6 +133,8 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
     <Topbar />
 
     <div class="mx-auto flex w-full max-w-[1600px] flex-1 items-start">
+      <!-- Reserve the sidebar width before its island hydrates (avoids a 0.17 CLS). -->
+      <div id="sidebar-reserve" class="hidden w-[252px] shrink-0 lg:block" aria-hidden="true"></div>
       <SidebarNav
         client:only="preact"
         transition:persist
