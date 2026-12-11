@@ -312,4 +312,110 @@ describe('ExerciseRunner new exercise types', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ocultar pista|Hide hint/ }))
     expect(screen.queryByText('Piensa en la primera opción.')).toBeNull()
   })
+
+  it('reorders builder tiles with the keyboard', () => {
+    const exercise: Exercise = {
+      id: 'test-builder-reorder',
+      type: 'builder',
+      prompt: 'Ordena la frase.',
+      words: ['I think', 'the issue', 'is in', 'the cache.'],
+      answer: 'I think the issue is in the cache.',
+      explanation: 'Orden correcto.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-builder-reorder-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('I think'))
+    fireEvent.click(screen.getByText('the issue'))
+    const first = screen.getByRole('button', { name: /I think, ficha 1/ })
+    fireEvent.keyDown(first, { key: 'ArrowRight' })
+
+    expect(screen.getByRole('button', { name: /I think, ficha 2/ })).toBeTruthy()
+  })
+
+  it('fixes an error by tapping the wrong word', () => {
+    const exercise: Exercise = {
+      id: 'test-fix-tap',
+      type: 'fix-error',
+      prompt: 'Corrige el error.',
+      sentence: 'We roll back the release yesterday.',
+      answer: 'We rolled back the release yesterday.',
+      explanation: 'Pasado simple.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-fix-tap-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'roll' }))
+    const editor = screen.getByRole('textbox', { name: 'Corrección de la palabra' })
+    fireEvent.input(editor, { target: { value: 'rolled' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    const answer = screen.getByRole('textbox', {
+      name: /Escribe tu respuesta|Answer/,
+    }) as HTMLTextAreaElement
+    expect(answer.value).toBe('We rolled back the release yesterday.')
+  })
+
+  it('reveals listen hints progressively', () => {
+    const exercise: Exercise = {
+      id: 'test-listen-hint',
+      type: 'listen',
+      prompt: 'Escucha y escribe.',
+      audioText: 'The server is down.',
+      answer: 'The server is down.',
+      explanation: 'Dictado.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-listen-hint-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Pista/ }))
+    expect(screen.getByText(/4 palabras/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Pista 1/ }))
+    expect(screen.getByText('T·· s····· i· d····')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Pista 2/ }))
+    expect(screen.getByText('The server…')).toBeTruthy()
+  })
+
+  it('renders a role-play as a chat exchange', () => {
+    const exercise: Exercise = {
+      id: 'test-roleplay-chat',
+      type: 'roleplay',
+      prompt: 'Tell me about a time you disagreed with a teammate.',
+      scenario: 'Entrevista de comportamiento.',
+      goal: 'Mostrar escucha y decisión.',
+      answer: 'I listened first, then we compared the data.',
+      explanation: 'Estructura clara.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-roleplay-chat-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    expect(screen.getByText('Escena')).toBeTruthy()
+    expect(screen.getByText('Entrevista de comportamiento.')).toBeTruthy()
+    expect(screen.getByText(/Objetivo: Mostrar escucha/)).toBeTruthy()
+    expect(screen.getByPlaceholderText('Responde como en la entrevista…')).toBeTruthy()
+  })
 })

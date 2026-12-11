@@ -5,6 +5,7 @@ import {
   Headphones,
   Keyboard,
   Lightbulb,
+  MessagesSquare,
   Mic,
   RotateCcw,
   Settings,
@@ -122,6 +123,12 @@ export default function ExerciseRunner({
   const [micLevel, setMicLevel] = useState(0)
   const [micError, setMicError] = useState<string | null>(null)
   const [speechWpm, setSpeechWpm] = useState<number | null>(null)
+  const [listenHint, setListenHint] = useState(0)
+  const [fixWordIndex, setFixWordIndex] = useState<number | null>(null)
+  const [fixDraft, setFixDraft] = useState('')
+  const [draggingTile, setDraggingTile] = useState<number | null>(null)
+  const touchDragRef = useRef<{ from: number; moved: boolean } | null>(null)
+  const suppressTileClickRef = useRef(false)
   const micRunRef = useRef(0)
   const runAttemptsRef = useRef(0)
   // Mistakes are local to this run: a retry after a miss is "Hard", but a
@@ -206,6 +213,40 @@ export default function ExerciseRunner({
     return speechMatchScore(exercise.answer, text)
   }, [exercise, attempted, text])
 
+  const fixTokens = useMemo(
+    () => (exercise?.type === 'fix-error' ? exercise.sentence.trim().split(/\s+/) : []),
+    [exercise],
+  )
+
+  function movePicked(from: number, to: number) {
+    setPicked((current) => {
+      if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length) {
+        return current
+      }
+      const next = [...current]
+      const [item] = next.splice(from, 1)
+      next.splice(to, 0, item)
+      return next
+    })
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>(`[data-tile-index="${to}"]`)
+          ?.focus({ preventScroll: true })
+      })
+    }
+  }
+
+  function applyFix() {
+    if (fixWordIndex === null) return
+    const tokens = [...fixTokens]
+    const replacement = fixDraft.trim()
+    if (replacement) tokens[fixWordIndex] = replacement
+    setText(tokens.join(' '))
+    setFixWordIndex(null)
+    setFixDraft('')
+  }
+
   function resetInteraction() {
     setSelected(null)
     setPicked([])
@@ -228,6 +269,12 @@ export default function ExerciseRunner({
     setLiveText('')
     setMicError(null)
     setSpeechWpm(null)
+    setListenHint(0)
+    setFixWordIndex(null)
+    setFixDraft('')
+    setDraggingTile(null)
+    touchDragRef.current = null
+    suppressTileClickRef.current = false
     if (exercise?.type === 'builder') setShuffledWords(shuffleIndices(exercise.words.length))
     if (exercise?.type === 'dialogue-order')
       setShuffledDialogue(shuffleIndices(exercise.lines.length))
@@ -776,16 +823,6 @@ export default function ExerciseRunner({
               <h3 class="text-balance text-[15px] font-medium leading-relaxed text-base-content/85 sm:text-base">
                 {exercise.prompt}
               </h3>
-              {exercise.type === 'roleplay' && (
-                <div class="mt-2 rounded-xl bg-base-200/70 p-3 text-[13px] text-base-content/70 space-y-1">
-                  <p>
-                    <span class="font-medium">Escenario:</span> {exercise.scenario}
-                  </p>
-                  <p>
-                    <span class="font-medium">Objetivo:</span> {exercise.goal}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -892,15 +929,76 @@ export default function ExerciseRunner({
                   <div class="flex flex-wrap gap-1.5">
                     {picked.map((wordIndex, position) => (
                       <button
-                        key={`${wordIndex}-${position}`}
+                        key={position}
                         type="button"
                         disabled={status === 'correct'}
-                        onClick={() =>
+                        draggable={status !== 'correct'}
+                        data-tile-index={position}
+                        onDragStart={(event) => {
+                          event.dataTransfer?.setData('text/plain', String(position))
+                          setDraggingTile(position)
+                        }}
+                        onDragOver={(event) => {
+                          event.preventDefault()
+                          if (draggingTile === null || draggingTile === position) return
+                          movePicked(draggingTile, position)
+                          setDraggingTile(position)
+                        }}
+                        onDrop={(event) => {
+                          event.preventDefault()
+                          setDraggingTile(null)
+                        }}
+                        onDragEnd={() => setDraggingTile(null)}
+                        onPointerDown={(event) => {
+                          if (event.pointerType === 'mouse' || status === 'correct') return
+                          touchDragRef.current = { from: position, moved: false }
+                          ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+                        }}
+                        onPointerMove={(event) => {
+                          const drag = touchDragRef.current
+                          if (!drag) return
+                          const tile = document
+                            .elementFromPoint(event.clientX, event.clientY)
+                            ?.closest('[data-tile-index]')
+                          if (!tile) return
+                          const to = Number(tile.getAttribute('data-tile-index'))
+                          if (!Number.isInteger(to) || to === drag.from) return
+                          movePicked(drag.from, to)
+                          drag.from = to
+                          drag.moved = true
+                        }}
+                        onPointerUp={() => {
+                          if (touchDragRef.current?.moved) suppressTileClickRef.current = true
+                          touchDragRef.current = null
+                        }}
+                        onClick={() => {
+                          if (suppressTileClickRef.current) {
+                            suppressTileClickRef.current = false
+                            return
+                          }
                           setPicked((current) =>
                             current.filter((_, indexValue) => indexValue !== position),
                           )
-                        }
-                        class="rounded-lg bg-base-content px-2.5 py-1.5 text-xs font-medium text-base-100 shadow-sm transition hover:opacity-90 disabled:opacity-70"
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'ArrowLeft') {
+                            event.preventDefault()
+                            movePicked(position, position - 1)
+                          } else if (event.key === 'ArrowRight') {
+                            event.preventDefault()
+                            movePicked(position, position + 1)
+                          } else if (event.key === 'Backspace' || event.key === 'Delete') {
+                            event.preventDefault()
+                            setPicked((current) =>
+                              current.filter((_, indexValue) => indexValue !== position),
+                            )
+                          }
+                        }}
+                        aria-label={`${exercise.words[wordIndex]}, ficha ${position + 1} de ${picked.length}. Flechas para mover, Suprimir para quitar.`}
+                        title="Arrastra o usa ← → para mover"
+                        class={`cursor-grab rounded-lg bg-base-content px-2.5 py-1.5 text-xs font-medium text-base-100 shadow-sm transition hover:opacity-90 disabled:opacity-70 ${
+                          draggingTile === position ? 'ring-2 ring-accent/50' : ''
+                        }`}
                       >
                         {exercise.words[wordIndex]}
                       </button>
@@ -952,20 +1050,60 @@ export default function ExerciseRunner({
             />
           )}
 
-          {(exercise.type === 'write' ||
-            exercise.type === 'fix-error' ||
-            exercise.type === 'roleplay') && (
+          {(exercise.type === 'write' || exercise.type === 'fix-error') && (
             <div class="mt-5 space-y-2">
               {exercise.type === 'fix-error' && (
                 <div class="overflow-hidden rounded-xl bg-base-200/70 ring-1 ring-base-content/[0.06]">
                   <div class="flex items-center gap-2.5 border-b border-base-content/[0.06] px-3 py-1.5 font-mono text-[9px]">
                     <span class="text-error/70">− error</span>
                     <span class="text-success/70">+ corrige</span>
+                    <span class="ml-auto text-base-content/30">toca la palabra errónea</span>
                   </div>
-                  <p class="flex items-start gap-2 px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-base-content/80">
+                  <p class="flex flex-wrap items-start gap-1 px-2.5 py-2 font-mono text-[12.5px] leading-relaxed text-base-content/80">
                     <span class="mt-0.5 shrink-0 text-error/60">−</span>
-                    {exercise.sentence}
+                    {fixTokens.map((token, tokenIndex) => (
+                      <button
+                        key={`${token}-${tokenIndex}`}
+                        type="button"
+                        onClick={() => {
+                          setFixWordIndex(tokenIndex)
+                          setFixDraft(token)
+                        }}
+                        aria-pressed={fixWordIndex === tokenIndex}
+                        class={`cursor-pointer rounded px-1 transition hover:bg-base-100 ${
+                          fixWordIndex === tokenIndex ? 'bg-accent/15 text-accent' : ''
+                        }`}
+                      >
+                        {token}
+                      </button>
+                    ))}
                   </p>
+                  {fixWordIndex !== null && (
+                    <div class="flex flex-wrap items-center gap-1.5 border-t border-base-content/[0.06] px-3 py-2">
+                      <span class="font-mono text-[10px] text-base-content/35">
+                        {fixTokens[fixWordIndex]} →
+                      </span>
+                      <input
+                        value={fixDraft}
+                        onInput={(event) => setFixDraft((event.target as HTMLInputElement).value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            applyFix()
+                          }
+                        }}
+                        aria-label="Corrección de la palabra"
+                        class="h-8 min-w-0 flex-1 rounded-md bg-base-100 px-2 font-mono text-[12px] text-base-content outline-none ring-1 ring-base-content/10 focus:ring-accent/40"
+                      />
+                      <button
+                        type="button"
+                        onClick={applyFix}
+                        class="h-8 cursor-pointer rounded-md bg-base-content px-2.5 text-[10px] font-medium text-base-100"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
               {terminalDrill ? (
@@ -1001,7 +1139,7 @@ export default function ExerciseRunner({
                   value={text}
                   disabled={status === 'correct'}
                   onInput={(event) => setText((event.target as HTMLTextAreaElement).value)}
-                  rows={exercise.type === 'roleplay' ? 3 : 2}
+                  rows={2}
                   placeholder={tAction(stage, 'typeAnswer')}
                   aria-label={tAction(stage, 'typeAnswer')}
                   ref={answerRef}
@@ -1009,6 +1147,51 @@ export default function ExerciseRunner({
                   spellcheck={false}
                 />
               )}
+            </div>
+          )}
+
+          {exercise.type === 'roleplay' && (
+            <div class="mt-5 space-y-2.5">
+              <div class="rounded-xl bg-base-200/70 p-3">
+                <p class="mono-label text-accent/70">Escena</p>
+                <p class="mt-1 text-[12px] leading-relaxed text-base-content/65">
+                  {exercise.scenario}
+                </p>
+                <p class="mt-1 text-[11px] text-base-content/45">Objetivo: {exercise.goal}</p>
+              </div>
+
+              <div class="flex items-end gap-2">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent">
+                  <MessagesSquare class="h-4 w-4" />
+                </span>
+                <div class="min-w-0 flex-1 rounded-2xl rounded-bl-sm bg-base-200 px-3.5 py-2.5">
+                  <p class="text-[12.5px] leading-relaxed text-base-content/80">
+                    {exercise.prompt}
+                  </p>
+                  <button
+                    type="button"
+                    data-speak={exercise.prompt}
+                    aria-label="Escuchar la frase"
+                    class="mt-1 flex h-8 items-center gap-1 rounded-full bg-base-100 px-2 text-[10px] text-base-content/45 transition hover:text-base-content"
+                  >
+                    <Volume2 class="h-3 w-3" /> Escuchar
+                  </button>
+                </div>
+              </div>
+
+              <div class="ml-10">
+                <textarea
+                  value={text}
+                  disabled={status === 'correct'}
+                  onInput={(event) => setText((event.target as HTMLTextAreaElement).value)}
+                  rows={2}
+                  placeholder="Responde como en la entrevista…"
+                  aria-label={tAction(stage, 'typeAnswer')}
+                  ref={answerRef}
+                  class="w-full resize-none rounded-2xl rounded-br-sm bg-base-100 px-3.5 py-2.5 font-mono text-[13px] text-base-content ring-1 ring-base-content/10 placeholder:text-base-content/25 focus:ring-accent/40 disabled:opacity-70"
+                  spellcheck={false}
+                />
+              </div>
             </div>
           )}
 
@@ -1026,6 +1209,15 @@ export default function ExerciseRunner({
                 <span class="hidden text-[11px] text-base-content/40 sm:inline">
                   Pulsa para oír la frase. Puedes repetirla o cancelar reproduciendo otra.
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setListenHint((value) => Math.min(3, value + 1))}
+                  disabled={listenHint >= 3}
+                  class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] text-base-content/55 transition hover:text-base-content disabled:opacity-40"
+                >
+                  <Lightbulb class="h-3.5 w-3.5" />
+                  Pista{listenHint > 0 ? ` ${listenHint}/3` : ''}
+                </button>
               </div>
               <textarea
                 value={text}
@@ -1038,6 +1230,26 @@ export default function ExerciseRunner({
                 class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
                 spellcheck={false}
               />
+              {listenHint > 0 && (
+                <p
+                  class="rounded-lg bg-warning/[0.07] px-3 py-2 font-mono text-[11.5px] leading-relaxed text-base-content/65"
+                  aria-live="polite"
+                >
+                  {(() => {
+                    const answer = exercise.answer.trim()
+                    const hintWords = answer.split(/\s+/).filter(Boolean)
+                    if (listenHint === 1) {
+                      return `${hintWords.length} palabras · ${answer.length} caracteres`
+                    }
+                    if (listenHint === 2) {
+                      return hintWords
+                        .map((word) => `${word[0]}${'·'.repeat(Math.max(0, word.length - 1))}`)
+                        .join(' ')
+                    }
+                    return `${answer.slice(0, Math.ceil(answer.length / 2))}…`
+                  })()}
+                </p>
+              )}
               {listenScore !== null && (
                 <p class="text-[12px] text-base-content/55">
                   Coincidencia con la frase:{' '}

@@ -14,6 +14,18 @@ async function openVideo(page: Page) {
   }).toPass({ timeout: 15_000 })
 }
 
+/** Click the exercise dots until the detector matches (fresh session only). */
+async function goToExercise(page: Page, detect: () => Promise<boolean>): Promise<boolean> {
+  const dots = page.locator('#practica fieldset button')
+  const count = await dots.count()
+  for (let index = 0; index < count; index += 1) {
+    await dots.nth(index).click()
+    await page.waitForTimeout(120)
+    if (await detect()) return true
+  }
+  return false
+}
+
 /** Seed an onboarded learner so the dashboard (not the landing) renders. */
 const seedOnboarded = () => {
   localStorage.setItem(
@@ -51,6 +63,53 @@ test.describe('dashboard stability', () => {
     ).toBeVisible()
     await expect(page.getByRole('link', { name: /Empezar mi ruta/ })).toBeVisible()
     await expect(page.getByText('Matrícula')).toBeVisible()
+  })
+})
+
+test.describe('exercise techniques', () => {
+  test('builder reorders, listen hints and the role-play chat work', async ({ page }) => {
+    await page.goto('/session/verbos-reyes.html')
+    await expect(page.locator('#practica h3').first()).toBeVisible()
+
+    expect(
+      await goToExercise(
+        page,
+        async () => (await page.getByRole('button', { name: /Escuchar audio/ }).count()) > 0,
+      ),
+    ).toBe(true)
+    await page.getByRole('button', { name: /Pista/ }).click()
+    await expect(page.getByText(/palabras ·/)).toBeVisible()
+    await page.getByRole('button', { name: /Pista 1/ }).click()
+    await expect(page.getByText(/T··/)).toBeVisible()
+
+    expect(
+      await goToExercise(
+        page,
+        async () => (await page.locator('div.min-h-\\[64px\\]').count()) > 0,
+      ),
+    ).toBe(true)
+    const source = page.locator('#practica div.mt-5.space-y-4 > div').nth(1)
+    await source.locator('button:enabled').nth(0).click()
+    await source.locator('button:enabled').nth(0).click()
+
+    const tiles = page.locator('[data-tile-index]')
+    const before = await tiles.allTextContents()
+    expect(before.length).toBe(2)
+    await tiles.first().focus()
+    await page.keyboard.press('ArrowRight')
+    const after = await page.locator('[data-tile-index]').allTextContents()
+    expect(after[0]).toBe(before[1])
+    expect(after[1]).toBe(before[0])
+
+    await page.goto('/session/system-design-bajo-presion.html')
+    await expect(page.locator('#practica h3').first()).toBeVisible()
+    expect(
+      await goToExercise(
+        page,
+        async () => (await page.getByPlaceholder('Responde como en la entrevista…').count()) > 0,
+      ),
+    ).toBe(true)
+    await expect(page.getByPlaceholder('Responde como en la entrevista…')).toBeVisible()
   })
 })
 
