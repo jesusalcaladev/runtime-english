@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  GitPullRequest,
   Headphones,
   Keyboard,
   Lightbulb,
@@ -1053,57 +1054,103 @@ export default function ExerciseRunner({
           {(exercise.type === 'write' || exercise.type === 'fix-error') && (
             <div class="mt-5 space-y-2">
               {exercise.type === 'fix-error' && (
-                <div class="overflow-hidden rounded-xl bg-base-200/70 ring-1 ring-base-content/[0.06]">
-                  <div class="flex items-center gap-2.5 border-b border-base-content/[0.06] px-3 py-1.5 font-mono text-[9px]">
-                    <span class="text-error/70">− error</span>
-                    <span class="text-success/70">+ corrige</span>
-                    <span class="ml-auto text-base-content/30">toca la palabra errónea</span>
+                <div class="overflow-hidden rounded-xl ring-1 ring-base-content/10">
+                  <div class="flex items-center gap-2 border-b border-base-content/[0.06] bg-base-200/70 px-3 py-2">
+                    <GitPullRequest class="h-3.5 w-3.5 text-success" />
+                    <span class="font-mono text-[10px] text-base-content/45">
+                      PR #42 · fix/config
+                    </span>
+                    <span class="ml-auto rounded-full bg-success/10 px-2 py-0.5 font-mono text-[8.5px] text-success/80">
+                      1 comentario
+                    </span>
                   </div>
-                  <p class="flex flex-wrap items-start gap-1 px-2.5 py-2 font-mono text-[12.5px] leading-relaxed text-base-content/80">
-                    <span class="mt-0.5 shrink-0 text-error/60">−</span>
-                    {fixTokens.map((token, tokenIndex) => (
-                      <button
-                        key={`${token}-${tokenIndex}`}
-                        type="button"
-                        onClick={() => {
-                          setFixWordIndex(tokenIndex)
-                          setFixDraft(token)
-                        }}
-                        aria-pressed={fixWordIndex === tokenIndex}
-                        class={`cursor-pointer rounded px-1 transition hover:bg-base-100 ${
-                          fixWordIndex === tokenIndex ? 'bg-accent/15 text-accent' : ''
-                        }`}
-                      >
-                        {token}
-                      </button>
-                    ))}
-                  </p>
-                  {fixWordIndex !== null && (
-                    <div class="flex flex-wrap items-center gap-1.5 border-t border-base-content/[0.06] px-3 py-2">
-                      <span class="font-mono text-[10px] text-base-content/35">
-                        {fixTokens[fixWordIndex]} →
-                      </span>
-                      <input
-                        value={fixDraft}
-                        onInput={(event) => setFixDraft((event.target as HTMLInputElement).value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            event.preventDefault()
-                            applyFix()
-                          }
-                        }}
-                        aria-label="Corrección de la palabra"
-                        class="h-8 min-w-0 flex-1 rounded-md bg-base-100 px-2 font-mono text-[12px] text-base-content outline-none ring-1 ring-base-content/10 focus:ring-accent/40"
-                      />
-                      <button
-                        type="button"
-                        onClick={applyFix}
-                        class="h-8 cursor-pointer rounded-md bg-base-content px-2.5 text-[10px] font-medium text-base-100"
-                      >
-                        Aplicar
-                      </button>
+
+                  <div class="bg-base-100">
+                    <div class="flex items-center gap-2 bg-base-200/40 px-3 py-1 font-mono text-[9px] text-base-content/35">
+                      <span>src/config.ts</span>
+                      <span class="ml-auto text-error/60">-1</span>
+                      {text.trim() && <span class="text-success/60">+1</span>}
                     </div>
-                  )}
+                    <p class="flex flex-wrap items-start gap-1 bg-error/[0.06] px-2 py-1.5 font-mono text-[12.5px] leading-relaxed text-base-content/80">
+                      <span class="select-none text-error/60" aria-hidden="true">
+                        -
+                      </span>
+                      {fixTokens.map((token, tokenIndex) => (
+                        <button
+                          key={`${token}-${tokenIndex}`}
+                          type="button"
+                          onClick={() => {
+                            setFixWordIndex(tokenIndex)
+                            setFixDraft(token)
+                          }}
+                          aria-pressed={fixWordIndex === tokenIndex}
+                          aria-label={`Sugerir cambio en ${token}`}
+                          class={`cursor-pointer rounded px-1 transition hover:bg-base-200 ${
+                            fixWordIndex === tokenIndex ? 'bg-accent/15 text-accent' : ''
+                          }`}
+                        >
+                          {token}
+                        </button>
+                      ))}
+                    </p>
+                    {text.trim() && (
+                      <p class="flex items-start gap-1 bg-success/[0.07] px-2 py-1.5 font-mono text-[12.5px] leading-relaxed text-base-content/80">
+                        <span class="select-none text-success/70" aria-hidden="true">
+                          +
+                        </span>
+                        <span>{text}</span>
+                      </p>
+                    )}
+
+                    <div class="border-t border-base-content/[0.06] bg-base-200/30 px-3 py-2.5">
+                      <div class="flex items-center gap-2">
+                        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 text-[8px] font-semibold text-accent">
+                          M
+                        </span>
+                        <span class="text-[10px] font-medium text-base-content/60">
+                          maya · hace un momento
+                        </span>
+                        <span class="rounded-full bg-base-100 px-1.5 py-0.5 text-[8px] text-base-content/35">
+                          reviewer
+                        </span>
+                      </div>
+                      <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
+                        This sentence does not sound right for a past event. Can you fix the verb?
+                      </p>
+                      {fixWordIndex !== null ? (
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span class="font-mono text-[10px] text-base-content/35">
+                            {fixTokens[fixWordIndex]} →
+                          </span>
+                          <input
+                            value={fixDraft}
+                            onInput={(event) =>
+                              setFixDraft((event.target as HTMLInputElement).value)
+                            }
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault()
+                                applyFix()
+                              }
+                            }}
+                            aria-label="Corrección de la palabra"
+                            class="h-8 min-w-0 flex-1 rounded-md bg-base-100 px-2 font-mono text-[12px] text-base-content outline-none ring-1 ring-base-content/10 focus:ring-accent/40"
+                          />
+                          <button
+                            type="button"
+                            onClick={applyFix}
+                            class="h-8 cursor-pointer rounded-md bg-base-content px-2.5 text-[10px] font-medium text-base-100"
+                          >
+                            Sugerir cambio
+                          </button>
+                        </div>
+                      ) : (
+                        <p class="mt-1.5 text-[10px] text-base-content/35">
+                          Toca la palabra errónea del diff para sugerir un cambio.
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
               {terminalDrill ? (

@@ -357,15 +357,21 @@ describe('ExerciseRunner new exercise types', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'roll' }))
+    // Code-review skin: PR header + inline reviewer comment.
+    expect(screen.getByText('1 comentario')).toBeTruthy()
+    expect(screen.getByText(/reviewer/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Sugerir cambio en roll/ }))
     const editor = screen.getByRole('textbox', { name: 'Corrección de la palabra' })
     fireEvent.input(editor, { target: { value: 'rolled' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir cambio' }))
 
     const answer = screen.getByRole('textbox', {
       name: /Escribe tu respuesta|Answer/,
     }) as HTMLTextAreaElement
     expect(answer.value).toBe('We rolled back the release yesterday.')
+    // The corrected line shows up as an added diff line.
+    expect(screen.getByText('We rolled back the release yesterday.')).toBeTruthy()
   })
 
   it('reveals listen hints progressively', () => {

@@ -20,8 +20,12 @@ async function goToExercise(page: Page, detect: () => Promise<boolean>): Promise
   const count = await dots.count()
   for (let index = 0; index < count; index += 1) {
     await dots.nth(index).click()
-    await page.waitForTimeout(120)
-    if (await detect()) return true
+    // The island re-renders asynchronously: retry the detector instead of
+    // assuming a fixed delay is enough under parallel load.
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (await detect()) return true
+      await page.waitForTimeout(120)
+    }
   }
   return false
 }
@@ -68,6 +72,7 @@ test.describe('dashboard stability', () => {
 
 test.describe('exercise techniques', () => {
   test('builder reorders, listen hints and the role-play chat work', async ({ page }) => {
+    test.setTimeout(90_000)
     await page.goto('/session/verbos-reyes.html')
     await expect(page.locator('#practica h3').first()).toBeVisible()
 
@@ -100,6 +105,20 @@ test.describe('exercise techniques', () => {
     const after = await page.locator('[data-tile-index]').allTextContents()
     expect(after[0]).toBe(before[1])
     expect(after[1]).toBe(before[0])
+
+    await page.goto('/session/incidentes-rfc-demos-feedback.html')
+    await expect(page.locator('#practica h3').first()).toBeVisible()
+    expect(
+      await goToExercise(page, async () => (await page.getByText('1 comentario').count()) > 0),
+    ).toBe(true)
+    const token = page.getByRole('button', { name: /^Sugerir cambio en/ }).first()
+    const tokenText = (await token.textContent()) ?? ''
+    await token.click()
+    await page
+      .getByRole('textbox', { name: 'Corrección de la palabra' })
+      .fill(`${tokenText}-reviewed`)
+    await page.getByRole('button', { name: 'Sugerir cambio', exact: true }).click()
+    await expect(page.getByText(/-reviewed/)).toBeVisible()
 
     await page.goto('/session/system-design-bajo-presion.html')
     await expect(page.locator('#practica h3').first()).toBeVisible()
