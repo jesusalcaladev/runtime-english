@@ -836,9 +836,11 @@ export default function ExerciseRunner({
                           setAttempted(false)
                         }
                       }}
+                      aria-label={`${String.fromCharCode(65 + optionIndex)} ${option}`}
                       class="flex flex-1 items-center gap-3 px-3 py-3 text-left text-sm disabled:cursor-default"
                     >
                       <span
+                        aria-hidden="true"
                         class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[10px] transition ${isRight ? 'bg-accent text-accent-content' : isWrong ? 'bg-error text-error-content' : isSelected ? 'bg-base-content text-base-100' : 'bg-base-200 text-base-content/35'}`}
                       >
                         {isRight ? (

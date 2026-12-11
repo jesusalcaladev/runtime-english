@@ -135,9 +135,13 @@ export default function DialogueBranchInput({
                 type="button"
                 disabled={disabled || chosenIndex !== undefined}
                 onClick={() => choose(index)}
+                aria-label={`${String.fromCharCode(65 + index)} ${option.en}`}
                 class={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] transition disabled:cursor-default ${isRight ? 'bg-accent/10 text-accent' : isWrong ? 'bg-error/10 text-error' : selected ? 'bg-base-content text-base-100' : 'bg-base-100/70 text-base-content/70 hover:bg-base-100'}`}
               >
-                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-base-100/60 font-mono text-[9px]">
+                <span
+                  aria-hidden="true"
+                  class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-base-100/60 font-mono text-[9px]"
+                >
                   {isRight ? (
                     <CheckCircle2 class="h-3.5 w-3.5" />
                   ) : isWrong ? (

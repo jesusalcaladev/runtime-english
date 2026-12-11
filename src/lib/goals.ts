@@ -46,6 +46,15 @@ const INTERVIEWS = new Set([
   'cuatro-tiempos',
   'preguntar-y-aclarar',
   'pronunciacion-funcional-devs',
+  // Producción senior: defender decisiones, escribir RFCs y liderar conversaciones.
+  'rfc-que-convence',
+  'liderazgo-en-code-review',
+  'mentoria-tecnica-avanzada',
+  'presentaciones-de-alto-nivel',
+  'desacuerdo-matizado',
+  'postmortems-y-crisis',
+  'escritura-ejecutiva',
+  'stakeholders-y-traduccion-tecnica',
 ])
 
 const WORK = new Set([

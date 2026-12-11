@@ -146,9 +146,13 @@ export default function PlacementTest() {
             key={option}
             type="button"
             onClick={() => choose(index)}
+            aria-label={`${String.fromCharCode(65 + index)} ${option}`}
             class={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-mono text-[13px] transition ${picked === index ? 'bg-accent/12 text-accent ring-1 ring-accent/25' : 'bg-base-100/70 text-base-content/70 hover:bg-base-100'}`}
           >
-            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-base-100 font-mono text-[9px]">
+            <span
+              aria-hidden="true"
+              class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-base-100 font-mono text-[9px]"
+            >
               {picked === index ? <Check class="h-3 w-3" /> : String.fromCharCode(65 + index)}
             </span>
             {option}

@@ -43,9 +43,11 @@ export default function MultiChoiceInput({
               type="button"
               disabled={disabled}
               onClick={() => toggle(index)}
+              aria-label={`${String.fromCharCode(65 + index)} ${option}`}
               class="flex flex-1 items-center gap-3 px-3 py-3 text-left text-sm disabled:cursor-default"
             >
               <span
+                aria-hidden="true"
                 class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[10px] transition ${isRight || isPicked ? 'bg-base-content text-base-100' : 'bg-base-200 text-base-content/35'}`}
               >
                 {isRight || isPicked ? <Check class="h-3 w-3" /> : String.fromCharCode(65 + index)}
