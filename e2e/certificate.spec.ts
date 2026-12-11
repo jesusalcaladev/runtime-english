@@ -125,3 +125,24 @@ test('en móvil la hoja crece con su contenido y no recorta el pie ni el QR', as
   await expect(sheet.locator('.qr-corner')).toBeVisible()
   await expect(sheet.locator('.seal-svg')).toBeHidden()
 })
+
+test('downloads a real PDF of the certificate (not the print dialog)', async ({ page }) => {
+  const { readFileSync } = await import('node:fs')
+  await page.addInitScript(() => {
+    localStorage.setItem('runtimeenglish_dev', '1')
+    localStorage.setItem('runtimeenglish_v3', JSON.stringify({ settings: { name: 'Ana Dev' } }))
+  })
+  await page.goto('/certificate.html?dev=1')
+  await expect(page.locator('#certificate')).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: /Descargar PDF/ }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^runtimeenglish-certificate-A1-A2.*\.pdf$/)
+
+  const path = await download.path()
+  expect(path).toBeTruthy()
+  const buffer = readFileSync(path as string)
+  expect(buffer.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(buffer.length).toBeGreaterThan(50_000)
+})

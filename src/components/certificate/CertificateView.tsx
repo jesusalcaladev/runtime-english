@@ -9,7 +9,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   CERTIFICATE_LEVELS,
   getCertificateLevelInfo,
@@ -19,7 +19,7 @@ import {
   isLevelUnlocked,
   levelCertificateId,
 } from '../../lib/certificateLevels'
-import { downloadCertificatePdf } from '../../lib/certificatePdf'
+import { downloadCertificateFromElement, downloadCertificatePdf } from '../../lib/certificatePdf'
 import { certificateQrSvg } from '../../lib/certificateQr'
 import { certificateShareUrl, issueCertificate, verifyCertificate } from '../../lib/certificates'
 import { getUiStage, tAction } from '../../lib/i18n'
@@ -106,6 +106,8 @@ export default function CertificateView({ initialLevel }: Props) {
   const [copied, setCopied] = useState(false)
   const [authed, setAuthed] = useState(false)
   const [autoIssuedLevels, setAutoIssuedLevels] = useState<Set<Level>>(() => new Set())
+  const [exporting, setExporting] = useState(false)
+  const sheetRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!isSupabaseConfigured() || !supabase) return
@@ -172,6 +174,7 @@ export default function CertificateView({ initialLevel }: Props) {
   const displayDate = cert?.completionDate || completionDate
   const shareUrl = useMemo(() => certificateShareUrl(issueId), [issueId])
   const qrSvg = useMemo(() => certificateQrSvg(shareUrl), [shareUrl])
+
   const issueEndpointConfigured = Boolean(import.meta.env.PUBLIC_CERTIFICATE_ISSUE_URL)
   const verifyAvailable =
     isSupabaseConfigured() || Boolean(import.meta.env.PUBLIC_CERTIFICATE_VERIFY_URL)
@@ -412,22 +415,38 @@ export default function CertificateView({ initialLevel }: Props) {
           </div>
           <button
             type="button"
-            onClick={() =>
-              downloadCertificatePdf({
-                name,
-                level,
-                levelLabel: info.label,
-                date: displayDate,
-                id: issueId,
-                verifyUrl: shareUrl,
-                statusLabel,
-                theme,
-              })
-            }
+            disabled={exporting}
+            onClick={async () => {
+              if (exporting) return
+              setExporting(true)
+              try {
+                const captured = sheetRef.current
+                  ? await downloadCertificateFromElement(sheetRef.current, { level, name })
+                  : false
+                if (!captured) {
+                  downloadCertificatePdf({
+                    name,
+                    level,
+                    levelLabel: info.label,
+                    date: displayDate,
+                    id: issueId,
+                    verifyUrl: shareUrl,
+                    statusLabel,
+                    theme,
+                  })
+                }
+              } finally {
+                setExporting(false)
+              }
+            }}
             class="btn btn-primary btn-sm h-9 gap-2 rounded-xl px-4 font-semibold"
           >
-            <Download class="h-3.5 w-3.5" />
-            <span>Descargar PDF</span>
+            {exporting ? (
+              <Loader2 class="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download class="h-3.5 w-3.5" />
+            )}
+            <span>{exporting ? 'Generando…' : 'Descargar PDF'}</span>
           </button>
         </div>
 
@@ -512,6 +531,7 @@ export default function CertificateView({ initialLevel }: Props) {
 
       <div class="studio-wrapper w-full flex items-center justify-center">
         <main
+          ref={sheetRef}
           id="certificate"
           data-theme={theme}
           data-level={level}

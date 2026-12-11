@@ -1,3 +1,4 @@
+import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import { certificateQrMatrix } from './certificateQr'
 
@@ -165,13 +166,101 @@ export function buildCertificatePdf(input: CertificatePdfInput): jsPDF {
   return doc
 }
 
-/** Build the PDF and trigger the browser download. */
-export function downloadCertificatePdf(input: CertificatePdfInput): void {
-  const doc = buildCertificatePdf(input)
+function certificateFileName(input: { level: string; name: string }): string {
   const slug = input.name
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-  doc.save(`runtimeenglish-certificate-${input.level}${slug ? `-${slug}` : ''}.pdf`)
+  return `runtimeenglish-certificate-${input.level}${slug ? `-${slug}` : ''}.pdf`
+}
+
+/** Build the vector PDF and trigger the browser download (fallback). */
+export function downloadCertificatePdf(input: CertificatePdfInput): void {
+  buildCertificatePdf(input).save(certificateFileName(input))
+}
+
+/** Rasterize an inline SVG (the QR) so html2canvas can draw it. */
+async function svgToPngDataUrl(svg: string, size = 640): Promise<string | null> {
+  if (typeof document === 'undefined') return null
+  try {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('svg load failed'))
+      image.src = url
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, size, size)
+    context.drawImage(image, 0, 0, size, size)
+    URL.revokeObjectURL(url)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Preferred export: rasterize the real on-screen sheet so the downloaded PDF
+ * is exactly the preview the learner sees. Returns false if the capture fails
+ * (then the vector fallback can run).
+ */
+export async function downloadCertificateFromElement(
+  element: HTMLElement,
+  input: { level: string; name: string },
+): Promise<boolean> {
+  try {
+    if (typeof document !== 'undefined' && document.fonts?.ready) await document.fonts.ready
+    const width = element.offsetWidth || 1056
+    // html2canvas cannot draw inline SVG: swap the QR for a rasterized image.
+    const qrSvg = element.querySelector('.qr-corner svg')
+    const qrPng = qrSvg ? await svgToPngDataUrl(qrSvg.outerHTML) : null
+    const canvas = await html2canvas(element, {
+      scale: Math.min(3, Math.max(2, 1600 / Math.max(width, 1))),
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      onclone: (cloned) => {
+        if (!qrPng) return
+        const holder = cloned.querySelector('.qr-corner')
+        if (!holder) return
+        holder.innerHTML = ''
+        const image = cloned.createElement('img')
+        image.src = qrPng
+        image.setAttribute('style', 'display:block;width:100%;height:100%')
+        holder.appendChild(image)
+      },
+    })
+    if (!canvas.width || !canvas.height) return false
+
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+    const pageWidth = doc.internal.pageSize.getWidth()
+    const pageHeight = doc.internal.pageSize.getHeight()
+    const ratio = canvas.width / canvas.height
+    let drawWidth = pageWidth
+    let drawHeight = pageWidth / ratio
+    if (drawHeight > pageHeight) {
+      drawHeight = pageHeight
+      drawWidth = pageHeight * ratio
+    }
+    doc.addImage(
+      canvas.toDataURL('image/jpeg', 0.95),
+      'JPEG',
+      (pageWidth - drawWidth) / 2,
+      (pageHeight - drawHeight) / 2,
+      drawWidth,
+      drawHeight,
+    )
+    doc.save(certificateFileName(input))
+    return true
+  } catch (error) {
+    console.warn('Certificate capture failed, using the vector fallback', error)
+    return false
+  }
 }

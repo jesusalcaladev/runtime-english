@@ -51,6 +51,7 @@
     "astro": "^7.4.11",
     "daisyui": "^5.8.0",
     "date-fns": "^4.4.0",
+    "html2canvas": "1.4.1",
     "jspdf": "^4.2.1",
     "kokoro-js": "^1.2.1",
     "lucide-preact": "^1.72.0",
