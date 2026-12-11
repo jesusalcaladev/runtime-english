@@ -1,6 +1,7 @@
 import { emitToast } from '../toast'
 import { localAsrSupported } from './localAsr'
 import { isBraveBrowser, isMobileLikeDevice, isNativePlatform } from './platform'
+import { getSttEngine } from './sttSettings'
 import type { SpeechRecognitionResult } from './types'
 
 interface SpeechRecognitionAlternativeLike {
@@ -893,7 +894,9 @@ export async function recognizeOnce(
     return { transcript: '', confidence: 0, supported: false, error: 'no-window' }
   }
 
-  if (options.engine === 'local') {
+  // The saved preference applies on web; Android keeps its native recognizer.
+  const engine = options.engine ?? getSttEngine()
+  if (engine === 'local' && !isNativePlatform()) {
     const { transcribeLocally } = await import('./localAsr')
     const result = await transcribeLocally(Math.max(timeoutMs, 10_000))
     return {

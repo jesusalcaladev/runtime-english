@@ -78,6 +78,10 @@ export const CHANGELOG: ChangelogRelease[] = [
         text: 'Reconocimiento de voz local (Whisper) como respaldo: en Brave o navegadores sin servicio de voz puedes transcribir en el propio dispositivo tras una descarga única. La app detecta el caso y te lo ofrece al fallar el micrófono.',
       },
       {
+        kind: 'improvement',
+        text: 'Ajustes → Audio: elige el motor de reconocimiento (sistema o local), el modelo (rápido o preciso), consulta el estado de descarga y prueba el micrófono con un diagnóstico de capacidades.',
+      },
+      {
         kind: 'feature',
         text: 'Certificado: el botón descarga un PDF que reproduce exactamente la hoja que ves (captura real en A4 apaisado, con el QR de verificación legible), en vez de abrir el diálogo de imprimir.',
       },

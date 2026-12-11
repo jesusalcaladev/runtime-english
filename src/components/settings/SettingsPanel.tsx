@@ -24,6 +24,7 @@ import {
 } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import type { SyncStatus } from '../../lib/progressSync'
+import MicSettings from './MicSettings'
 import TtsStudio from './TtsStudio'
 
 const GoogleIcon = (props: { class?: string }) => (
@@ -1049,6 +1050,10 @@ export default function SettingsPanel() {
           >
             <div class="space-y-5">
               <TtsStudio />
+
+              <div class="border-t border-base-content/[0.06] pt-5">
+                <MicSettings />
+              </div>
 
               <div class="space-y-3">
                 <div>

@@ -36,6 +36,22 @@ test('practice page renders practice controls', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Ronda/i })).toBeVisible()
 })
 
+test('the audio settings expose the speech engine choice', async ({ page }) => {
+  await page.goto('/settings.html')
+  await page.getByRole('button', { name: 'Audio', exact: true }).click()
+  await expect(page.getByText('Reconocimiento de voz')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Local', exact: true }).click()
+  expect(await page.evaluate(() => localStorage.getItem('runtimeenglish_stt_engine_v1'))).toBe(
+    'local',
+  )
+
+  await page.getByRole('button', { name: 'Preciso', exact: true }).click()
+  expect(await page.evaluate(() => localStorage.getItem('runtimeenglish_stt_model_v1'))).toBe(
+    'base',
+  )
+})
+
 test('desktop settings switches panels from the section index', async ({ page }) => {
   await page.goto('/settings.html')
   await page.getByRole('button', { name: 'Audio', exact: true }).click()

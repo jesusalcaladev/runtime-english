@@ -50,6 +50,7 @@ import { TTS_LINE_TIMEOUT_MS, ttsAttemptDeadlineMs, withFallback, withTimeout } 
 export { getWebVoices } from './browser'
 export {
   getLocalAsrStatus,
+  loadLocalAsr,
   localAsrSupported,
   stopLocalCapture,
   subscribeLocalAsrStatus,

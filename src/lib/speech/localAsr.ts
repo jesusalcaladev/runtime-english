@@ -1,4 +1,5 @@
 import { isConstrainedDevice } from './platform'
+import { getLocalAsrModel, type LocalAsrModel } from './sttSettings'
 
 /**
  * Local speech-to-text fallback (Whisper via transformers.js).
@@ -16,8 +17,12 @@ export interface LocalAsrStatus {
   message: string
 }
 
-const MODEL_ID = 'Xenova/whisper-tiny.en'
+const MODELS: Record<LocalAsrModel, string> = {
+  tiny: 'Xenova/whisper-tiny.en',
+  base: 'Xenova/whisper-base.en',
+}
 const SAMPLE_RATE = 16_000
+let loadedModel: LocalAsrModel | null = null
 
 type AsrPipeline = (audio: Float32Array) => Promise<{ text?: string } | { text?: string }[]>
 
@@ -58,7 +63,7 @@ async function loadPipeline(): Promise<AsrPipeline | null> {
     setStatus({ state: 'loading', progress: 0, message: 'Preparando la voz local…' })
     try {
       const { pipeline } = await import('@huggingface/transformers')
-      const instance = await pipeline('automatic-speech-recognition', MODEL_ID, {
+      const instance = await pipeline('automatic-speech-recognition', MODELS[getLocalAsrModel()], {
         dtype: 'q8',
         progress_callback: (event: { status?: string; progress?: number }) => {
           if (event.status === 'progress' && typeof event.progress === 'number') {
@@ -75,6 +80,46 @@ async function loadPipeline(): Promise<AsrPipeline | null> {
     }
   })()
   return pipelinePromise
+}
+
+/** Load (or reuse) the local model. Returns false if it cannot run here. */
+export async function loadLocalAsr(): Promise<boolean> {
+  if (!localAsrSupported()) return false
+  const model = getLocalAsrModel()
+  if (loadedModel && loadedModel !== model) {
+    // A different model was chosen: drop the cached pipeline.
+    pipelinePromise = null
+    loadedModel = null
+    setStatus({ state: 'idle', progress: 0, message: '' })
+  }
+  const instance = await loadPipeline()
+  if (instance) loadedModel = model
+  return Boolean(instance)
+}
+
+/**
+ * Trim leading/trailing silence and normalize the peak so the recognizer gets
+ * a clean, consistently loud clip (Whisper is sensitive to quiet input).
+ */
+export function prepareAudio(input: Float32Array, threshold = 0.012): Float32Array {
+  if (input.length === 0) return input
+  let start = 0
+  let end = input.length - 1
+  while (start < input.length && Math.abs(input[start]) < threshold) start += 1
+  while (end > start && Math.abs(input[end]) < threshold) end -= 1
+  if (start >= end) return new Float32Array(0)
+
+  const margin = Math.round(0.08 * SAMPLE_RATE)
+  const from = Math.max(0, start - margin)
+  const to = Math.min(input.length, end + margin + 1)
+  const slice = input.slice(from, to)
+  let peak = 0
+  for (const value of slice) peak = Math.max(peak, Math.abs(value))
+  if (peak > 0.001) {
+    const gain = Math.min(6, 0.9 / peak)
+    for (let index = 0; index < slice.length; index += 1) slice[index] *= gain
+  }
+  return slice
 }
 
 /** Linear resampling, exported for tests (Whisper expects 16 kHz mono). */
@@ -103,7 +148,7 @@ async function decodeAudio(blob: Blob): Promise<Float32Array | null> {
     if (!ContextCtor) return null
     const context = new ContextCtor()
     const decoded = await context.decodeAudioData(buffer)
-    const samples = resampleTo16k(decoded.getChannelData(0), decoded.sampleRate)
+    const samples = prepareAudio(resampleTo16k(decoded.getChannelData(0), decoded.sampleRate))
     void context.close().catch(() => undefined)
     return samples
   } catch {
@@ -181,6 +226,9 @@ export async function transcribeLocally(timeoutMs = 15_000): Promise<LocalTransc
 
   const audio = await decodeAudio(blob)
   if (!audio) return { transcript: '', error: 'No se pudo leer el audio grabado.' }
+  if (audio.length === 0) {
+    return { transcript: '', error: 'No se detectó voz. Habla más cerca del micrófono.' }
+  }
 
   try {
     const output = await asr(audio)
