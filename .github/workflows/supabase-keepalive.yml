@@ -1,0 +1,49 @@
+name: Supabase keep-alive
+
+# Supabase free-plan projects pause after ~1 week without activity.
+# This scheduled ping keeps the project awake. See supabase/README.md for setup.
+on:
+  schedule:
+    # Every 3 days at 06:00 UTC (margin well below the ~7-day pause threshold).
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Validate configuration
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::error::Missing SUPABASE_URL repository secret (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      # Without the apikey header this endpoint answers 401, but the request
+      # still reaches the project and counts as activity, so it never fails the job.
+      - name: Ping Supabase Auth
+        run: |
+          if [ -n "$SUPABASE_ANON_KEY" ]; then
+            curl -sS --retry 3 --retry-delay 5 -o /dev/null -w 'auth: %{http_code}\n' \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              "$SUPABASE_URL/auth/v1/health"
+          else
+            curl -sS --retry 3 --retry-delay 5 -o /dev/null -w 'auth: %{http_code}\n' \
+              "$SUPABASE_URL/auth/v1/health"
+          fi
+
+      # Optional extra hit on PostgREST (database) when the anon key secret is set.
+      # RLS may return an empty array, which is fine: the request itself counts as activity.
+      - name: Ping Supabase database (optional)
+        if: env.SUPABASE_ANON_KEY != ''
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/certificates?select=id&limit=1"

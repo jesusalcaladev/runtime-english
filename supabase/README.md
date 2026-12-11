@@ -140,6 +140,18 @@ Redeploy/restart behavior is handled by Supabase when secrets change as applicab
 - **Verification works but issuance fails:** check function deploy status, `PUBLIC_CERTIFICATE_ISSUE_URL`, function logs, and secrets/env values.
 - **Schema/RPC errors:** re-apply `setup.sql` (fresh) or relevant migrations and confirm function names/signatures match client expectations.
 
+## 9) Keep-alive (avoid free-plan pause)
+
+Supabase **free-plan** projects are paused automatically after ~1 week without activity (any request to the database, Auth, Storage, or Edge Functions counts). Being paused is not an error in the app, but auth/sync/certificate issuance stop working until the project is restored.
+
+- **If the project is already paused:** Dashboard → project → **Restore project** (data is kept; takes a few minutes).
+- **Prevention (free):** [`.github/workflows/supabase-keepalive.yml`](../.github/workflows/supabase-keepalive.yml) pings the project every 3 days.
+  - Configure repository secrets (GitHub → Settings → Secrets and variables → Actions): `SUPABASE_URL` (required, e.g. `https://<ref>.supabase.co`) and `SUPABASE_ANON_KEY` (optional; enables the extra database ping).
+  - Run it manually once from the Actions tab (`workflow_dispatch`) to verify.
+  - Caveats: GitHub disables scheduled workflows after 60 days of repository inactivity, and crons can be delayed. A secondary external ping (e.g. cron-job.org) is a good backup.
+- **Prevention (paid):** the **Pro** plan does not pause projects for inactivity.
+- Keep-alive does **not** cover suspensions caused by exceeding usage limits (egress, storage, MAUs) — check *Project Settings → Usage* in that case.
+
 ## Related app files
 
 - `src/lib/supabase.ts` (client config)
