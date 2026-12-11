@@ -3,6 +3,7 @@ import { MICRO_POST_CHECKS } from '../data/posts'
 import { PRACTICE_PACK_EXERCISES } from '../data/practices'
 import { type ErrorSkill, inferExerciseSkills, SKILL_LABELS } from './errorPatterns'
 import { GOAL_LABELS, isSessionRelevantToGoal } from './goals'
+import { getMasteredSessionIds } from './mastery'
 import { getDuePhraseEntries, isExerciseDue, type ProgressState } from './progress'
 import type { Level } from './types'
 
@@ -207,13 +208,21 @@ function rankReviewTasks(tasks: ReviewTask[], state: ProgressState, now: number)
   const weakness = new Map(
     getSkillProfile(state, now).map((item) => [item.skill, item.weakness] as const),
   )
+  const DAY_MS = 86_400_000
   const score = (task: ReviewTask): number => {
     const overdueHours = Math.max(0, now - task.dueAt) / 3_600_000
     // Logarithmic and capped: being a week late matters, but repeated failure
     // on a skill should still outrank a very old, easy phrase.
     const urgency = Math.min(2, Math.log1p(overdueHours) * 0.6)
     const weakBoost = task.skill ? (weakness.get(task.skill) ?? 0) * 2 : 0
-    return REVIEW_KIND_WEIGHT[task.kind] + urgency + weakBoost
+    // FSRS stability tells us how close this card really is to being forgotten:
+    // a stable card that is a week late is safer than a fragile one.
+    const srs = task.exerciseId ? state.exerciseSrs?.[task.exerciseId] : undefined
+    const stability = srs?.stability
+    const elapsedDays = srs ? Math.max(0, (now - (srs.last ?? now)) / DAY_MS) : 0
+    const retrievability = stability && stability > 0 ? Math.exp(-elapsedDays / stability) : 1
+    const riskBoost = (1 - retrievability) * 1.5
+    return REVIEW_KIND_WEIGHT[task.kind] + urgency + weakBoost + riskBoost
   }
   return [...tasks].sort((a, b) => score(b) - score(a) || a.dueAt - b.dueAt)
 }
@@ -289,14 +298,36 @@ export function getRecommendedNextSession(
   // whether it matches the learner's goal, and how early it sits in the path.
   const unfinished = flat.filter(({ session }) => !state.completedSessions[session.id])
   const preferredPool = unfinished.filter(inPreferredLevel)
-  const candidates = preferredPool.length > 0 ? preferredPool : unfinished
+  const unfinishedPool = preferredPool.length > 0 ? preferredPool : unfinished
+  // Sessions already completed but not mastered still deserve a revisit when
+  // they train the weakest skill: mastery matters more than reaching the next
+  // lesson. They carry a penalty so a fresh session with similar value wins.
+  const mastered = new Set(getMasteredSessionIds(state))
+  const consolidationPool =
+    weak && weak.weakness >= 0.4
+      ? flat.filter(
+          (entry) =>
+            inPreferredLevel(entry) &&
+            Boolean(state.completedSessions[entry.session.id]) &&
+            !mastered.has(entry.session.id) &&
+            entry.session.exercises.some((exercise) =>
+              inferExerciseSkills(exercise).includes(weak.skill),
+            ),
+        )
+      : []
+  const candidates = [...unfinishedPool, ...consolidationPool]
   const ranked = candidates
     .map((entry, order) => {
       const skills = entry.session.exercises.flatMap((exercise) => inferExerciseSkills(exercise))
       const weakTraining = skills.reduce((sum, skill) => sum + (weakness.get(skill) ?? 0), 0)
       const goalBoost = isSessionRelevantToGoal(entry.session.slug, goal) ? 0.8 : 0
       const pathPenalty = Math.min(0.5, order * 0.002)
-      return { entry, skills, score: weakTraining * 1.2 + goalBoost - pathPenalty }
+      const consolidationPenalty = state.completedSessions[entry.session.id] ? 0.7 : 0
+      return {
+        entry,
+        skills,
+        score: weakTraining * 1.2 + goalBoost - pathPenalty - consolidationPenalty,
+      }
     })
     .sort((a, b) => b.score - a.score)
   const best = ranked[0]?.entry ?? firstIncomplete
@@ -316,11 +347,14 @@ export function getRecommendedNextSession(
   }
 
   if (bestTrainsWeak && weak) {
+    const consolidating = Boolean(state.completedSessions[best.session.id])
     return {
       sessionId: best.session.id,
       slug: best.session.slug,
       title: best.session.title,
-      reason: `Refuerza ${weak.label}: esta sesión lo practica antes de seguir la ruta.`,
+      reason: consolidating
+        ? `Consolida ${best.session.title}: aún no la dominas.`
+        : `Refuerza ${weak.label}: esta sesión lo practica antes de seguir la ruta.`,
       reviewFirst: false,
       dueCount,
       weakSkill: weak,

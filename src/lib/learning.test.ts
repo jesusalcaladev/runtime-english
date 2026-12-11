@@ -294,4 +294,49 @@ describe('learning engine', () => {
     expect(ready.score).toBeGreaterThan(start.score)
     expect(ready.band).toBe('listo')
   })
+
+  it('reviews the card closest to being forgotten first', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    const [fragile, stable] = ALL_SESSIONS[0].session.exercises
+    const due = now - 1000
+    const tenDays = 10 * 86_400_000
+    state.exerciseSrs[fragile.id] = {
+      box: 2,
+      due,
+      last: now - tenDays,
+      correctStreak: 2,
+      stability: 2,
+    }
+    state.exerciseSrs[stable.id] = {
+      box: 2,
+      due,
+      last: now - tenDays,
+      correctStreak: 2,
+      stability: 200,
+    }
+    const ids = getUnifiedReviewQueue(state, now).map((task) => task.exerciseId)
+    expect(ids.indexOf(fragile.id)).toBeLessThan(ids.indexOf(stable.id))
+  })
+
+  it('recommends consolidating a finished path when skills are still weak', () => {
+    const state = createDefaultState()
+    const now = Date.now()
+    for (const entry of ALL_SESSIONS) state.completedSessions[entry.session.id] = now
+    const exercise = ALL_SESSIONS[0].session.exercises[0]
+    state.attempts[exercise.id] = 4
+    state.errorEvents = [0, 1, 2, 3].map((i) => ({
+      id: `consolidate-${i}`,
+      exerciseId: exercise.id,
+      exerciseType: exercise.type,
+      prompt: exercise.prompt,
+      userAnswer: 'wrong',
+      correctAnswer: 'right',
+      skills: inferExerciseSkills(exercise),
+      at: now - i * 1000,
+    }))
+
+    const rec = getRecommendedNextSession(state, now)
+    expect(rec.reason).toContain('Consolida')
+  })
 })
