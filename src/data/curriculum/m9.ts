@@ -459,5 +459,213 @@ export const m9: Module = {
         },
       ],
     },
+    {
+      id: 'm9-l3',
+      slug: 'system-design-bajo-presion',
+      title: 'System design bajo presión',
+      step: 'B2 · Paso 9.3',
+      cefr: 'B2',
+      summary:
+        'Diseña en voz alta bajo presión: aclara requisitos, propone una arquitectura simple y defiende trade-offs.',
+      objectives: [
+        'Aclarar requisitos y escala antes de proponer una solución.',
+        'Explicar una arquitectura en voz alta con números y trade-offs.',
+        'Responder follow-ups del entrevistador sin perder el hilo.',
+      ],
+      pronunciation:
+        'Let me clarify the requirements first, then I will walk you through the design.',
+      blocks: [
+        {
+          type: 'callout',
+          tone: 'info',
+          title: 'Antes de esta lección',
+          body: 'Repasa m9-l1 (estructura de entrevista) y el vocabulario de sistema de m6-l2. Aquí practicas producción real: hablar, escribir, roleplay y un diálogo ramificado con follow-ups.',
+        },
+        {
+          type: 'technique',
+          name: 'Responde en 4 pasos',
+          desc: 'Aclara requisitos (usuarios, lecturas/escrituras, latencia esperada), estima a grandes rasgos, describe la arquitectura en palabras (client → API → cache → database) y cierra con trade-offs y qué mejorarías después.',
+        },
+        {
+          type: 'phrases',
+          title: 'Frases para ganar tiempo y estructurar',
+          items: [
+            {
+              en: 'Let me clarify the requirements first.',
+              es: 'Déjame aclarar los requisitos primero.',
+            },
+            {
+              en: 'The main bottleneck here would be...',
+              es: 'El principal cuello de botella aquí sería...',
+            },
+            {
+              en: 'To keep it simple, I would start with...',
+              es: 'Para mantenerlo simple, empezaría con...',
+            },
+            {
+              en: 'That gives us a trade-off between...',
+              es: 'Eso nos da un trade-off entre...',
+            },
+          ],
+        },
+        {
+          type: 'vocab',
+          title: 'Vocabulario de system design',
+          items: [
+            {
+              en: 'requirement',
+              es: 'requisito',
+              example: 'The first requirement is low read latency.',
+            },
+            {
+              en: 'bottleneck',
+              es: 'cuello de botella',
+              example: 'The database is the bottleneck under load.',
+            },
+            {
+              en: 'throughput',
+              es: 'rendimiento / peticiones por segundo',
+              example: 'The queue increases throughput but adds delay.',
+            },
+            {
+              en: 'cache',
+              es: 'caché',
+              example: 'A cache in front of the database cuts latency.',
+            },
+            {
+              en: 'single point of failure',
+              es: 'punto único de fallo',
+              example: 'One server would be a single point of failure.',
+            },
+            {
+              en: 'trade-off',
+              es: 'compensación entre opciones',
+              example: 'There is a trade-off between consistency and speed.',
+            },
+          ],
+        },
+        {
+          type: 'table',
+          title: 'Estructura de una respuesta de 3 minutos',
+          columns: ['Paso', 'Qué dices', 'Ejemplo'],
+          rows: [
+            ['1. Requisitos', 'Aclara alcance y números', 'How many users, read or write heavy?'],
+            ['2. Arquitectura', 'De lo simple a lo escalable', 'Client → API → cache → database'],
+            [
+              '3. Trade-offs',
+              'Qué ganas y qué pierdes',
+              'Caching adds speed but can serve stale data',
+            ],
+          ],
+        },
+      ],
+      exercises: [
+        {
+          id: 'm9-l3-e1',
+          type: 'choice',
+          prompt: 'En una entrevista de system design, ¿qué haces primero?',
+          options: [
+            'Aclarar requisitos y escala',
+            'Escribir código',
+            'Elegir la base de datos',
+            'Hablar de tu experiencia',
+          ],
+          answer: 0,
+          explanation:
+            'Primero acota el problema: usuarios, lecturas/escrituras y latencia esperada. Después diseñas.',
+        },
+        {
+          id: 'm9-l3-e2',
+          type: 'builder',
+          prompt: "Construye: 'Para mantenerlo simple, empezaría con una API y una base de datos.'",
+          words: ['To keep it simple,', 'I would start', 'with an API', 'and a database.'],
+          answer: 'To keep it simple, I would start with an API and a database.',
+          explanation:
+            "'To keep it simple' + 'I would start with...' es la forma educada de proponer un diseño minimalista.",
+        },
+        {
+          id: 'm9-l3-e3',
+          type: 'dialogue-branch',
+          prompt: 'El entrevistador pregunta por el cuello de botella. ¿Qué respondes?',
+          context:
+            'Diseño de un acortador de URLs con muchos más lecturas que escrituras y picos de tráfico.',
+          steps: [
+            {
+              speaker: 'Maya',
+              line: 'Where would the bottleneck be in this design?',
+              choices: [
+                {
+                  en: 'The main bottleneck would be the database reads, so I would add a cache in front.',
+                  correct: true,
+                  feedback: 'Identificas el recurso limitado y propones una mitigación.',
+                },
+                {
+                  en: 'I do not know, maybe everywhere.',
+                  correct: false,
+                  feedback: 'Sé concreto: nombra el recurso limitado y qué harías.',
+                },
+              ],
+            },
+            {
+              speaker: 'Maya',
+              line: 'And if the cache serves stale data?',
+              choices: [
+                {
+                  en: 'I would set a short TTL and invalidate on writes.',
+                  correct: true,
+                  feedback: 'Reconoces el trade-off y das una solución concreta.',
+                },
+                {
+                  en: 'I would remove the cache entirely.',
+                  correct: false,
+                  feedback: 'Quitar la caché no escala; mejor gestiona su frescura.',
+                },
+              ],
+            },
+          ],
+          explanation:
+            'En system design se espera que nombres el límite, propongas una mitigación y reconozcas su coste.',
+        },
+        {
+          id: 'm9-l3-e4',
+          type: 'speak',
+          prompt: 'Explica en voz alta el cuello de botella y una mitigación (30-45 s).',
+          answer:
+            'The main bottleneck would be the database, so I would add a cache and a read replica.',
+          accept: [
+            'The main bottleneck is the database, so I would add a cache and a read replica.',
+          ],
+          hint: 'Usa: "The main bottleneck would be...", "To mitigate it, I would..."',
+          explanation:
+            'Una respuesta clara nombra el límite, la mitigación y el coste de esa decisión.',
+        },
+        {
+          id: 'm9-l3-e5',
+          type: 'roleplay',
+          prompt: 'Responde al follow-up del entrevistador.',
+          scenario: 'Entrevista de system design para un servicio de pagos con picos de tráfico.',
+          goal: 'Justificar una decisión y reconocer un trade-off.',
+          answer:
+            'I would start with a queue to absorb spikes, because it trades latency for reliability.',
+          accept: ['I would use a queue to absorb spikes; it trades latency for reliability.'],
+          hint: 'Estructura: decisión → porque → trade-off.',
+          explanation:
+            'En entrevistas, justificar con "because" y nombrar el trade-off demuestra criterio, no solo memoria.',
+        },
+        {
+          id: 'm9-l3-e6',
+          type: 'write',
+          prompt: 'Escribe el cierre de tu diseño: límite, trade-off y siguiente mejora.',
+          answer:
+            'The main limit is the write path. I would shard the database next, at the cost of more complexity.',
+          accept: [
+            'The main limit is the write path, so I would shard the database next, at the cost of more complexity.',
+          ],
+          hint: 'Tres frases: límite → trade-off → siguiente paso.',
+          explanation:
+            'Cerrar con límite, trade-off y siguiente paso deja una impresión de ingeniero senior.',
+        },
+      ],
+    },
   ],
 }

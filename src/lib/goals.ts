@@ -55,6 +55,7 @@ const INTERVIEWS = new Set([
   'postmortems-y-crisis',
   'escritura-ejecutiva',
   'stakeholders-y-traduccion-tecnica',
+  'system-design-bajo-presion',
 ])
 
 const WORK = new Set([
