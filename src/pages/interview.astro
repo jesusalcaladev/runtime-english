@@ -7,6 +7,14 @@ import { isSessionRelevantToGoal } from '../lib/goals'
 // Open-ended interview drills make the best spoken/written answers.
 const OPEN_TYPES = new Set(['write', 'speak', 'roleplay'])
 
+const interviewSessions = [
+  ...new Map(
+    ALL_SESSIONS.filter(({ session }) => isSessionRelevantToGoal(session.slug, 'interviews')).map(
+      ({ session }) => [session.slug, { slug: session.slug, title: session.title }],
+    ),
+  ).values(),
+]
+
 const prompts = ALL_SESSIONS.filter(({ session }) =>
   isSessionRelevantToGoal(session.slug, 'interviews'),
 ).flatMap(({ session }) =>
@@ -27,5 +35,5 @@ const prompts = ALL_SESSIONS.filter(({ session }) =>
   title="Simulacro de entrevista · RuntimeEnglish"
   description="Practica una entrevista técnica con tiempo límite y un informe con rúbrica: claridad, estructura, vocabulario y longitud."
 >
-  <InterviewSimulator client:only="preact" prompts={prompts} />
+  <InterviewSimulator client:only="preact" prompts={prompts} sessions={interviewSessions} />
 </BaseLayout>

@@ -45,6 +45,17 @@ export interface InterviewAnswer {
   delivery?: DeliveryMetrics
 }
 
+export interface InterviewSessionRef {
+  slug: string
+  title: string
+}
+
+export interface InterviewRecommendation {
+  slug: string
+  title: string
+  reason: string
+}
+
 export interface InterviewReport {
   score: number
   answered: number
@@ -53,10 +64,12 @@ export interface InterviewReport {
   dimensions: Record<RubricKey, number>
   delivery: { score: number; wpm: number; fillerRate: number; samples: number } | null
   tips: RubricTip[]
+  recommendations: InterviewRecommendation[]
   perQuestion: {
     prompt: InterviewPrompt
     answer: string
     scores: RubricScores
+    star: StarBreakdown
     seconds: number
     delivery?: DeliveryMetrics
   }[]
@@ -88,9 +101,26 @@ const STAR_CUES = {
   context:
     /\b(when|at the time|last (week|month|year)|the (problem|issue|goal|task|team|project|bug)|we needed|we had to|in my (last|previous)|during)\b/,
   action:
-    /\b(i (built|wrote|fixed|decided|led|moved|changed|implemented|designed|debugged|migrated|reviewed|proposed|coordinated|owned|paired|tested|refactored|shipped))\b/,
+    /\b(i (built|wrote|rewrote|fixed|decided|led|moved|changed|implemented|designed|debugged|migrated|reviewed|proposed|coordinated|owned|paired|tested|refactored|shipped|profiled|added|optimized|reduced|improved|investigated|analyzed|created|set up|rolled out|automated|monitored|mentored|presented|negotiated|resolved|tuned|split|merged|deployed))\b/,
   result:
     /\b(as a result|so that|which (reduced|improved|cut|saved|unblocked)|we shipped|the result|the impact|reduced|improved|faster|from \d+ to \d+|\d+ ?%)\b/,
+}
+
+/** Which STAR parts an answer actually contains. */
+export interface StarBreakdown {
+  context: boolean
+  action: boolean
+  result: boolean
+  score: number
+}
+
+export function getStarBreakdown(text: string): StarBreakdown {
+  const normalized = normalize(text)
+  const context = STAR_CUES.context.test(normalized)
+  const action = STAR_CUES.action.test(normalized)
+  const result = STAR_CUES.result.test(normalized)
+  const hits = [context, action, result].filter(Boolean).length
+  return { context, action, result, score: clamp((hits / 3) * 100) }
 }
 
 /** Extra dev terms beyond the curated glossary. */
@@ -227,8 +257,7 @@ export function scoreInterviewAnswer(
   clarity = clamp(clarity)
 
   // STAR: context, action and result cues.
-  const starHits = Object.values(STAR_CUES).filter((rule) => rule.test(normalized)).length
-  const star = clamp((starHits / 3) * 100)
+  const star = getStarBreakdown(text).score
 
   // Technical vocabulary: distinct glossary/dev terms actually used.
   const terms = [...GLOSSARY.map((entry) => entry.term), ...EXTRA_TERMS]
@@ -301,9 +330,67 @@ export function getRubricTips(scores: RubricScores): RubricTip[] {
     }))
 }
 
+const DIMENSION_SESSIONS: Record<RubricKey | 'delivery', string[]> = {
+  star: ['entrevista-tecnica-comportamental', 'entrevistas-tecnicas', 'drills-situaciones-reales'],
+  clarity: ['presentaciones-de-alto-nivel', 'micro-repaso-comunicacion-b1-b2'],
+  vocabulary: ['system-design-bajo-presion', 'system-design-conversacion', 'entrevistas-tecnicas'],
+  length: ['system-design-bajo-presion', 'estimaciones-y-plazos'],
+  delivery: ['pronunciacion-funcional-devs', 'entrevistas-tecnicas'],
+}
+
+const DIMENSION_REASONS: Record<RubricKey | 'delivery', string> = {
+  star: 'Practica respuestas con contexto, acción y resultado.',
+  clarity: 'Trabaja frases cortas y claras, en voz alta.',
+  vocabulary: 'Refuerza vocabulario técnico en contexto.',
+  length: 'Ajusta la duración: ni una línea ni un monólogo.',
+  delivery: 'Mejora ritmo y muletillas hablando en voz alta.',
+}
+
+/** Concrete sessions to study next, chosen from the weakest rubric areas. */
+export function getInterviewRecommendations(
+  dimensions: Record<RubricKey, number>,
+  delivery: number | null,
+  sessions: InterviewSessionRef[],
+  limit = 3,
+): InterviewRecommendation[] {
+  const bySlug = new Map(sessions.map((session) => [session.slug, session]))
+  const ranked: { key: RubricKey | 'delivery'; score: number }[] = (
+    Object.entries(dimensions) as [RubricKey, number][]
+  ).map(([key, score]) => ({ key, score }))
+  if (delivery !== null) ranked.push({ key: 'delivery', score: delivery })
+  ranked.sort((a, b) => a.score - b.score)
+
+  const result: InterviewRecommendation[] = []
+  const seen = new Set<string>()
+  for (const dimension of ranked) {
+    if (dimension.score >= 70) continue
+    for (const slug of DIMENSION_SESSIONS[dimension.key]) {
+      if (seen.has(slug)) continue
+      const session = bySlug.get(slug)
+      if (!session) continue
+      seen.add(slug)
+      result.push({ slug, title: session.title, reason: DIMENSION_REASONS[dimension.key] })
+      break
+    }
+    if (result.length >= limit) break
+  }
+
+  if (result.length === 0 && sessions.length > 0) {
+    const fallback =
+      sessions.find((session) => session.slug === 'entrevistas-tecnicas') ?? sessions[0]
+    result.push({
+      slug: fallback.slug,
+      title: fallback.title,
+      reason: 'Sigue practicando la ruta de entrevistas.',
+    })
+  }
+  return result
+}
+
 export function buildInterviewReport(
   prompts: InterviewPrompt[],
   answers: InterviewAnswer[],
+  sessions: InterviewSessionRef[] = [],
 ): InterviewReport {
   const byId = new Map(prompts.map((prompt) => [prompt.id, prompt]))
   const perQuestion = answers
@@ -312,6 +399,7 @@ export function buildInterviewReport(
       prompt: byId.get(answer.promptId) as InterviewPrompt,
       answer: answer.answer.trim(),
       scores: scoreInterviewAnswer(answer.answer, answer.delivery),
+      star: getStarBreakdown(answer.answer),
       seconds: answer.seconds,
       delivery: answer.delivery,
     }))
@@ -366,6 +454,7 @@ export function buildInterviewReport(
     dimensions,
     delivery,
     tips: getRubricTips({ ...dimensions, total: score }),
+    recommendations: getInterviewRecommendations(dimensions, delivery?.score ?? null, sessions),
     perQuestion,
   }
 }

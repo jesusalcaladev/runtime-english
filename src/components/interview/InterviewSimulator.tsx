@@ -1,4 +1,4 @@
-import { ArrowRight, Award, Check, Clock, Mic, Play, RotateCcw, Target } from 'lucide-preact'
+import { ArrowRight, Award, Check, Clock, Mic, Play, RotateCcw, Target, X } from 'lucide-preact'
 import { useEffect, useState } from 'preact/hooks'
 import {
   buildInterviewReport,
@@ -6,6 +6,7 @@ import {
   type InterviewAnswer,
   type InterviewPrompt,
   type InterviewReport,
+  type InterviewSessionRef,
   pickInterviewPrompts,
   scoreDelivery,
 } from '../../lib/interviewSim'
@@ -15,6 +16,7 @@ import { useProgress } from '../../lib/useProgress'
 
 interface Props {
   prompts: InterviewPrompt[]
+  sessions?: InterviewSessionRef[]
 }
 
 type Phase = 'intro' | 'question' | 'report'
@@ -31,7 +33,7 @@ function formatSeconds(value: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export default function InterviewSimulator({ prompts }: Props) {
+export default function InterviewSimulator({ prompts, sessions = [] }: Props) {
   const state = useProgress()
   const readiness = getInterviewReadiness(state)
 
@@ -91,7 +93,7 @@ export default function InterviewSimulator({ prompts }: Props) {
     const nextAnswers = [...answers, entry]
     setAnswers(nextAnswers)
     if (index + 1 >= selected.length) {
-      setReport(buildInterviewReport(selected, nextAnswers))
+      setReport(buildInterviewReport(selected, nextAnswers, sessions))
       setPhase('report')
       return
     }
@@ -104,7 +106,7 @@ export default function InterviewSimulator({ prompts }: Props) {
   }
 
   function finishNow() {
-    setReport(buildInterviewReport(selected, answers))
+    setReport(buildInterviewReport(selected, answers, sessions))
     setPhase('report')
   }
 
@@ -287,7 +289,7 @@ export default function InterviewSimulator({ prompts }: Props) {
   }
 
   // Report
-  const result = report ?? buildInterviewReport(selected, answers)
+  const result = report ?? buildInterviewReport(selected, answers, sessions)
   return (
     <div class="mx-auto max-w-2xl space-y-3">
       <section class="rounded-2xl bg-base-200/60 p-5 sm:p-6">
@@ -357,6 +359,29 @@ export default function InterviewSimulator({ prompts }: Props) {
           ))}
         </div>
 
+        {result.recommendations.length > 0 && (
+          <div class="mt-4 border-t border-base-content/[0.06] pt-3">
+            <p class="mono-label">Para mejorar</p>
+            <div class="mt-1.5 space-y-0.5">
+              {result.recommendations.map((rec) => (
+                <a
+                  key={rec.slug}
+                  href={route(`/session/${rec.slug}`)}
+                  class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11.5px] text-base-content/65 transition hover:bg-base-100/60 hover:text-base-content"
+                >
+                  <span class="min-w-0">
+                    <span class="block truncate font-medium">{rec.title}</span>
+                    <span class="block truncate text-[10px] text-base-content/40">
+                      {rec.reason}
+                    </span>
+                  </span>
+                  <ArrowRight class="h-3.5 w-3.5 shrink-0 text-base-content/30" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div class="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
@@ -403,6 +428,25 @@ export default function InterviewSimulator({ prompts }: Props) {
                 </span>
               </summary>
               <div class="mt-2 space-y-2 pl-8">
+                <div class="flex flex-wrap gap-1">
+                  {(
+                    [
+                      ['Contexto', item.star.context],
+                      ['Acción', item.star.action],
+                      ['Resultado', item.star.result],
+                    ] as const
+                  ).map(([label, ok]) => (
+                    <span
+                      key={label}
+                      class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-medium ${
+                        ok ? 'bg-accent/12 text-accent' : 'bg-base-200 text-base-content/35'
+                      }`}
+                    >
+                      {ok ? <Check class="h-2.5 w-2.5" /> : <X class="h-2.5 w-2.5" />}
+                      {label}
+                    </span>
+                  ))}
+                </div>
                 <p class="text-[11.5px] leading-relaxed text-base-content/60">{item.answer}</p>
                 {item.prompt.reference && (
                   <p class="rounded-lg bg-base-100/60 px-2.5 py-2 text-[11px] leading-relaxed text-base-content/50">

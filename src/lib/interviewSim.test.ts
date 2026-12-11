@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildInterviewReport,
+  getInterviewRecommendations,
   getRubricTips,
+  getStarBreakdown,
   type InterviewPrompt,
   pickInterviewPrompts,
   scoreDelivery,
@@ -97,10 +99,11 @@ describe('interview simulation', () => {
 
   it('weighs delivery only for spoken answers', () => {
     const typed = scoreInterviewAnswer(STRONG)
-    const spoken = scoreInterviewAnswer(STRONG, scoreDelivery(STRONG, 22_000))
+    const rushed = scoreDelivery(STRONG, 8_000)
+    const spoken = scoreInterviewAnswer(STRONG, rushed)
     expect(typed.delivery).toBeUndefined()
-    expect(spoken.delivery).toBeDefined()
-    expect(spoken.total).not.toBe(typed.total)
+    expect(spoken.delivery).toBe(rushed?.score)
+    expect(spoken.total).toBeLessThan(typed.total)
   })
 
   it('aggregates delivery in the report', () => {
@@ -117,5 +120,59 @@ describe('interview simulation', () => {
     expect(report.delivery).toMatchObject({ samples: 1 })
     expect(report.delivery?.wpm).toBeGreaterThan(0)
     expect(report.perQuestion[0]?.delivery).toBeDefined()
+  })
+
+  it('breaks a STAR answer into its parts', () => {
+    expect(getStarBreakdown(STRONG)).toEqual({
+      context: true,
+      action: true,
+      result: true,
+      score: 100,
+    })
+    const contextOnly = getStarBreakdown('Last month the API was slow.')
+    expect(contextOnly.context).toBe(true)
+    expect(contextOnly.action).toBe(false)
+    expect(contextOnly.result).toBe(false)
+    expect(contextOnly.score).toBe(33)
+  })
+
+  it('recommends concrete sessions for the weakest area', () => {
+    const sessions = [
+      { slug: 'entrevista-tecnica-comportamental', title: 'Entrevista técnica y comportamental' },
+      { slug: 'system-design-bajo-presion', title: 'System design bajo presión' },
+      { slug: 'pronunciacion-funcional-devs', title: 'Pronunciación funcional' },
+      { slug: 'entrevistas-tecnicas', title: 'Entrevistas técnicas' },
+    ]
+    const structure = getInterviewRecommendations(
+      { clarity: 90, star: 20, vocabulary: 90, length: 90 },
+      null,
+      sessions,
+    )
+    expect(structure[0]?.slug).toBe('entrevista-tecnica-comportamental')
+    expect(structure[0]?.reason).toContain('contexto')
+
+    const delivery = getInterviewRecommendations(
+      { clarity: 90, star: 90, vocabulary: 90, length: 90 },
+      10,
+      sessions,
+    )
+    expect(delivery[0]?.slug).toBe('pronunciacion-funcional-devs')
+
+    const nothingWeak = getInterviewRecommendations(
+      { clarity: 90, star: 90, vocabulary: 90, length: 90 },
+      null,
+      sessions,
+    )
+    expect(nothingWeak[0]?.slug).toBe('entrevistas-tecnicas')
+  })
+
+  it('includes the STAR breakdown and recommendations in the report', () => {
+    const report = buildInterviewReport(
+      PROMPTS.slice(0, 1),
+      [{ promptId: 'q0', answer: STRONG, seconds: 20, skipped: false }],
+      [{ slug: 'entrevista-tecnica-comportamental', title: 'Entrevista técnica' }],
+    )
+    expect(report.perQuestion[0]?.star.action).toBe(true)
+    expect(report.recommendations.length).toBeGreaterThan(0)
   })
 })
