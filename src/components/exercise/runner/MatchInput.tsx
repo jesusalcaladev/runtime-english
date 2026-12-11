@@ -27,6 +27,13 @@ export default function MatchInput({
     setWrong(null)
   }, [exercise.id])
 
+  // A failed pair should not stay red forever: clear it so the next try is clean.
+  useEffect(() => {
+    if (wrong === null) return
+    const timer = window.setTimeout(() => setWrong(null), 900)
+    return () => window.clearTimeout(timer)
+  }, [wrong])
+
   function pickLeft(index: number) {
     if (disabled || matchedPairs.includes(index)) return
     setLeft(index)
@@ -76,13 +83,24 @@ export default function MatchInput({
                 type="button"
                 disabled={disabled || matched}
                 onClick={() => pickRight(index)}
-                class={`w-full rounded-xl px-3 py-2.5 text-left text-[13px] transition disabled:cursor-default ${matched ? 'bg-accent/10 text-accent/40 line-through' : wrong === index ? 'bg-error/15 text-error' : 'bg-base-200 text-base-content/75 hover:bg-base-300'}`}
+                class={`w-full rounded-xl px-3 py-2.5 text-left text-[13px] transition disabled:cursor-default ${
+                  matched
+                    ? 'bg-accent/10 text-accent/40 line-through'
+                    : wrong === index
+                      ? 'animate-shake bg-error/15 text-error'
+                      : 'bg-base-200 text-base-content/75 hover:bg-base-300'
+                }`}
               >
                 {exercise.pairs[index]?.es}
               </button>
             )
           })}
         </div>
+      </div>
+      <div aria-live="polite">
+        {wrong !== null && (
+          <p class="px-1 text-[11px] text-error/80">Esa pareja no coincide. Prueba otra vez.</p>
+        )}
       </div>
       {matchedPairs.length > 0 && (
         <p class="px-1 text-[11px] text-accent/80">

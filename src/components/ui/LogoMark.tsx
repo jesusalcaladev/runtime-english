@@ -32,6 +32,7 @@ export default function LogoMark({ size = 32, class: className }: Props) {
         height={LOGO_DOT.height}
         rx={LOGO_DOT.rx}
         fill="var(--color-accent, #0b8f6d)"
+        class="logo-cursor"
       />
     </svg>
   )

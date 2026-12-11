@@ -87,6 +87,28 @@ export default function DialogueBranchInput({
           />
         ))}
       </div>
+      {visited.length > 1 && (
+        <div class="space-y-1.5 rounded-xl bg-base-200/40 px-3 py-2">
+          {visited.slice(0, -1).map((stepIndex) => {
+            const past = exercise.steps[stepIndex]
+            const replyIndex = picked[stepIndex]
+            const reply = replyIndex !== undefined ? past?.choices[replyIndex] : undefined
+            return (
+              <div key={stepIndex} class="space-y-0.5 opacity-70">
+                <p class="text-[11px] leading-relaxed text-base-content/55">
+                  <span class="font-medium">{past?.speaker}:</span>{' '}
+                  <span class="font-mono">{past?.line}</span>
+                </p>
+                {reply && (
+                  <p class="ml-3 font-mono text-[11px] leading-relaxed text-accent/70">
+                    Tú: {reply.en}
+                  </p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
       <div class="rounded-2xl bg-base-200/70 p-3">
         <p class="flex items-start gap-2 text-[13px] leading-relaxed text-base-content/85">
           <span class="mt-0.5 rounded-full bg-accent/12 px-2 py-0.5 text-[9px] font-medium text-accent">
@@ -96,7 +118,7 @@ export default function DialogueBranchInput({
           <button
             type="button"
             data-speak={step.line}
-            class="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-100 hover:text-accent"
+            class="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-100 hover:text-accent sm:h-7 sm:w-7"
             aria-label={`${tAction(stage, 'play')}: ${step.line}`}
           >
             <Volume2 class="h-3.5 w-3.5" />

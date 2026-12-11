@@ -67,6 +67,57 @@ describe('ExerciseRunner new exercise types', () => {
     expect(screen.getByText('Pares correctos.')).toBeTruthy()
   })
 
+  it('flags a wrong pair and clears the warning', async () => {
+    const exercise: Exercise = {
+      id: 'test-match-wrong',
+      type: 'match',
+      prompt: 'Empareja los chunks',
+      pairs: [
+        { en: 'set up', es: 'configurar' },
+        { en: 'roll back', es: 'revertir' },
+      ],
+      explanation: 'Pares correctos.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-match-wrong-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('set up'))
+    fireEvent.click(screen.getByText('revertir'))
+    expect(screen.getByText(/Esa pareja no coincide/)).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText(/Esa pareja no coincide/)).toBeNull(), {
+      timeout: 2_000,
+    })
+  })
+
+  it('turns a commit writing task into a terminal', () => {
+    const exercise: Exercise = {
+      id: 'test-commit',
+      type: 'write',
+      prompt: 'Escribe el mensaje de commit para este cambio.',
+      answer: 'fix: handle empty config',
+      explanation: 'Mensaje claro.',
+    }
+    render(
+      <ExerciseRunner
+        sessionId="test-commit-session"
+        sessionTitle="Test"
+        exercises={[exercise]}
+        next={null}
+      />,
+    )
+
+    expect(screen.getByText(/\$ git commit -m/)).toBeTruthy()
+    expect(screen.getByPlaceholderText('Escribe el mensaje de commit…')).toBeTruthy()
+    // One editor only: the console replaces the plain textarea.
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+  })
+
   it('lets the learner choose replies in a branching dialogue', () => {
     const exercise: Exercise = {
       id: 'test-branch',

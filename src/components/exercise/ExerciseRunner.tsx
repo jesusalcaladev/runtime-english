@@ -510,6 +510,12 @@ export default function ExerciseRunner({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || finished) return
+      // Escape closes the mic from anywhere, even while its button has focus.
+      if (event.key === 'Escape' && micState === 'listening') {
+        event.preventDefault()
+        cancelSpeaking()
+        return
+      }
       const target = event.target
       if (
         target instanceof Element &&
@@ -572,9 +578,17 @@ export default function ExerciseRunner({
     dialoguePicked,
     multiPicked,
     clearIncorrectStatus,
+    micState,
+    cancelSpeaking,
   ])
 
   if (!exercise) return null
+
+  // A commit/terminal flavored writing task gets a console skin: same exercise,
+  // same answer checking, but it feels like the real workflow.
+  const terminalDrill =
+    exercise.type === 'write' &&
+    /\b(commit|git|terminal|consola|comando|deploy)\b/i.test(exercise.prompt)
 
   const hint = 'hint' in exercise ? exercise.hint : undefined
   const correctAnswerText = getCorrectAnswerText(exercise)
@@ -746,7 +760,10 @@ export default function ExerciseRunner({
         })}
       </fieldset>
 
-      <div class="surface-card overflow-hidden bg-base-100 ring-1 ring-base-content/[0.04]">
+      <div
+        key={exercise.id}
+        class="surface-card animate-pop overflow-hidden bg-base-100 ring-1 ring-base-content/[0.04]"
+      >
         <div class="p-4 sm:p-5">
           <div class="flex items-start gap-3">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-base-200 text-base-content/50">
@@ -938,22 +955,58 @@ export default function ExerciseRunner({
             exercise.type === 'roleplay') && (
             <div class="mt-5 space-y-2">
               {exercise.type === 'fix-error' && (
-                <div class="rounded-xl bg-warning/10 px-3 py-2 text-sm text-base-content/80">
-                  <span class="font-medium">Frase:</span>{' '}
-                  <span class="font-mono">{exercise.sentence}</span>
+                <div class="overflow-hidden rounded-xl bg-base-200/70 ring-1 ring-base-content/[0.06]">
+                  <div class="flex items-center gap-2.5 border-b border-base-content/[0.06] px-3 py-1.5 font-mono text-[9px]">
+                    <span class="text-error/70">− error</span>
+                    <span class="text-success/70">+ corrige</span>
+                  </div>
+                  <p class="flex items-start gap-2 px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-base-content/80">
+                    <span class="mt-0.5 shrink-0 text-error/60">−</span>
+                    {exercise.sentence}
+                  </p>
                 </div>
               )}
-              <textarea
-                value={text}
-                disabled={status === 'correct'}
-                onInput={(event) => setText((event.target as HTMLTextAreaElement).value)}
-                rows={exercise.type === 'roleplay' ? 3 : 2}
-                placeholder={tAction(stage, 'typeAnswer')}
-                aria-label={tAction(stage, 'typeAnswer')}
-                ref={answerRef}
-                class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
-                spellcheck={false}
-              />
+              {terminalDrill ? (
+                <div class="overflow-hidden rounded-xl bg-[#0a0a0a] ring-1 ring-base-content/10">
+                  <div class="flex items-center gap-1.5 border-b border-white/[0.06] px-3 py-2">
+                    <span class="h-2 w-2 rounded-full bg-error/60" />
+                    <span class="h-2 w-2 rounded-full bg-warning/60" />
+                    <span class="h-2 w-2 rounded-full bg-success/60" />
+                    <span class="ml-2 font-mono text-[9px] text-white/30">
+                      runtimeenglish ~ terminal
+                    </span>
+                  </div>
+                  <div class="p-3 font-mono text-[12px] leading-relaxed">
+                    <p class="text-white/40">
+                      $ git commit -m <span class="text-accent">"</span>
+                    </p>
+                    <textarea
+                      value={text}
+                      disabled={status === 'correct'}
+                      onInput={(event) => setText((event.target as HTMLTextAreaElement).value)}
+                      rows={2}
+                      placeholder="Escribe el mensaje de commit…"
+                      aria-label={tAction(stage, 'typeAnswer')}
+                      ref={answerRef}
+                      class="mt-1 w-full resize-none bg-transparent px-1 text-[13px] text-accent outline-none placeholder:text-white/20 disabled:opacity-70"
+                      spellcheck={false}
+                    />
+                    <p class="text-accent">"</p>
+                  </div>
+                </div>
+              ) : (
+                <textarea
+                  value={text}
+                  disabled={status === 'correct'}
+                  onInput={(event) => setText((event.target as HTMLTextAreaElement).value)}
+                  rows={exercise.type === 'roleplay' ? 3 : 2}
+                  placeholder={tAction(stage, 'typeAnswer')}
+                  aria-label={tAction(stage, 'typeAnswer')}
+                  ref={answerRef}
+                  class="w-full resize-none rounded-2xl bg-base-200 px-4 py-3.5 font-mono text-sm text-base-content placeholder:text-base-content/25 disabled:opacity-70"
+                  spellcheck={false}
+                />
+              )}
             </div>
           )}
 

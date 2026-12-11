@@ -86,6 +86,7 @@
   --font-display: "Geist Pixel Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --animate-fade-up: fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pop: pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shake: shake 0.25s ease-in-out;
   --animate-fade-in: fade-in 0.2s ease-out both;
   --animate-fade-out: fade-out 0.2s ease-in both;
   --animate-sheet-up: sheet-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -158,6 +159,19 @@
     100% {
       opacity: 1;
       transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-3px);
+    }
+    75% {
+      transform: translateX(3px);
     }
   }
 }
@@ -261,6 +275,29 @@
     background-size: 22px 22px;
     -webkit-mask-image: radial-gradient(ellipse at 25% 15%, #000 0%, transparent 72%);
     mask-image: radial-gradient(ellipse at 25% 15%, #000 0%, transparent 72%);
+  }
+
+  /* The mint cursor in the mark blinks like a terminal prompt. */
+  .logo-cursor {
+    animation: logo-blink 1.4s steps(1, end) infinite;
+  }
+
+  @keyframes logo-blink {
+    0%,
+    60% {
+      opacity: 1;
+    }
+    61%,
+    100% {
+      opacity: 0.3;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo-cursor {
+      animation: none;
+      opacity: 1;
+    }
   }
 
   .mono-label {
