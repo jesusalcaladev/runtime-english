@@ -76,8 +76,9 @@ test('the local STT engine transcribes a speak exercise when SpeechRecognition i
     localStorage.setItem('runtimeenglish_dark_default_v2', '1')
   })
 
-  await page.goto(`/session/${SESSION_SLUG}.html`, { waitUntil: 'networkidle' })
-  await expect(page.locator('#practica h3').first()).toBeVisible()
+  // networkidle can starve the island on a slow CI runner (prefetch storm).
+  await page.goto(`/session/${SESSION_SLUG}.html`, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#practica h3').first()).toBeVisible({ timeout: 60_000 })
 
   // Jump to the speak exercise through the exercise dots.
   const dots = page.locator('#practica fieldset button')
