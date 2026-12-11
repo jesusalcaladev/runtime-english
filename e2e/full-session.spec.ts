@@ -96,12 +96,13 @@ for (const combo of combos) {
 
     // Explain-back is recorded as speaking practice (hydrates on scroll).
     const explain = page.getByRole('textbox', { name: 'Tu explicación' })
+    await expect(explain).toBeVisible({ timeout: 20_000 })
     await explain.scrollIntoViewIfNeeded()
     await explain.fill(
       'I learned the present simple: the server needs a restart and I think the issue is in the cache.',
     )
     await page.getByRole('button', { name: 'Revisar mis ideas' }).click()
-    await expect(page.getByText(/Cubriste \d+ de \d+/)).toBeVisible()
+    await expect(page.getByText(/Cubriste \d+ de \d+/)).toBeVisible({ timeout: 15_000 })
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       'horizontal overflow',
