@@ -50,7 +50,7 @@ describe('placement', () => {
   })
 
   it('asks the question closest to the current estimate', () => {
-    const answers = PLACEMENT_QUESTIONS.map(() => null)
+    const answers: (number | null)[] = PLACEMENT_QUESTIONS.map(() => null)
     expect(nextPlacementQuestionIndex(answers)).toBe(0) // A1 baseline first
 
     answers[0] = PLACEMENT_QUESTIONS[0].answer
