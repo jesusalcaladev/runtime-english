@@ -1333,7 +1333,9 @@ export default function ExerciseRunner({
                   {micSupported ? (
                     <button
                       type="button"
-                      onClick={micState === 'listening' ? cancelSpeaking : () => void startSpeaking()}
+                      onClick={
+                        micState === 'listening' ? cancelSpeaking : () => void startSpeaking()
+                      }
                       disabled={status === 'correct'}
                       aria-pressed={micState === 'listening'}
                       aria-busy={micState === 'listening'}
