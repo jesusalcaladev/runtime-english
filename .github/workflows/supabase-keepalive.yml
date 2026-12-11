@@ -5,7 +5,7 @@ name: Supabase keep-alive
 on:
   schedule:
     # Every 3 days at 06:00 UTC (margin well below the ~7-day pause threshold).
-    - cron: '0 6 */3 * *'
+    - cron: "0 6 */3 * *"
   workflow_dispatch:
 
 permissions: {}
