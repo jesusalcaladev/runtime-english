@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { PLACEMENT_QUESTIONS, PLACEMENT_START_SLUG, scorePlacement } from './placement'
+import {
+  nextPlacementQuestionIndex,
+  PLACEMENT_QUESTIONS,
+  PLACEMENT_START_SLUG,
+  scorePlacement,
+  shouldStopPlacement,
+} from './placement'
 
 const answerAll = (wrongLevels: string[] = []) =>
   PLACEMENT_QUESTIONS.map((question) =>
@@ -41,5 +47,36 @@ describe('placement', () => {
       expect(question.answer).toBeGreaterThanOrEqual(0)
       expect(question.answer).toBeLessThan(question.options.length)
     }
+  })
+
+  it('asks the question closest to the current estimate', () => {
+    const answers = PLACEMENT_QUESTIONS.map(() => null)
+    expect(nextPlacementQuestionIndex(answers)).toBe(0) // A1 baseline first
+
+    answers[0] = PLACEMENT_QUESTIONS[0].answer
+    answers[1] = PLACEMENT_QUESTIONS[1].answer
+    // Two A1 hits estimate A2, so the next question is an A2 one.
+    expect(PLACEMENT_QUESTIONS[nextPlacementQuestionIndex(answers)].level).toBe('A2')
+  })
+
+  it('keeps going for a strong learner until the top is asked, then stops', () => {
+    const answers: (number | null)[] = PLACEMENT_QUESTIONS.map(() => null)
+    let index = nextPlacementQuestionIndex(answers)
+    let steps = 0
+    while (index !== -1 && !shouldStopPlacement(answers) && steps < PLACEMENT_QUESTIONS.length) {
+      answers[index] = PLACEMENT_QUESTIONS[index].answer
+      steps += 1
+      index = nextPlacementQuestionIndex(answers)
+    }
+    expect(scorePlacement(answers).level).toBe('C2')
+    expect(shouldStopPlacement(answers)).toBe(true)
+    expect(steps).toBeLessThan(PLACEMENT_QUESTIONS.length)
+  })
+
+  it('stops early once the estimate has been stable for a few answers', () => {
+    const answers: (number | null)[] = PLACEMENT_QUESTIONS.map(() => null)
+    for (let index = 0; index < 8; index += 1) answers[index] = 99
+    expect(shouldStopPlacement(answers)).toBe(true)
+    expect(shouldStopPlacement(answers.slice(0, 5))).toBe(false)
   })
 })

@@ -146,7 +146,7 @@ function AudioStatusPill({ status }: { status: AudioReadiness }) {
   const allReady = status.total > 0 && status.ready >= status.total
   return (
     <span
-      class={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${allReady ? 'bg-success/10 text-success' : 'bg-base-200/80 text-base-content/45'}`}
+      class={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${allReady ? 'bg-success/10 text-base-content/80' : 'bg-base-200/80 text-base-content/45'}`}
       title="Estado de las voces guardadas en caché"
       aria-live="polite"
     >

@@ -54,6 +54,18 @@ export const CHANGELOG: ChangelogRelease[] = [
         text: 'Al terminar los ejercicios puedes explicar la lección con tus palabras (escrito o dictado) y la app te dice qué ideas clave te faltó mencionar.',
       },
       {
+        kind: 'feature',
+        text: 'Simulacro de entrevista con tiempo límite por pregunta, rúbrica local (claridad, estructura, vocabulario y longitud) e informe con respuestas modelo.',
+      },
+      {
+        kind: 'improvement',
+        text: 'El test de nivel es adaptativo: pregunta alrededor de tu nivel estimado y para en cuanto hay confianza, manteniendo el resultado A1-C2.',
+      },
+      {
+        kind: 'fix',
+        text: 'Revisión del tema claro: todo el texto auxiliar y las etiquetas alcanzan contraste AA en las páginas nuevas.',
+      },
+      {
         kind: 'improvement',
         text: 'Fuera las prácticas extra y los micro-posts: el contenido que enseña son las sesiones, los videos y los recursos. La sesión muestra objetivos y pronunciación también en móvil y tiene acceso directo a los ejercicios.',
       },

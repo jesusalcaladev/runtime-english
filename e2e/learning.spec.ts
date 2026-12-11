@@ -233,12 +233,14 @@ test.describe('self-study and placement', () => {
     await page.goto('/placement.html')
     await expect(page.getByRole('heading', { name: 'Empieza por donde te toca' })).toBeVisible()
 
+    const seeLevel = page.getByRole('button', { name: 'Ver mi nivel' })
     for (let question = 0; question < 12; question += 1) {
+      if (await seeLevel.isVisible()) break
       await page.getByRole('button', { name: /^B / }).first().click()
       await page.getByRole('button', { name: /Siguiente|Terminar/ }).click()
     }
 
-    await page.getByRole('button', { name: 'Ver mi nivel' }).click()
+    await seeLevel.click()
     await expect(page.getByText('A1', { exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: /Ir a mi sesión/ })).toBeVisible()
   })
