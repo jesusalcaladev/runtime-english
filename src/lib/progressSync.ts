@@ -5,13 +5,15 @@ import {
   mergeDailyRouteStates,
   normalizeDailyRouteState,
 } from './dailyRoute'
-import type {
-  CertificateState,
-  ExerciseSrs,
-  PhrasebookEntry,
-  ProgressSettings,
-  ProgressState,
-  RetentionCheck,
+import {
+  type CertificateState,
+  type ExerciseSrs,
+  type PhrasebookEntry,
+  type ProgressSettings,
+  type ProgressState,
+  RETENTION_LADDER,
+  type RetentionCheck,
+  type RetentionOffset,
 } from './progress'
 import { parseCompactState } from './progressSchema'
 import { supabase } from './supabase'
@@ -470,7 +472,9 @@ function asRetentionRecord(value: unknown): Record<string, RetentionCheck> {
     result[key] = {
       exerciseId: raw.exerciseId,
       dueAt: toFiniteNumber(raw.dueAt, 0),
-      offsetDays: raw.offsetDays === 3 ? 3 : 1,
+      offsetDays: RETENTION_LADDER.includes(toFiniteNumber(raw.offsetDays, 1) as RetentionOffset)
+        ? (toFiniteNumber(raw.offsetDays, 1) as RetentionOffset)
+        : 1,
       attempts: Math.max(0, Math.round(toFiniteNumber(raw.attempts, 0))),
       correct: Math.max(0, Math.round(toFiniteNumber(raw.correct, 0))),
       lastResultAt: typeof raw.lastResultAt === 'number' ? raw.lastResultAt : undefined,

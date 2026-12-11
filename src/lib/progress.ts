@@ -176,11 +176,15 @@ export interface ProgressState {
   dailyRoute: DailyRouteState
 }
 
-/** Comprobación diferida de retención (24 h / 72 h) de un ejercicio ya acertado. */
+/** Escalones de retención diferida: se sube uno al aprobar el anterior. */
+export type RetentionOffset = 1 | 3 | 7 | 21
+export const RETENTION_LADDER: readonly RetentionOffset[] = [1, 3, 7, 21]
+
+/** Comprobación diferida de retención (24 h → 72 h → 7 d → 21 d) de un ejercicio ya acertado. */
 export interface RetentionCheck {
   exerciseId: string
   dueAt: number
-  offsetDays: 1 | 3
+  offsetDays: RetentionOffset
   attempts: number
   correct: number
   lastResultAt?: number
@@ -203,7 +207,7 @@ export const PROGRESS_SCHEMA_VERSION = 3
 
 const RETENTION_DAY_MS = 86_400_000
 
-/** Programa y puntúa los post-tests de retención (24 h → 72 h) de un ejercicio. */
+/** Programa y puntúa los post-tests de retención (24 h → 72 h → 7 d → 21 d). */
 function updateRetentionChecks(
   checks: Record<string, RetentionCheck>,
   exerciseId: string,
@@ -211,8 +215,8 @@ function updateRetentionChecks(
   now: number,
 ): Record<string, RetentionCheck> {
   const next = { ...checks }
-  let passedOneDay = false
-  for (const offsetDays of [1, 3] as const) {
+  let passedOffset: RetentionOffset | null = null
+  for (const offsetDays of RETENTION_LADDER) {
     const key = `${exerciseId}:${offsetDays}`
     const check = next[key]
     if (!check || check.done || check.dueAt > now) continue
@@ -227,21 +231,25 @@ function updateRetentionChecks(
       done: passed,
       dueAt: passed ? check.dueAt : now + RETENTION_DAY_MS,
     }
-    if (offsetDays === 1 && passed) passedOneDay = true
+    if (passed) passedOffset = offsetDays
   }
   const hasActive = Object.values(next).some(
     (check) => check.exerciseId === exerciseId && !check.done,
   )
   if (correct && !hasActive) {
-    const offsetDays: 1 | 3 = passedOneDay ? 3 : 1
-    const key = `${exerciseId}:${offsetDays}`
-    if (!next[key] || next[key].done) {
-      next[key] = {
-        exerciseId,
-        dueAt: now + RETENTION_DAY_MS,
-        offsetDays,
-        attempts: 0,
-        correct: 0,
+    // A passed check promotes to the next rung; a first success starts at 24 h.
+    const index = passedOffset === null ? 0 : RETENTION_LADDER.indexOf(passedOffset) + 1
+    if (index < RETENTION_LADDER.length) {
+      const offsetDays = RETENTION_LADDER[index]
+      const key = `${exerciseId}:${offsetDays}`
+      if (!next[key] || next[key].done) {
+        next[key] = {
+          exerciseId,
+          dueAt: now + offsetDays * RETENTION_DAY_MS,
+          offsetDays,
+          attempts: 0,
+          correct: 0,
+        }
       }
     }
   }
@@ -610,7 +618,10 @@ export function mergeState(raw: unknown): ProgressState {
   for (const [key, value] of Object.entries(rawRetention)) {
     if (!isRecord(value) || typeof value.exerciseId !== 'string') continue
     const dueAt = getNumber(value.dueAt) ?? 0
-    const offsetDays = value.offsetDays === 3 ? 3 : 1
+    const rawOffset = getNumber(value.offsetDays) ?? 1
+    const offsetDays: RetentionOffset = RETENTION_LADDER.includes(rawOffset as RetentionOffset)
+      ? (rawOffset as RetentionOffset)
+      : 1
     retentionChecks[key] = {
       exerciseId: value.exerciseId,
       dueAt,

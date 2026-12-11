@@ -4,7 +4,13 @@ import { PRACTICE_PACK_EXERCISES } from '../data/practices'
 import { type ErrorSkill, inferExerciseSkills, SKILL_LABELS } from './errorPatterns'
 import { GOAL_LABELS, isSessionRelevantToGoal } from './goals'
 import { getMasteredSessionIds } from './mastery'
-import { getDuePhraseEntries, isExerciseDue, type ProgressState } from './progress'
+import {
+  getDuePhraseEntries,
+  isExerciseDue,
+  type ProgressState,
+  RETENTION_LADDER,
+  type RetentionOffset,
+} from './progress'
 import type { Level } from './types'
 
 export type ReviewTaskKind = 'retention' | 'exercise' | 'phrase'
@@ -143,7 +149,7 @@ export function getUnifiedReviewQueue(
       id: `retention-${key}`,
       kind: 'retention',
       dueAt: check.dueAt,
-      label: check.offsetDays === 1 ? 'Retención 24 h' : 'Retención 72 h',
+      label: RETENTION_LABELS[check.offsetDays] ?? `Retención ${check.offsetDays} días`,
       prompt: found.exercise.prompt,
       answer: 'answer' in found.exercise ? String(found.exercise.answer) : undefined,
       skill: inferExerciseSkills(found.exercise)[0],
@@ -387,20 +393,26 @@ export function getRecommendedNextSession(
   }
 }
 
+const RETENTION_LABELS: Record<RetentionOffset, string> = {
+  1: 'Retención 24 h',
+  3: 'Retención 72 h',
+  7: 'Retención 7 días',
+  21: 'Retención 21 días',
+}
+
 export interface RetentionStats {
   scheduled: number
   due: number
   passed: number
   failed: number
   rate: number
-  byOffset: Record<1 | 3, { passed: number; failed: number; rate: number }>
+  byOffset: Record<RetentionOffset, { passed: number; failed: number; rate: number }>
 } /** Métrica real de retención diferida (24 h y 72 h). */
 export function getRetentionStats(state: ProgressState, now = Date.now()): RetentionStats {
   const checks = Object.values(state.retentionChecks ?? {})
-  const byOffset: RetentionStats['byOffset'] = {
-    1: { passed: 0, failed: 0, rate: 0 },
-    3: { passed: 0, failed: 0, rate: 0 },
-  }
+  const byOffset = Object.fromEntries(
+    RETENTION_LADDER.map((offset) => [offset, { passed: 0, failed: 0, rate: 0 }]),
+  ) as RetentionStats['byOffset']
   let passed = 0
   let failed = 0
   for (const check of checks) {
@@ -411,7 +423,7 @@ export function getRetentionStats(state: ProgressState, now = Date.now()): Reten
       byOffset[check.offsetDays][correct ? 'passed' : 'failed']++
     }
   }
-  for (const offset of [1, 3] as const) {
+  for (const offset of RETENTION_LADDER) {
     const total = byOffset[offset].passed + byOffset[offset].failed
     byOffset[offset].rate = total === 0 ? 0 : Math.round((byOffset[offset].passed / total) * 100)
   }

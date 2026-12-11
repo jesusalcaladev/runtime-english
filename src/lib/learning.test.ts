@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ALL_SESSIONS } from '../data/curriculum'
 import { inferExerciseSkills } from './errorPatterns'
 import { isSessionRelevantToGoal } from './goals'
@@ -130,6 +130,34 @@ describe('learning engine', () => {
     expect(checks.length).toBe(1)
     expect(checks[0].offsetDays).toBe(1)
     expect(checks[0].dueAt).toBeGreaterThan(Date.now())
+  })
+
+  it('promotes retention up the ladder after each pass', () => {
+    vi.useFakeTimers()
+    try {
+      const day = 86_400_000
+      const start = Date.now()
+      vi.setSystemTime(start)
+      const exercise: Exercise = { ...firstExercise, id: 'retention-ladder-e1' }
+      progressStore.recordExercise(exercise, true)
+      expect(Object.values(progressStore.getState().retentionChecks)[0].offsetDays).toBe(1)
+
+      // Pass the 24 h check: the next rung is 72 h, due three days later.
+      vi.setSystemTime(start + day + 1000)
+      progressStore.recordExercise(exercise, true)
+      expect(
+        Object.values(progressStore.getState().retentionChecks).map((check) => check.offsetDays),
+      ).toContain(3)
+
+      // Pass the 72 h check: the next rung is 7 days.
+      vi.setSystemTime(start + 4 * day + 2000)
+      progressStore.recordExercise(exercise, true)
+      expect(
+        Object.values(progressStore.getState().retentionChecks).map((check) => check.offsetDays),
+      ).toContain(7)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('reports retention rates by offset', () => {
