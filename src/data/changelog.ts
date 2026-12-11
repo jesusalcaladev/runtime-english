@@ -79,7 +79,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       },
       {
         kind: 'feature',
-        text: 'Certificado: el botón ahora descarga un PDF vectorial A4 completo con marco, título, nivel, nombre, fecha, sello, ID y el QR de verificación (ya no abre el diálogo de imprimir).',
+        text: 'Certificado: el botón descarga un PDF que reproduce exactamente la hoja que ves (captura real en A4 apaisado, con el QR de verificación legible), en vez de abrir el diálogo de imprimir.',
       },
       {
         kind: 'improvement',
