@@ -16,3 +16,17 @@ export function certificateQrSvg(url: string): string {
     .createSvgTag({ cellSize: 1, margin: 2, scalable: true })
     .replace('<svg ', '<svg shape-rendering="crispEdges" ')
 }
+
+export interface QrMatrix {
+  size: number
+  isDark(row: number, col: number): boolean
+}
+
+/** Same QR as the sheet, as modules, so PDFs can draw it vectorially. */
+export function certificateQrMatrix(url: string): QrMatrix {
+  const qr = qrcode(0, 'L')
+  qr.addData(url, 'Byte')
+  qr.make()
+  const size = qr.getModuleCount()
+  return { size, isDark: (row, col) => qr.isDark(row, col) }
+}

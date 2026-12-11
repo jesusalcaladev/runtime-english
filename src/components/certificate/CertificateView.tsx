@@ -3,6 +3,7 @@ import {
   Check,
   Cloud,
   Copy,
+  Download,
   ExternalLink,
   Loader2,
   RefreshCw,
@@ -18,6 +19,7 @@ import {
   isLevelUnlocked,
   levelCertificateId,
 } from '../../lib/certificateLevels'
+import { downloadCertificatePdf } from '../../lib/certificatePdf'
 import { certificateQrSvg } from '../../lib/certificateQr'
 import { certificateShareUrl, issueCertificate, verifyCertificate } from '../../lib/certificates'
 import { getUiStage, tAction } from '../../lib/i18n'
@@ -410,10 +412,22 @@ export default function CertificateView({ initialLevel }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() =>
+              downloadCertificatePdf({
+                name,
+                level,
+                levelLabel: info.label,
+                date: displayDate,
+                id: issueId,
+                verifyUrl: shareUrl,
+                statusLabel,
+                theme,
+              })
+            }
             class="btn btn-primary btn-sm h-9 gap-2 rounded-xl px-4 font-semibold"
           >
-            <span>Imprimir / PDF</span>
+            <Download class="h-3.5 w-3.5" />
+            <span>Descargar PDF</span>
           </button>
         </div>
 
