@@ -108,6 +108,12 @@ export function getSpeechRate(): number {
   return Math.min(TTS_RATE_MAX, Math.max(TTS_RATE_MIN, rate))
 }
 
+/** Brave ships Chromium but not the speech service behind SpeechRecognition. */
+export function isBraveBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return Boolean((navigator as Navigator & { brave?: unknown }).brave)
+}
+
 export function isNativePlatform(): boolean {
   if (typeof window === 'undefined') return false
 

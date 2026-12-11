@@ -1,5 +1,6 @@
 import { emitToast } from '../toast'
-import { isMobileLikeDevice, isNativePlatform } from './platform'
+import { localAsrSupported } from './localAsr'
+import { isBraveBrowser, isMobileLikeDevice, isNativePlatform } from './platform'
 import type { SpeechRecognitionResult } from './types'
 
 interface SpeechRecognitionAlternativeLike {
@@ -337,7 +338,8 @@ export function isSpeechRecognitionSupported(): boolean {
   if (typeof window === 'undefined') return false
   // The native plugin uses the device's own recognizer (works inside the Android WebView).
   if (isNativePlatform()) return true
-  return getSpeechRecognitionCtor() !== null
+  // No Web Speech service? The local Whisper fallback can still transcribe.
+  return getSpeechRecognitionCtor() !== null || localAsrSupported()
 }
 
 /**
@@ -849,6 +851,13 @@ function recognizeWithWeb(
 
     recognition.onerror = (event) => {
       const code = event.error ?? 'error'
+      if (isBraveBrowser() && (code === 'network' || code === 'service-not-allowed')) {
+        finish(
+          '',
+          'Brave no incluye el servicio de voz. Usa “Transcribir en local” o escribe tu respuesta.',
+        )
+        return
+      }
       finish('', WEB_ERROR_MESSAGES[code] ?? 'No se pudo acceder al micrófono.')
     }
 
@@ -869,13 +878,30 @@ function recognizeWithWeb(
   })
 }
 
+export interface RecognizeOptions {
+  /** 'local' runs Whisper on-device (Brave and browsers without the voice service). */
+  engine?: 'system' | 'local'
+}
+
 export async function recognizeOnce(
   lang = 'en-US',
   timeoutMs = 7_000,
   onPartial?: (text: string) => void,
+  options: RecognizeOptions = {},
 ): Promise<SpeechRecognitionResult> {
   if (typeof window === 'undefined') {
     return { transcript: '', confidence: 0, supported: false, error: 'no-window' }
+  }
+
+  if (options.engine === 'local') {
+    const { transcribeLocally } = await import('./localAsr')
+    const result = await transcribeLocally(Math.max(timeoutMs, 10_000))
+    return {
+      transcript: result.transcript,
+      confidence: result.transcript ? 1 : 0,
+      supported: true,
+      error: result.error,
+    }
   }
 
   if (isNativePlatform()) {

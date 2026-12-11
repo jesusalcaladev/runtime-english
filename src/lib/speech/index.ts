@@ -48,6 +48,12 @@ import { clearAllSpeakStates, setSpeaking, setSpeakLoading } from './ui'
 import { TTS_LINE_TIMEOUT_MS, ttsAttemptDeadlineMs, withFallback, withTimeout } from './watchdog'
 
 export { getWebVoices } from './browser'
+export {
+  getLocalAsrStatus,
+  localAsrSupported,
+  stopLocalCapture,
+  subscribeLocalAsrStatus,
+} from './localAsr'
 export type { WordDiff, WordDiffToken } from './match'
 export { pickBestAlternative, speechMatchScore, wordDiff } from './match'
 export {
@@ -61,6 +67,7 @@ export {
   getSpeechEngine,
   getSpeechLanguage,
   getSpeechRate,
+  isBraveBrowser,
   isNativePlatform,
   isSpeechEnabled,
 } from './platform'

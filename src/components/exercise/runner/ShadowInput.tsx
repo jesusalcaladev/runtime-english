@@ -3,6 +3,7 @@ import { openAppSettings } from '../../../lib/appSettings'
 import type { WordDiff } from '../../../lib/speech'
 import { getPronunciationTips } from '../../../lib/speech/pronunciation'
 import type { ShadowExercise } from '../../../lib/types'
+import MicLocalFallback from './MicLocalFallback'
 import WordDiffView from './WordDiffView'
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   text: string
   onMicClick(): void
   onText(value: string): void
+  onLocalFallback?(): void
 }
 
 export default function ShadowInput({
@@ -35,6 +37,7 @@ export default function ShadowInput({
   text,
   onMicClick,
   onText,
+  onLocalFallback,
 }: Props) {
   const pronunciationTips = diff ? getPronunciationTips(diff.missing) : []
   return (
@@ -136,6 +139,7 @@ export default function ShadowInput({
             <Settings class="h-3 w-3" aria-hidden="true" /> Abrir ajustes
           </button>
         )}
+        {onLocalFallback && <MicLocalFallback error={micError} onRetry={onLocalFallback} />}
       </div>
 
       <textarea

@@ -52,6 +52,7 @@ import { ExerciseFeedback } from './runner/ExerciseFeedback'
 import { ExerciseFinishedScreen } from './runner/ExerciseFinishedScreen'
 import { ExerciseTypeIcon } from './runner/ExerciseTypeIcon'
 import MatchInput from './runner/MatchInput'
+import MicLocalFallback from './runner/MicLocalFallback'
 import MultiChoiceInput from './runner/MultiChoiceInput'
 import ShadowInput from './runner/ShadowInput'
 import {
@@ -407,7 +408,7 @@ export default function ExerciseRunner({
     return Boolean(error && /No se detectó voz|Tiempo de espera/.test(error))
   }
 
-  async function startSpeaking() {
+  async function startSpeaking(engine: 'system' | 'local' = 'system') {
     if (exercise?.type !== 'speak' && exercise?.type !== 'shadow') return
     // Free the speakers first: the mic must not capture the app's own voice,
     // and stopping any queued audio makes recognition start sooner.
@@ -431,9 +432,14 @@ export default function ExerciseRunner({
     const language = getSpeechLanguage()
     const timeoutMs = micTimeoutForText(exercise.answer)
     const listen = () =>
-      recognizeOnce(language, timeoutMs, (partial) => {
-        if (run === micRunRef.current) setLiveText(partial)
-      })
+      recognizeOnce(
+        language,
+        timeoutMs,
+        (partial) => {
+          if (run === micRunRef.current) setLiveText(partial)
+        },
+        { engine },
+      )
 
     setMicState('listening')
     const stopMeter = await startMicLevelMeter((level) => {
@@ -1327,7 +1333,7 @@ export default function ExerciseRunner({
                   {micSupported ? (
                     <button
                       type="button"
-                      onClick={micState === 'listening' ? cancelSpeaking : startSpeaking}
+                      onClick={micState === 'listening' ? cancelSpeaking : () => void startSpeaking()}
                       disabled={status === 'correct'}
                       aria-pressed={micState === 'listening'}
                       aria-busy={micState === 'listening'}
@@ -1416,6 +1422,7 @@ export default function ExerciseRunner({
                     <Settings class="h-3 w-3" aria-hidden="true" /> Abrir ajustes
                   </button>
                 )}
+                <MicLocalFallback error={micError} onRetry={() => void startSpeaking('local')} />
                 {!micSupported && (
                   <p class="hidden text-[12px] text-base-content/45 sm:block">
                     Tu navegador no soporta reconocimiento de voz. Puedes escribir tu respuesta o
@@ -1455,7 +1462,8 @@ export default function ExerciseRunner({
               wpm={speechWpm}
               micError={micError}
               text={text}
-              onMicClick={micState === 'listening' ? cancelSpeaking : startSpeaking}
+              onMicClick={micState === 'listening' ? cancelSpeaking : () => void startSpeaking()}
+              onLocalFallback={() => void startSpeaking('local')}
               onText={(value) => {
                 clearAutoCheck()
                 setText(value)

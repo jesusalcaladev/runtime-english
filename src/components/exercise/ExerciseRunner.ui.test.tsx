@@ -20,6 +20,10 @@ vi.mock('../../lib/speech', () => ({
   startMicLevelMeter: vi.fn().mockResolvedValue(() => {}),
   stopSpeech: vi.fn(),
   stopSpeechRecognition: vi.fn(),
+  getLocalAsrStatus: vi.fn(() => ({ state: 'idle', progress: 0, message: '' })),
+  subscribeLocalAsrStatus: vi.fn(() => () => {}),
+  localAsrSupported: vi.fn(() => false),
+  isBraveBrowser: vi.fn(() => false),
 }))
 
 const checkButton = () => screen.getByRole('button', { name: /Comprobar|Check/ })
