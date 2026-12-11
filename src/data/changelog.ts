@@ -73,6 +73,18 @@ export const CHANGELOG: ChangelogRelease[] = [
         kind: 'improvement',
         text: 'Fuera las prácticas extra y los micro-posts: el contenido que enseña son las sesiones, los videos y los recursos. La sesión muestra objetivos y pronunciación también en móvil y tiene acceso directo a los ejercicios.',
       },
+      {
+        kind: 'feature',
+        text: 'Reconocimiento de voz local (Whisper) como respaldo: en Brave o navegadores sin servicio de voz puedes transcribir en el propio dispositivo tras una descarga única. La app detecta el caso y te lo ofrece al fallar el micrófono.',
+      },
+      {
+        kind: 'feature',
+        text: 'Certificado: el botón ahora descarga un PDF vectorial A4 completo con marco, título, nivel, nombre, fecha, sello, ID y el QR de verificación (ya no abre el diálogo de imprimir).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Perfil y cuenta en una sola sección: tu identidad, objetivo, plan y el inicio de sesión/sincronización juntos. El test de nivel independiente se retiró; el diagnóstico sigue dentro de la matrícula.',
+      },
     ],
   },
   {
