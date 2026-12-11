@@ -1,6 +1,7 @@
 ---
 import { ArrowDown, ArrowLeft, ArrowRight, Clock } from '@lucide/astro'
 import ExerciseRunner from '../../components/exercise/ExerciseRunner'
+import ExplainBack from '../../components/session/ExplainBack'
 import LessonBlocks from '../../components/session/LessonBlocks.astro'
 import LevelProgressCard from '../../components/session/LevelProgressCard'
 import SessionNotes from '../../components/session/SessionNotes.astro'
@@ -44,6 +45,14 @@ const speechTexts = collectSessionSpeechTexts(
   session.exercises,
   session.pronunciation,
 )
+const explainConcepts = session.blocks
+  .flatMap((block) => {
+    if (block.type === 'vocab' || block.type === 'phrases') {
+      return block.items.map((item) => ({ term: item.en, hint: item.es }))
+    }
+    return []
+  })
+  .slice(0, 8)
 ---
 
 <BaseLayout title={`${session.title} · RuntimeEnglish`} description={session.summary}>
@@ -152,6 +161,8 @@ const speechTexts = collectSessionSpeechTexts(
         next={nextForRunner}
         level={module.level}
       />
+
+      <ExplainBack client:only="preact" concepts={explainConcepts} />
     </section>
 
     <nav class="mt-10 flex max-w-3xl items-center justify-between gap-2">

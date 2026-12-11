@@ -54,6 +54,47 @@ test.describe('dashboard stability', () => {
   })
 })
 
+test.describe('learning loop', () => {
+  test('a correct review records attempts, SRS and a retention check', async ({ page }) => {
+    await page.addInitScript(() => {
+      const now = Date.now()
+      localStorage.setItem(
+        'runtimeenglish_v3',
+        JSON.stringify({
+          settings: { onboarded: true },
+          attempts: { 'm1-l1-e1': 1 },
+          exerciseSrs: {
+            'm1-l1-e1': { box: 1, due: now - 1000, last: now - 86_400_000, correctStreak: 1 },
+          },
+        }),
+      )
+      localStorage.setItem('runtimeenglish_changelog_seen_v1', '999.0.0')
+    })
+
+    await page.goto('/practice.html?mode=review')
+    await expect(page.getByText(/This library/)).toBeVisible()
+    await page.getByRole('button', { name: /needs/ }).first().click()
+    await page.getByRole('button', { name: /Comprobar|Check/ }).click()
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem('runtimeenglish_v3')
+          const stored = raw ? JSON.parse(raw) : {}
+          return {
+            attempts: stored.attempts?.['m1-l1-e1'] ?? 0,
+            retention: Object.keys(stored.retentionChecks ?? {}),
+            stability: stored.exerciseSrs?.['m1-l1-e1']?.stability ?? 0,
+          }
+        }),
+      )
+      .toMatchObject({
+        attempts: 2,
+        retention: expect.arrayContaining(['m1-l1-e1:1']),
+      })
+  })
+})
+
 test.describe('onboarding', () => {
   test('walks a new learner from the landing to the dashboard', async ({ page }) => {
     await page.goto('/index.html')
