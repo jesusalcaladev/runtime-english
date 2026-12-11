@@ -171,7 +171,7 @@ function ModuleRow({
       </div>
 
       {open && (
-        <div className="mb-1.5 ml-5 space-y-px border-l border-base-content/[0.06] pl-2">
+        <div className="mb-1.5 ml-5 animate-fade-in space-y-px border-l border-base-content/[0.06] pl-2">
           {module.sessions.map((session) => (
             <SessionRow
               key={session.id}

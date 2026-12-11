@@ -127,6 +127,8 @@ test('en móvil la hoja crece con su contenido y no recorta el pie ni el QR', as
 })
 
 test('downloads a real PDF of the certificate (not the print dialog)', async ({ page }) => {
+  // html2canvas capture is slower when the whole suite runs in parallel.
+  test.setTimeout(120_000)
   const { readFileSync } = await import('node:fs')
   await page.addInitScript(() => {
     localStorage.setItem('runtimeenglish_dev', '1')
@@ -135,7 +137,7 @@ test('downloads a real PDF of the certificate (not the print dialog)', async ({ 
   await page.goto('/certificate.html?dev=1')
   await expect(page.locator('#certificate')).toBeVisible()
 
-  const downloadPromise = page.waitForEvent('download')
+  const downloadPromise = page.waitForEvent('download', { timeout: 90_000 })
   await page.getByRole('button', { name: /Descargar PDF/ }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/^runtimeenglish-certificate-A1-A2.*\.pdf$/)

@@ -373,7 +373,9 @@ export default function Dashboard({
             })}
           </div>
 
-          <Roadmap modules={modules} nextSessionId={nextSession.id} level={selectedLevel} />
+          <div key={selectedLevel} class="animate-fade-in">
+            <Roadmap modules={modules} nextSessionId={nextSession.id} level={selectedLevel} />
+          </div>
         </div>
 
         <aside class="space-y-3 lg:sticky lg:top-20">

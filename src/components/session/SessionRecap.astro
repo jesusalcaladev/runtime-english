@@ -1,0 +1,59 @@
+---
+import { CheckCircle2, Sparkles } from '@lucide/astro'
+import type { Session } from '../../lib/types'
+import SpeakButton from '../ui/SpeakButton.astro'
+import SavePhraseButton from './SavePhraseButton'
+
+interface Props {
+  session: Session
+}
+
+const { session } = Astro.props
+
+const keyPhrases = session.blocks
+  .flatMap((block) => {
+    if (block.type === 'phrases' || block.type === 'vocab') {
+      return block.items.slice(0, 2).map((item) => ({ en: item.en, es: item.es }))
+    }
+    return []
+  })
+  .slice(0, 5)
+---
+
+<section class="mt-6 rounded-2xl bg-accent/[0.05] p-4 ring-1 ring-accent/10">
+  <div class="flex items-center gap-2">
+    <Sparkles class="h-4 w-4 text-accent" />
+    <h2 class="text-[13px] font-medium">Resumen de la clase</h2>
+  </div>
+
+  <ul class="mt-2 space-y-1">
+    {
+      session.objectives.map((objective) => (
+        <li class="flex items-start gap-2 text-[11.5px] leading-relaxed text-base-content/55">
+          <CheckCircle2 class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/70" />
+          {objective}
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    keyPhrases.length > 0 && (
+      <div class="mt-3 border-t border-base-content/[0.06] pt-3">
+        <p class="mono-label">Frases clave</p>
+        <div class="mt-1.5 divide-y divide-base-content/[0.06]">
+          {keyPhrases.map((phrase) => (
+            <div class="flex items-center gap-2 py-1.5">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-mono text-[12px] text-base-content/80">{phrase.en}</p>
+                <p class="truncate text-[10.5px] text-base-content/40">{phrase.es}</p>
+              </div>
+              <SavePhraseButton client:load en={phrase.en} es={phrase.es} source="Resumen" />
+              <SpeakButton text={phrase.en} />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+</section>

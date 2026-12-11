@@ -354,6 +354,15 @@
     @apply font-medium shadow-none;
     border: 0;
     box-shadow: none;
+    transition:
+      transform 120ms ease,
+      background-color 160ms ease,
+      opacity 160ms ease,
+      color 160ms ease;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   .btn-primary {
