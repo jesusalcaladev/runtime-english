@@ -264,7 +264,7 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Empezar con mi plan' }).click()
 
     await expect(page.getByText(/^Hola, Nova/)).toBeVisible()
-    await expect(page.getByText('Matrícula')).toBeHidden()
+    await expect(page.getByText('Matrícula', { exact: true })).toBeHidden()
     expect(
       await page.evaluate(() => localStorage.getItem('runtimeenglish_onboarding_draft_v1')),
     ).toBeNull()
@@ -332,7 +332,7 @@ test.describe('player sync and accessibility', () => {
   })
 })
 
-test.describe('self-study and placement', () => {
+test.describe('self-study', () => {
   test('the resource directory filters and searches', async ({ page }) => {
     await page.goto('/learn.html')
     await expect(page.getByRole('heading', { name: /Aprende a tu ritmo/ })).toBeVisible()
@@ -357,22 +357,6 @@ test.describe('self-study and placement', () => {
     )
     await expect(page.locator('#learn-panel-resources')).toBeVisible()
     await expect(page.locator('#learn-panel-videos')).toBeHidden()
-  })
-
-  test('the placement test recommends a level and a first session', async ({ page }) => {
-    await page.goto('/placement.html')
-    await expect(page.getByRole('heading', { name: 'Empieza por donde te toca' })).toBeVisible()
-
-    const seeLevel = page.getByRole('button', { name: 'Ver mi nivel' })
-    for (let question = 0; question < 12; question += 1) {
-      if (await seeLevel.isVisible()) break
-      await page.getByRole('button', { name: /^B / }).first().click()
-      await page.getByRole('button', { name: /Siguiente|Terminar/ }).click()
-    }
-
-    await seeLevel.click()
-    await expect(page.getByText('A1', { exact: true })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Ir a mi sesión/ })).toBeVisible()
   })
 })
 

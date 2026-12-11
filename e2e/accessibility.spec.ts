@@ -14,7 +14,6 @@ const PAGES = [
   '/progress.html',
   '/interview.html',
   '/standup.html',
-  '/placement.html',
   '/my-lessons.html',
   '/verify.html',
 ]

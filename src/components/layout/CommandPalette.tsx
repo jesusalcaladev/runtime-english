@@ -35,7 +35,6 @@ const NAV_ITEMS: { href: string; label: string; icon: IconComponent }[] = [
   { href: '/practice', label: 'Práctica', icon: Dumbbell },
   { href: '/learn', label: 'Aprende por tu cuenta', icon: CirclePlay },
   { href: '/dictionary', label: 'Diccionario', icon: BookText },
-  { href: '/placement', label: 'Test de nivel', icon: Sparkles },
   { href: '/slang', label: 'Slang 2026', icon: MessageSquare },
   { href: '/certificate', label: 'Certificado', icon: Award },
   { href: '/achievements', label: 'Logros', icon: Trophy },

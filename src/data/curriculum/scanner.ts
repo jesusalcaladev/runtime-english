@@ -1,5 +1,4 @@
 import { GOAL_SLUGS } from '../../lib/goals'
-import { PLACEMENT_START_SLUG } from '../../lib/placement'
 import type { ContentBlock, Exercise, Session } from '../../lib/types'
 import { SLANG } from '../slang'
 import { ALL_SESSIONS, MODULES } from './index'
@@ -167,10 +166,6 @@ export function scanCurriculum(): ScanReport {
     ALL_SESSIONS.length !== MODULES.reduce((total, module) => total + module.sessions.length, 0)
   ) {
     add('error', 'connectivity', 'ALL_SESSIONS', 'Navigation is missing declared sessions')
-  }
-  for (const [level, slug] of Object.entries(PLACEMENT_START_SLUG)) {
-    if (!slugs.has(slug))
-      add('error', 'connectivity', level, `Placement start slug missing: ${slug}`)
   }
   for (const slug of GOAL_SLUGS) {
     if (!slugs.has(slug)) add('error', 'connectivity', 'goals', `Goal slug missing: ${slug}`)

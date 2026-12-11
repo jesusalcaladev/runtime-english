@@ -11,7 +11,6 @@ import {
   Mic,
   Search,
   Settings,
-  Sparkles,
   Trophy,
   X,
 } from 'lucide-preact'
@@ -68,12 +67,6 @@ export default function SidebarNav({
       label: stage === 'en' ? 'My lessons' : 'Mis lecciones',
       icon: BookOpen,
       group: 'main' as const,
-    },
-    {
-      href: '/placement',
-      label: stage === 'en' ? 'Level test' : 'Test de nivel',
-      icon: Sparkles,
-      group: 'tools' as const,
     },
     {
       href: '/interview',
