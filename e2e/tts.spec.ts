@@ -18,7 +18,10 @@ test('web TTS downloads the MP3 without sending a Referer', async ({ page }) => 
     )
   })
   await page.goto('/settings.html')
-  await page.getByRole('button', { name: /Audio y recordatorios/ }).click()
+  await page
+    .getByRole('button', { name: /^Audio/ })
+    .first()
+    .click()
   await page.getByRole('button', { name: 'Probar esta voz' }).click()
 
   await expect.poll(() => audioRequests.length, { timeout: 20_000 }).toBeGreaterThan(0)

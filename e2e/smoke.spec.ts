@@ -36,9 +36,16 @@ test('practice page renders practice controls', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Ronda/i })).toBeVisible()
 })
 
+test('desktop settings switches panels from the section index', async ({ page }) => {
+  await page.goto('/settings.html')
+  await page.getByRole('button', { name: 'Audio', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Probar esta voz' })).toBeVisible()
+  await expect(page.getByText('Plan de estudio y metas')).toBeHidden()
+})
+
 test('settings hides Android-only permissions section on desktop web', async ({ page }) => {
   await page.goto('/settings.html')
-  await expect(page.getByRole('heading', { name: 'Perfil y plan', level: 2 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Perfil y plan', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Permisos', level: 2 })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Permisos (móvil)', level: 2 })).toHaveCount(0)
 })

@@ -135,6 +135,7 @@ function SectionCard({
   open,
   onToggle,
   badge,
+  active = true,
   children,
 }: {
   id: SectionId
@@ -144,18 +145,23 @@ function SectionCard({
   open: boolean
   onToggle: () => void
   badge?: preact.ComponentChildren
+  /** In the desktop master-detail layout only the active section is shown. */
+  active?: boolean
   children: preact.ComponentChildren
 }) {
   return (
-    <section id={id} class="scroll-mt-24 rounded-3xl bg-base-200 p-1.5 sm:p-2">
+    <section
+      id={id}
+      class={`scroll-mt-24 rounded-2xl bg-base-200 p-1.5 sm:p-2 ${active ? '' : 'lg:hidden'}`}
+    >
       <button
         type="button"
         onClick={onToggle}
-        class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[22px] px-4 py-4 text-left transition hover:bg-base-100/40 sm:px-5"
+        class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-4 text-left transition hover:bg-base-100/40 sm:px-5 lg:hidden"
         aria-expanded={open}
       >
         <div class="flex min-w-0 items-center gap-3">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-base-100/70 text-base-content/55 transition group-hover:text-base-content/70">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-base-100/70 text-base-content/55 transition group-hover:text-base-content/70">
             <Icon class="h-4 w-4" />
           </span>
           <div class="min-w-0">
@@ -174,7 +180,7 @@ function SectionCard({
         </div>
       </button>
       <div
-        class={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        class={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] lg:grid-rows-[1fr] lg:opacity-100 ${
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >
@@ -233,6 +239,9 @@ export default function SettingsPanel() {
   const syncStatus = useSyncStatus()
   const authUser = useAuthSession()
   const [confirmReset, setConfirmReset] = useState(false)
+  const [activeSection, setActiveSection] = useState<SectionId>(
+    () => readSectionHash() ?? 'profile',
+  )
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
     profile: false,
     account: false,
@@ -263,6 +272,7 @@ export default function SettingsPanel() {
     function applyHash() {
       const id = readSectionHash()
       if (!id) return
+      setActiveSection(id)
       setOpen((o) => (o[id] ? o : { ...o, [id]: true }))
       requestAnimationFrame(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -475,7 +485,15 @@ export default function SettingsPanel() {
   function toggle(id: SectionId) {
     const next = !open[id]
     setOpen((o) => ({ ...o, [id]: next }))
+    if (next) setActiveSection(id)
     syncHash(next ? id : null)
+  }
+
+  /** Desktop master-detail: the index chooses the visible panel. */
+  function selectSection(id: SectionId) {
+    setActiveSection(id)
+    setOpen((o) => ({ ...o, [id]: true }))
+    syncHash(id)
   }
 
   /** Keeps the URL shareable for the section the user is looking at. */
@@ -526,7 +544,7 @@ export default function SettingsPanel() {
       <SyncStatusBar syncStatus={syncStatus} />
 
       <nav
-        class="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+        class="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] lg:hidden"
         aria-label="Secciones de ajustes"
       >
         {SECTION_INDEX.filter((section) => section.id !== 'permissions' || nativeAndroid).map(
@@ -551,75 +569,586 @@ export default function SettingsPanel() {
         )}
       </nav>
 
-      <SectionCard
-        id="profile"
-        title="Perfil y plan"
-        description="Nombre, objetivo y metas."
-        icon={User}
-        open={open.profile}
-        onToggle={() => toggle('profile')}
-      >
-        <div class="space-y-5">
-          <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-            <div class="space-y-4">
-              <label class="flex flex-col gap-1.5">
-                <span class="text-[11px] font-medium text-base-content/45">Tu nombre</span>
-                <input
-                  type="text"
-                  value={state.settings.name}
-                  onInput={(event) =>
-                    progressStore.setSettings({
-                      name: (event.target as HTMLInputElement).value.slice(0, 40),
-                    })
-                  }
-                  placeholder="Developer"
-                  class="h-10 w-full rounded-xl bg-base-100 px-3.5 text-sm text-base-content placeholder:text-base-content/45"
-                />
-              </label>
-              <div>
-                <span class="text-[11px] font-medium text-base-content/45">Objetivo principal</span>
-                <p class="mt-0.5 text-[10px] text-base-content/45">
-                  Ajusta recomendaciones según tu enfoque.
-                </p>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+      <div class="lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start lg:gap-5">
+        <nav
+          class="hidden lg:sticky lg:top-20 lg:block"
+          aria-label="Secciones de ajustes (escritorio)"
+        >
+          <div class="flex flex-col gap-0.5">
+            {SECTION_INDEX.filter((section) => section.id !== 'permissions' || nativeAndroid).map(
+              (section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => selectSection(section.id)}
+                  aria-current={activeSection === section.id ? 'true' : undefined}
+                  class={`flex min-h-9 items-center rounded-lg px-3 text-left text-[12px] transition ${
+                    activeSection === section.id
+                      ? 'bg-base-200 font-medium text-base-content'
+                      : 'text-base-content/50 hover:bg-base-200/60 hover:text-base-content'
+                  }`}
+                >
+                  {section.label}
+                </button>
+              ),
+            )}
+          </div>
+        </nav>
+
+        <div class="min-w-0 space-y-3">
+          <SectionCard
+            id="profile"
+            active={activeSection === 'profile'}
+            title="Perfil y plan"
+            description="Nombre, objetivo y metas."
+            icon={User}
+            open={open.profile}
+            onToggle={() => toggle('profile')}
+          >
+            <div class="space-y-5">
+              <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+                <div class="space-y-4">
+                  <label class="flex flex-col gap-1.5">
+                    <span class="text-[11px] font-medium text-base-content/45">Tu nombre</span>
+                    <input
+                      type="text"
+                      value={state.settings.name}
+                      onInput={(event) =>
+                        progressStore.setSettings({
+                          name: (event.target as HTMLInputElement).value.slice(0, 40),
+                        })
+                      }
+                      placeholder="Developer"
+                      class="h-10 w-full rounded-xl bg-base-100 px-3.5 text-sm text-base-content placeholder:text-base-content/45"
+                    />
+                  </label>
+                  <div>
+                    <span class="text-[11px] font-medium text-base-content/45">
+                      Objetivo principal
+                    </span>
+                    <p class="mt-0.5 text-[10px] text-base-content/45">
+                      Ajusta recomendaciones según tu enfoque.
+                    </p>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                      {[
+                        {
+                          id: 'daily' as LearningGoal,
+                          label: 'Trabajo diario',
+                          desc: 'Slack, PRs y reuniones',
+                        },
+                        {
+                          id: 'interviews' as LearningGoal,
+                          label: 'Entrevistas',
+                          desc: 'Explicar experiencia y diseño',
+                        },
+                        {
+                          id: 'work' as LearningGoal,
+                          label: 'Inglés técnico',
+                          desc: 'Docs, bugs e incidentes',
+                        },
+                        {
+                          id: 'all' as LearningGoal,
+                          label: 'Ruta completa',
+                          desc: 'Recomendaciones equilibradas',
+                        },
+                      ].map((g) => {
+                        const active = state.settings.goal === g.id
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => progressStore.setSettings({ goal: g.id })}
+                            class={`rounded-xl px-3.5 py-3 text-left transition ${active ? 'bg-base-content text-base-100' : 'bg-base-100/50 text-base-content/70 hover:bg-base-100'}`}
+                          >
+                            <div class="flex items-center justify-between gap-2">
+                              <p class="text-[12px] font-medium">{g.label}</p>
+                              {active && <Check class="h-3.5 w-3.5 shrink-0" />}
+                            </div>
+                            <p
+                              class={`mt-0.5 text-[10px] ${active ? 'text-base-100/70' : 'text-base-content/40'}`}
+                            >
+                              {g.desc}
+                            </p>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 sm:min-w-[220px]">
                   {[
+                    { label: 'Sesiones', value: completedSessions },
+                    { label: 'Ejercicios', value: completedExercises },
+                    { label: 'XP', value: state.xp },
+                  ].map((stat) => (
+                    <div key={stat.label} class="rounded-xl bg-base-100/60 px-3 py-2 text-center">
+                      <p class="font-mono text-sm font-medium">{stat.value}</p>
+                      <p class="mt-0.5 text-[9px] tracking-wide text-base-content/45">
+                        {stat.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-base-100/40 p-4">
+                <div class="flex items-center gap-2">
+                  <Target class="h-4 w-4 text-accent" />
+                  <h3 class="text-sm font-medium">Plan de estudio y metas</h3>
+                </div>
+                <div class="mt-3 space-y-3">
+                  {state.settings.diagnostic && (
+                    <div class="rounded-xl bg-base-100/60 p-3 text-[12px] text-base-content/65">
+                      Diagnóstico: nivel{' '}
+                      <span class="font-mono font-semibold text-accent">
+                        {state.settings.diagnostic.level}
+                      </span>{' '}
+                      ({state.settings.diagnostic.score}%).
+                      {state.settings.plan?.level
+                        ? ` Plan enfocado en ${state.settings.plan.level}.`
+                        : ''}
+                    </div>
+                  )}
+                  {(() => {
+                    const fallbackPlan: StudyPlan = {
+                      dailyMinutes: 10,
+                      dailyExercises: 6,
+                      weeklySessions: 4,
+                      weeklyExercises: 24,
+                      monthlySessions: 14,
+                      monthlyExercises: 90,
+                      focus: state.settings.goal,
+                      level: state.settings.diagnostic?.level || 'A1',
+                    }
+                    const plan: StudyPlan = state.settings.plan
+                      ? { ...fallbackPlan, ...state.settings.plan, focus: state.settings.goal }
+                      : fallbackPlan
+
+                    const setPlan = (patch: Partial<StudyPlan>) => {
+                      const next = { ...plan, ...patch, focus: state.settings.goal }
+                      if (patch.dailyExercises !== undefined && plan.dailyExercises > 0) {
+                        // Keep the weekly/monthly goals proportional to the daily one.
+                        const ratio = patch.dailyExercises / plan.dailyExercises
+                        next.weeklyExercises = Math.max(1, Math.round(plan.weeklyExercises * ratio))
+                        next.monthlyExercises = Math.max(
+                          1,
+                          Math.round(plan.monthlyExercises * ratio),
+                        )
+                      }
+                      progressStore.setSettings({ plan: next })
+                    }
+
+                    const num = (value: string, min: number, max: number) =>
+                      Math.max(min, Math.min(max, Number(value) || min))
+
+                    const readInputValue = (event: Event): string =>
+                      event.currentTarget instanceof HTMLInputElement
+                        ? event.currentTarget.value
+                        : ''
+
+                    return (
+                      <div class="grid gap-2 sm:grid-cols-2">
+                        <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
+                          <span class="text-[11px] font-medium text-base-content/55">
+                            Minutos por día
+                          </span>
+                          <input
+                            type="number"
+                            min="5"
+                            max="120"
+                            value={plan.dailyMinutes}
+                            onInput={(event) =>
+                              setPlan({ dailyMinutes: num(readInputValue(event), 5, 120) })
+                            }
+                            class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
+                          />
+                        </label>
+                        <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
+                          <span class="text-[11px] font-medium text-base-content/55">
+                            Ejercicios por día
+                          </span>
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={plan.dailyExercises}
+                            onInput={(event) =>
+                              setPlan({ dailyExercises: num(readInputValue(event), 1, 100) })
+                            }
+                            class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
+                          />
+                        </label>
+                      </div>
+                    )
+                  })()}
+                  <p class="text-[11px] leading-relaxed text-base-content/45">
+                    Con esto ajustamos tu seguimiento diario; lo semanal y mensual se recalcula en
+                    proporción.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            id="account"
+            active={activeSection === 'account'}
+            title="Cuenta y sincronización"
+            description="Copia de seguridad en la nube."
+            icon={Cloud}
+            open={open.account}
+            onToggle={() => toggle('account')}
+            badge={
+              isSupabaseConfigured() ? (
+                <span
+                  class={`rounded-full px-2 py-1 text-[10px] font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-100 text-base-content/50'}`}
+                >
+                  {syncStatus.phase === 'error'
+                    ? 'Error'
+                    : syncStatus.phase === 'offline'
+                      ? 'Offline'
+                      : syncStatus.pending
+                        ? 'Pendiente'
+                        : syncStatus.lastSyncedAt
+                          ? 'Sync'
+                          : 'Sin sync'}
+                </span>
+              ) : null
+            }
+          >
+            {!isSupabaseConfigured() ? (
+              <p class="rounded-2xl bg-base-100/45 p-4 text-[11px] leading-relaxed text-base-content/55">
+                {import.meta.env.DEV ? (
+                  <>
+                    Sincronización no configurada. Añade{' '}
+                    <code class="font-mono">PUBLIC_SUPABASE_URL</code> y{' '}
+                    <code class="font-mono">PUBLIC_SUPABASE_ANON_KEY</code> en{' '}
+                    <code class="font-mono">.env</code> y ejecuta{' '}
+                    <code class="font-mono">supabase/setup.sql</code>.
+                  </>
+                ) : (
+                  'La sincronización en la nube no está disponible en esta versión.'
+                )}
+              </p>
+            ) : authUser ? (
+              <div class="space-y-3">
+                <div class="rounded-2xl bg-base-100/45 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-xs font-medium">{authUser.name || 'Cuenta conectada'}</p>
+                      <p class="mt-0.5 text-[11px] text-base-content/55">
+                        {authUser.email || 'Sesión activa'}
+                      </p>
+                      <div class="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
+                        <span
+                          class={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-200 text-base-content/60'}`}
+                        >
+                          <span
+                            class={`h-1.5 w-1.5 rounded-full ${syncStatus.phase === 'error' ? 'bg-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning' : syncStatus.lastSyncedAt ? 'bg-success' : 'bg-base-content/30'}`}
+                          ></span>
+                          {syncStatus.phase === 'syncing'
+                            ? 'Sincronizando…'
+                            : syncStatus.phase === 'offline'
+                              ? 'Sin conexión'
+                              : syncStatus.phase === 'error'
+                                ? 'Error de sincronización'
+                                : syncStatus.pending
+                                  ? 'Cambios pendientes'
+                                  : syncStatus.lastSyncedAt
+                                    ? 'Sincronizado'
+                                    : 'Listo para sincronizar'}
+                        </span>
+                        <span class="text-base-content/45">
+                          Última sync:{' '}
+                          {syncStatus.lastSyncedAt
+                            ? new Date(syncStatus.lastSyncedAt).toLocaleString()
+                            : 'nunca'}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={authBusy !== null}
+                        onClick={async () => {
+                          setAuthBusy('sync')
+                          clearSyncError()
+                          await progressStore.syncWithCloud(true)
+                          setAuthBusy(null)
+                        }}
+                        class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          class={`h-3.5 w-3.5 ${authBusy === 'sync' ? 'animate-spin' : ''}`}
+                        />{' '}
+                        {syncStatus.phase === 'error' || syncStatus.pending
+                          ? 'Reintentar'
+                          : 'Sincronizar'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={authBusy !== null}
+                        onClick={async () => {
+                          setAuthBusy('out')
+                          const { error } = await signOut()
+                          setAuthBusy(null)
+                          if (error) emitToast(error, 'error')
+                          else
+                            emitToast(
+                              'Sesión cerrada. Tu progreso sigue en este dispositivo.',
+                              'info',
+                            )
+                        }}
+                        class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
+                      >
+                        <LogOut class="h-3.5 w-3.5" /> Cerrar sesión
+                      </button>
+                    </div>
+                  </div>
+                  {syncStatus.lastError && (
+                    <div class="mt-3 rounded-xl bg-error/10 px-3 py-2.5 text-[11px] text-error">
+                      <p class="font-medium">No se pudo completar la última sincronización.</p>
+                      <p class="mt-0.5 break-words text-error/80">{syncStatus.lastError}</p>
+                      {syncStatus.nextRetryAt && (
+                        <p class="mt-1 text-[10px] text-error/70">
+                          Próximo reintento automático:{' '}
+                          {new Date(syncStatus.nextRetryAt).toLocaleTimeString()}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowSyncHistory((v) => !v)}
+                    class="mt-3 inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-base-content/45 transition hover:text-base-content/70"
+                    aria-expanded={showSyncHistory}
+                  >
+                    <ChevronDown
+                      class={`h-3 w-3 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${showSyncHistory ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                    {showSyncHistory ? 'Ocultar historial' : 'Historial de sincronización'}
+                  </button>
+                  <div
+                    class={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                      showSyncHistory
+                        ? 'mt-2 grid-rows-[1fr] opacity-100'
+                        : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div class="overflow-hidden">
+                      <div class="max-h-48 space-y-1.5 overflow-auto rounded-xl bg-base-100/60 p-2.5">
+                        {(syncStatus.history || []).length === 0 ? (
+                          <p class="text-[10px] text-base-content/40">Sin eventos aún.</p>
+                        ) : (
+                          (syncStatus.history || []).slice(0, 12).map((h, idx) => (
+                            <div key={idx} class="rounded-lg bg-base-100 px-2.5 py-2 text-[10px]">
+                              <div class="flex items-center justify-between gap-2">
+                                <span
+                                  class={
+                                    h.ok
+                                      ? 'font-medium text-base-content/70'
+                                      : 'font-medium text-error'
+                                  }
+                                >
+                                  {h.message}
+                                </span>
+                                <span class="shrink-0 text-base-content/45">
+                                  {new Date(h.at).toLocaleString()}
+                                </span>
+                              </div>
+                              {h.details && (
+                                <p class="mt-0.5 break-words text-base-content/40">{h.details}</p>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
+                  <Info class="mt-0.5 h-3 w-3 shrink-0" /> Fusión automática. Si estás offline, se
+                  reintenta al reconectar.
+                </p>
+              </div>
+            ) : (
+              <div class="space-y-3">
+                <p class="text-[11px] leading-relaxed text-base-content/55">
+                  Inicia sesión para respaldar tu progreso y sincronizarlo entre dispositivos (web y
+                  móvil).
+                </p>
+                <div class="grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={authBusy !== null}
+                    onClick={async () => {
+                      setAuthBusy('google')
+                      const { error } = await signInWithProvider('google')
+                      if (error) {
+                        emitToast(error, 'error')
+                        setAuthBusy(null)
+                      }
+                    }}
+                    class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-100 text-sm font-medium text-base-content hover:bg-base-100/80 disabled:opacity-50"
+                  >
+                    {authBusy === 'google' ? (
+                      <Loader2 class="h-4 w-4 animate-spin" />
+                    ) : (
+                      <GoogleIcon class="h-4 w-4" />
+                    )}{' '}
+                    Continuar con Google
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authBusy !== null}
+                    onClick={async () => {
+                      setAuthBusy('github')
+                      const { error } = await signInWithProvider('github')
+                      if (error) {
+                        emitToast(error, 'error')
+                        setAuthBusy(null)
+                      }
+                    }}
+                    class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-content text-sm font-medium text-base-100 hover:opacity-90 disabled:opacity-50"
+                  >
+                    {authBusy === 'github' ? (
+                      <Loader2 class="h-4 w-4 animate-spin" />
+                    ) : (
+                      <GitHubIcon class="h-4 w-4" />
+                    )}{' '}
+                    Continuar con GitHub
+                  </button>
+                </div>
+                <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
+                  <Info class="mt-0.5 h-3 w-3 shrink-0" /> Tu progreso local se fusionará con tu
+                  cuenta al iniciar sesión.
+                </p>
+              </div>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            id="appearance"
+            active={activeSection === 'appearance'}
+            title="Apariencia e idioma"
+            description="Tema e idioma de la interfaz."
+            icon={Languages}
+            open={open.appearance}
+            onToggle={() => toggle('appearance')}
+            badge={
+              <span class="rounded-full bg-base-100/70 px-2.5 py-1 font-mono text-[9px] text-base-content/45">
+                {STAGE_LABEL[stage]}
+              </span>
+            }
+          >
+            <div class="space-y-5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <Sun class="h-4 w-4 text-base-content/50" />
+                  <h3 class="text-sm font-medium">Tema</h3>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
+                  {[
+                    { value: 'light' as const, label: 'Claro', icon: Sun, preview: 'bg-[#ffffff]' },
                     {
-                      id: 'daily' as LearningGoal,
-                      label: 'Trabajo diario',
-                      desc: 'Slack, PRs y reuniones',
+                      value: 'dark' as const,
+                      label: 'Oscuro',
+                      icon: Moon,
+                      preview: 'bg-[#060606]',
                     },
-                    {
-                      id: 'interviews' as LearningGoal,
-                      label: 'Entrevistas',
-                      desc: 'Explicar experiencia y diseño',
-                    },
-                    {
-                      id: 'work' as LearningGoal,
-                      label: 'Inglés técnico',
-                      desc: 'Docs, bugs e incidentes',
-                    },
-                    {
-                      id: 'all' as LearningGoal,
-                      label: 'Ruta completa',
-                      desc: 'Recomendaciones equilibradas',
-                    },
-                  ].map((g) => {
-                    const active = state.settings.goal === g.id
+                  ].map((option) => {
+                    const active = state.settings.theme === option.value
                     return (
                       <button
-                        key={g.id}
+                        key={option.value}
                         type="button"
-                        onClick={() => progressStore.setSettings({ goal: g.id })}
-                        class={`rounded-xl px-3.5 py-3 text-left transition ${active ? 'bg-base-content text-base-100' : 'bg-base-100/50 text-base-content/70 hover:bg-base-100'}`}
+                        onClick={() => progressStore.setTheme(option.value)}
+                        class={`rounded-2xl p-2 text-left transition ${active ? 'bg-base-100' : 'bg-base-100/40 hover:bg-base-100/70'}`}
+                      >
+                        <span
+                          class={`flex h-14 items-end overflow-hidden rounded-xl ${option.preview} p-2`}
+                        >
+                          <span
+                            class={`h-1.5 w-2/3 rounded-full ${option.value === 'dark' ? 'bg-white/20' : 'bg-black/10'}`}
+                          />
+                        </span>
+                        <span class="mt-2 flex items-center gap-1.5 px-1 pb-1 text-[11px] font-medium">
+                          <option.icon class="h-3.5 w-3.5 text-base-content/40" />
+                          {option.label}
+                          {active && <Check class="ml-auto h-3.5 w-3.5 text-accent" />}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-base-100/40 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p class="text-[10px] text-base-content/45">Preparación para inglés</p>
+                    <p class="mt-1 font-mono text-[1.6rem] font-medium leading-none tracking-tight">
+                      {language.score}
+                      <span class="text-sm font-normal text-base-content/45"> / 100</span>
+                    </p>
+                  </div>
+                  <span class="rounded-full bg-base-100/70 px-2.5 py-1 font-mono text-[9px] text-base-content/50">
+                    {language.nextTarget === null
+                      ? 'Inglés desbloqueado'
+                      : `${nextStageLabel} · ${language.nextTarget}`}
+                  </span>
+                </div>
+                <div class="mt-3 h-1 w-full overflow-hidden rounded-full bg-base-content/[0.07]">
+                  <div
+                    class="h-full rounded-full bg-accent transition-all duration-500"
+                    style={{ width: `${Math.min(100, language.score)}%` }}
+                  />
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { label: 'A1–A2', value: `${language.a1Pct}%` },
+                    { label: 'Precisión', value: `${language.accuracyPct}%` },
+                    { label: 'Ejercicios', value: `${language.exercisePct}%` },
+                    { label: 'B1–B2', value: `${language.b1Pct}%` },
+                  ].map((metric) => (
+                    <div key={metric.label} class="rounded-xl bg-base-100/55 px-2.5 py-2">
+                      <p class="font-mono text-[11px] font-medium">{metric.value}</p>
+                      <p class="mt-0.5 text-[9px] text-base-content/45">{metric.label}</p>
+                    </div>
+                  ))}
+                </div>
+                <p class="mt-3 text-[10px] leading-relaxed text-base-content/40 line-clamp-2 sm:line-clamp-none">
+                  {language.reason}
+                </p>
+              </div>
+
+              <div>
+                <h3 class="text-sm font-medium">Inmersión progresiva</h3>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                  {IMMERSION_OPTIONS.map((option) => {
+                    const active = state.settings.immersion === option.value
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => progressStore.setSettings({ immersion: option.value })}
+                        class={`rounded-2xl p-3.5 text-left transition ${active ? 'bg-base-100' : 'bg-base-100/40 hover:bg-base-100/70'}`}
                       >
                         <div class="flex items-center justify-between gap-2">
-                          <p class="text-[12px] font-medium">{g.label}</p>
-                          {active && <Check class="h-3.5 w-3.5 shrink-0" />}
+                          <span
+                            class={`text-xs font-medium ${active ? 'text-base-content' : 'text-base-content/60'}`}
+                          >
+                            {option.label}
+                          </span>
+                          <span
+                            class={`flex h-4 w-4 items-center justify-center rounded-full ${active ? 'bg-accent text-accent-content' : 'bg-base-300'}`}
+                          >
+                            {active && <Check class="h-2.5 w-2.5" />}
+                          </span>
                         </div>
-                        <p
-                          class={`mt-0.5 text-[10px] ${active ? 'text-base-100/70' : 'text-base-content/40'}`}
-                        >
-                          {g.desc}
+                        <p class="mt-1.5 text-[10px] leading-relaxed text-base-content/45">
+                          {option.description}
                         </p>
                       </button>
                     )
@@ -627,822 +1156,373 @@ export default function SettingsPanel() {
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 sm:min-w-[220px]">
-              {[
-                { label: 'Sesiones', value: completedSessions },
-                { label: 'Ejercicios', value: completedExercises },
-                { label: 'XP', value: state.xp },
-              ].map((stat) => (
-                <div key={stat.label} class="rounded-xl bg-base-100/60 px-3 py-2 text-center">
-                  <p class="font-mono text-sm font-medium">{stat.value}</p>
-                  <p class="mt-0.5 text-[9px] tracking-wide text-base-content/45">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          </SectionCard>
 
-          <div class="rounded-2xl bg-base-100/40 p-4">
-            <div class="flex items-center gap-2">
-              <Target class="h-4 w-4 text-accent" />
-              <h3 class="text-sm font-medium">Plan de estudio y metas</h3>
-            </div>
-            <div class="mt-3 space-y-3">
-              {state.settings.diagnostic && (
-                <div class="rounded-xl bg-base-100/60 p-3 text-[12px] text-base-content/65">
-                  Diagnóstico: nivel{' '}
-                  <span class="font-mono font-semibold text-accent">
-                    {state.settings.diagnostic.level}
-                  </span>{' '}
-                  ({state.settings.diagnostic.score}%).
-                  {state.settings.plan?.level
-                    ? ` Plan enfocado en ${state.settings.plan.level}.`
-                    : ''}
-                </div>
-              )}
-              {(() => {
-                const fallbackPlan: StudyPlan = {
-                  dailyMinutes: 10,
-                  dailyExercises: 6,
-                  weeklySessions: 4,
-                  weeklyExercises: 24,
-                  monthlySessions: 14,
-                  monthlyExercises: 90,
-                  focus: state.settings.goal,
-                  level: state.settings.diagnostic?.level || 'A1',
-                }
-                const plan: StudyPlan = state.settings.plan
-                  ? { ...fallbackPlan, ...state.settings.plan, focus: state.settings.goal }
-                  : fallbackPlan
+          <SectionCard
+            id="audio"
+            active={activeSection === 'audio'}
+            title="Audio y recordatorios"
+            description="Voz y avisos de racha."
+            icon={Volume2}
+            open={open.audio}
+            onToggle={() => toggle('audio')}
+          >
+            <div class="space-y-5">
+              <TtsStudio />
 
-                const setPlan = (patch: Partial<StudyPlan>) => {
-                  const next = { ...plan, ...patch, focus: state.settings.goal }
-                  if (patch.dailyExercises !== undefined && plan.dailyExercises > 0) {
-                    // Keep the weekly/monthly goals proportional to the daily one.
-                    const ratio = patch.dailyExercises / plan.dailyExercises
-                    next.weeklyExercises = Math.max(1, Math.round(plan.weeklyExercises * ratio))
-                    next.monthlyExercises = Math.max(1, Math.round(plan.monthlyExercises * ratio))
-                  }
-                  progressStore.setSettings({ plan: next })
-                }
-
-                const num = (value: string, min: number, max: number) =>
-                  Math.max(min, Math.min(max, Number(value) || min))
-
-                const readInputValue = (event: Event): string =>
-                  event.currentTarget instanceof HTMLInputElement ? event.currentTarget.value : ''
-
-                return (
-                  <div class="grid gap-2 sm:grid-cols-2">
-                    <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Minutos por día
-                      </span>
-                      <input
-                        type="number"
-                        min="5"
-                        max="120"
-                        value={plan.dailyMinutes}
-                        onInput={(event) =>
-                          setPlan({ dailyMinutes: num(readInputValue(event), 5, 120) })
-                        }
-                        class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                    <label class="space-y-1 rounded-lg bg-base-100/50 p-3">
-                      <span class="text-[11px] font-medium text-base-content/55">
-                        Ejercicios por día
-                      </span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="100"
-                        value={plan.dailyExercises}
-                        onInput={(event) =>
-                          setPlan({ dailyExercises: num(readInputValue(event), 1, 100) })
-                        }
-                        class="h-9 w-full rounded-md bg-base-100 px-3 text-sm"
-                      />
-                    </label>
-                  </div>
-                )
-              })()}
-              <p class="text-[11px] leading-relaxed text-base-content/45">
-                Con esto ajustamos tu seguimiento diario; lo semanal y mensual se recalcula en
-                proporción.
-              </p>
-            </div>
-          </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        id="account"
-        title="Cuenta y sincronización"
-        description="Copia de seguridad en la nube."
-        icon={Cloud}
-        open={open.account}
-        onToggle={() => toggle('account')}
-        badge={
-          isSupabaseConfigured() ? (
-            <span
-              class={`rounded-full px-2 py-1 text-[10px] font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-100 text-base-content/50'}`}
-            >
-              {syncStatus.phase === 'error'
-                ? 'Error'
-                : syncStatus.phase === 'offline'
-                  ? 'Offline'
-                  : syncStatus.pending
-                    ? 'Pendiente'
-                    : syncStatus.lastSyncedAt
-                      ? 'Sync'
-                      : 'Sin sync'}
-            </span>
-          ) : null
-        }
-      >
-        {!isSupabaseConfigured() ? (
-          <p class="rounded-2xl bg-base-100/45 p-4 text-[11px] leading-relaxed text-base-content/55">
-            {import.meta.env.DEV ? (
-              <>
-                Sincronización no configurada. Añade{' '}
-                <code class="font-mono">PUBLIC_SUPABASE_URL</code> y{' '}
-                <code class="font-mono">PUBLIC_SUPABASE_ANON_KEY</code> en{' '}
-                <code class="font-mono">.env</code> y ejecuta{' '}
-                <code class="font-mono">supabase/setup.sql</code>.
-              </>
-            ) : (
-              'La sincronización en la nube no está disponible en esta versión.'
-            )}
-          </p>
-        ) : authUser ? (
-          <div class="space-y-3">
-            <div class="rounded-2xl bg-base-100/45 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="text-xs font-medium">{authUser.name || 'Cuenta conectada'}</p>
-                  <p class="mt-0.5 text-[11px] text-base-content/55">
-                    {authUser.email || 'Sesión activa'}
-                  </p>
-                  <div class="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
-                    <span
-                      class={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-200 text-base-content/60'}`}
-                    >
-                      <span
-                        class={`h-1.5 w-1.5 rounded-full ${syncStatus.phase === 'error' ? 'bg-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning' : syncStatus.lastSyncedAt ? 'bg-success' : 'bg-base-content/30'}`}
-                      ></span>
-                      {syncStatus.phase === 'syncing'
-                        ? 'Sincronizando…'
-                        : syncStatus.phase === 'offline'
-                          ? 'Sin conexión'
-                          : syncStatus.phase === 'error'
-                            ? 'Error de sincronización'
-                            : syncStatus.pending
-                              ? 'Cambios pendientes'
-                              : syncStatus.lastSyncedAt
-                                ? 'Sincronizado'
-                                : 'Listo para sincronizar'}
-                    </span>
-                    <span class="text-base-content/45">
-                      Última sync:{' '}
-                      {syncStatus.lastSyncedAt
-                        ? new Date(syncStatus.lastSyncedAt).toLocaleString()
-                        : 'nunca'}
-                    </span>
-                  </div>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={authBusy !== null}
-                    onClick={async () => {
-                      setAuthBusy('sync')
-                      clearSyncError()
-                      await progressStore.syncWithCloud(true)
-                      setAuthBusy(null)
-                    }}
-                    class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
-                  >
-                    <RefreshCw class={`h-3.5 w-3.5 ${authBusy === 'sync' ? 'animate-spin' : ''}`} />{' '}
-                    {syncStatus.phase === 'error' || syncStatus.pending
-                      ? 'Reintentar'
-                      : 'Sincronizar'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authBusy !== null}
-                    onClick={async () => {
-                      setAuthBusy('out')
-                      const { error } = await signOut()
-                      setAuthBusy(null)
-                      if (error) emitToast(error, 'error')
-                      else
-                        emitToast('Sesión cerrada. Tu progreso sigue en este dispositivo.', 'info')
-                    }}
-                    class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
-                  >
-                    <LogOut class="h-3.5 w-3.5" /> Cerrar sesión
-                  </button>
-                </div>
-              </div>
-              {syncStatus.lastError && (
-                <div class="mt-3 rounded-xl bg-error/10 px-3 py-2.5 text-[11px] text-error">
-                  <p class="font-medium">No se pudo completar la última sincronización.</p>
-                  <p class="mt-0.5 break-words text-error/80">{syncStatus.lastError}</p>
-                  {syncStatus.nextRetryAt && (
-                    <p class="mt-1 text-[10px] text-error/70">
-                      Próximo reintento automático:{' '}
-                      {new Date(syncStatus.nextRetryAt).toLocaleTimeString()}
-                    </p>
-                  )}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowSyncHistory((v) => !v)}
-                class="mt-3 inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-base-content/45 transition hover:text-base-content/70"
-                aria-expanded={showSyncHistory}
-              >
-                <ChevronDown
-                  class={`h-3 w-3 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${showSyncHistory ? 'rotate-180' : ''}`}
-                  aria-hidden="true"
-                />
-                {showSyncHistory ? 'Ocultar historial' : 'Historial de sincronización'}
-              </button>
-              <div
-                class={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                  showSyncHistory ? 'mt-2 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                }`}
-              >
-                <div class="overflow-hidden">
-                  <div class="max-h-48 space-y-1.5 overflow-auto rounded-xl bg-base-100/60 p-2.5">
-                    {(syncStatus.history || []).length === 0 ? (
-                      <p class="text-[10px] text-base-content/40">Sin eventos aún.</p>
-                    ) : (
-                      (syncStatus.history || []).slice(0, 12).map((h, idx) => (
-                        <div key={idx} class="rounded-lg bg-base-100 px-2.5 py-2 text-[10px]">
-                          <div class="flex items-center justify-between gap-2">
-                            <span
-                              class={
-                                h.ok ? 'font-medium text-base-content/70' : 'font-medium text-error'
-                              }
-                            >
-                              {h.message}
-                            </span>
-                            <span class="shrink-0 text-base-content/45">
-                              {new Date(h.at).toLocaleString()}
-                            </span>
-                          </div>
-                          {h.details && (
-                            <p class="mt-0.5 break-words text-base-content/40">{h.details}</p>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
-              <Info class="mt-0.5 h-3 w-3 shrink-0" /> Fusión automática. Si estás offline, se
-              reintenta al reconectar.
-            </p>
-          </div>
-        ) : (
-          <div class="space-y-3">
-            <p class="text-[11px] leading-relaxed text-base-content/55">
-              Inicia sesión para respaldar tu progreso y sincronizarlo entre dispositivos (web y
-              móvil).
-            </p>
-            <div class="grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={authBusy !== null}
-                onClick={async () => {
-                  setAuthBusy('google')
-                  const { error } = await signInWithProvider('google')
-                  if (error) {
-                    emitToast(error, 'error')
-                    setAuthBusy(null)
-                  }
-                }}
-                class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-100 text-sm font-medium text-base-content hover:bg-base-100/80 disabled:opacity-50"
-              >
-                {authBusy === 'google' ? (
-                  <Loader2 class="h-4 w-4 animate-spin" />
-                ) : (
-                  <GoogleIcon class="h-4 w-4" />
-                )}{' '}
-                Continuar con Google
-              </button>
-              <button
-                type="button"
-                disabled={authBusy !== null}
-                onClick={async () => {
-                  setAuthBusy('github')
-                  const { error } = await signInWithProvider('github')
-                  if (error) {
-                    emitToast(error, 'error')
-                    setAuthBusy(null)
-                  }
-                }}
-                class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-content text-sm font-medium text-base-100 hover:opacity-90 disabled:opacity-50"
-              >
-                {authBusy === 'github' ? (
-                  <Loader2 class="h-4 w-4 animate-spin" />
-                ) : (
-                  <GitHubIcon class="h-4 w-4" />
-                )}{' '}
-                Continuar con GitHub
-              </button>
-            </div>
-            <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
-              <Info class="mt-0.5 h-3 w-3 shrink-0" /> Tu progreso local se fusionará con tu cuenta
-              al iniciar sesión.
-            </p>
-          </div>
-        )}
-      </SectionCard>
-
-      <SectionCard
-        id="appearance"
-        title="Apariencia e idioma"
-        description="Tema e idioma de la interfaz."
-        icon={Languages}
-        open={open.appearance}
-        onToggle={() => toggle('appearance')}
-        badge={
-          <span class="rounded-full bg-base-100/70 px-2.5 py-1 font-mono text-[9px] text-base-content/45">
-            {STAGE_LABEL[stage]}
-          </span>
-        }
-      >
-        <div class="space-y-5">
-          <div>
-            <div class="flex items-center gap-2">
-              <Sun class="h-4 w-4 text-base-content/50" />
-              <h3 class="text-sm font-medium">Tema</h3>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
-              {[
-                { value: 'light' as const, label: 'Claro', icon: Sun, preview: 'bg-[#ffffff]' },
-                { value: 'dark' as const, label: 'Oscuro', icon: Moon, preview: 'bg-[#060606]' },
-              ].map((option) => {
-                const active = state.settings.theme === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => progressStore.setTheme(option.value)}
-                    class={`rounded-2xl p-2 text-left transition ${active ? 'bg-base-100' : 'bg-base-100/40 hover:bg-base-100/70'}`}
-                  >
-                    <span
-                      class={`flex h-14 items-end overflow-hidden rounded-xl ${option.preview} p-2`}
-                    >
-                      <span
-                        class={`h-1.5 w-2/3 rounded-full ${option.value === 'dark' ? 'bg-white/20' : 'bg-black/10'}`}
-                      />
-                    </span>
-                    <span class="mt-2 flex items-center gap-1.5 px-1 pb-1 text-[11px] font-medium">
-                      <option.icon class="h-3.5 w-3.5 text-base-content/40" />
-                      {option.label}
-                      {active && <Check class="ml-auto h-3.5 w-3.5 text-accent" />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div class="rounded-2xl bg-base-100/40 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p class="text-[10px] text-base-content/45">Preparación para inglés</p>
-                <p class="mt-1 font-mono text-[1.6rem] font-medium leading-none tracking-tight">
-                  {language.score}
-                  <span class="text-sm font-normal text-base-content/45"> / 100</span>
-                </p>
-              </div>
-              <span class="rounded-full bg-base-100/70 px-2.5 py-1 font-mono text-[9px] text-base-content/50">
-                {language.nextTarget === null
-                  ? 'Inglés desbloqueado'
-                  : `${nextStageLabel} · ${language.nextTarget}`}
-              </span>
-            </div>
-            <div class="mt-3 h-1 w-full overflow-hidden rounded-full bg-base-content/[0.07]">
-              <div
-                class="h-full rounded-full bg-accent transition-all duration-500"
-                style={{ width: `${Math.min(100, language.score)}%` }}
-              />
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                { label: 'A1–A2', value: `${language.a1Pct}%` },
-                { label: 'Precisión', value: `${language.accuracyPct}%` },
-                { label: 'Ejercicios', value: `${language.exercisePct}%` },
-                { label: 'B1–B2', value: `${language.b1Pct}%` },
-              ].map((metric) => (
-                <div key={metric.label} class="rounded-xl bg-base-100/55 px-2.5 py-2">
-                  <p class="font-mono text-[11px] font-medium">{metric.value}</p>
-                  <p class="mt-0.5 text-[9px] text-base-content/45">{metric.label}</p>
-                </div>
-              ))}
-            </div>
-            <p class="mt-3 text-[10px] leading-relaxed text-base-content/40 line-clamp-2 sm:line-clamp-none">
-              {language.reason}
-            </p>
-          </div>
-
-          <div>
-            <h3 class="text-sm font-medium">Inmersión progresiva</h3>
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
-              {IMMERSION_OPTIONS.map((option) => {
-                const active = state.settings.immersion === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => progressStore.setSettings({ immersion: option.value })}
-                    class={`rounded-2xl p-3.5 text-left transition ${active ? 'bg-base-100' : 'bg-base-100/40 hover:bg-base-100/70'}`}
-                  >
-                    <div class="flex items-center justify-between gap-2">
-                      <span
-                        class={`text-xs font-medium ${active ? 'text-base-content' : 'text-base-content/60'}`}
-                      >
-                        {option.label}
-                      </span>
-                      <span
-                        class={`flex h-4 w-4 items-center justify-center rounded-full ${active ? 'bg-accent text-accent-content' : 'bg-base-300'}`}
-                      >
-                        {active && <Check class="h-2.5 w-2.5" />}
-                      </span>
-                    </div>
-                    <p class="mt-1.5 text-[10px] leading-relaxed text-base-content/45">
-                      {option.description}
-                    </p>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        id="audio"
-        title="Audio y recordatorios"
-        description="Voz y avisos de racha."
-        icon={Volume2}
-        open={open.audio}
-        onToggle={() => toggle('audio')}
-      >
-        <div class="space-y-5">
-          <TtsStudio />
-
-          <div class="space-y-3">
-            <div>
-              <h3 class="flex items-center gap-2 text-sm font-medium">
-                <Bell class="h-4 w-4 shrink-0 text-base-content/50" />
-                Recordatorios de racha
-              </h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
-                Un aviso al día para no perder el hábito.
-              </p>
-            </div>
-
-            <div class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/45">
-              <div class="flex items-center justify-between gap-3 px-3.5 py-3">
-                <div class="min-w-0">
-                  <p class="text-[12px] font-medium">Recordatorio diario</p>
+              <div class="space-y-3">
+                <div>
+                  <h3 class="flex items-center gap-2 text-sm font-medium">
+                    <Bell class="h-4 w-4 shrink-0 text-base-content/50" />
+                    Recordatorios de racha
+                  </h3>
                   <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
-                    {state.settings.reminders.enabled
-                      ? 'Notificación local en la app Android; en web, aviso dentro de la app.'
-                      : 'Actívalo para mantener el hábito.'}
+                    Un aviso al día para no perder el hábito.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={state.settings.reminders.enabled}
-                  aria-label="Activar o desactivar recordatorios"
-                  onClick={() =>
-                    progressStore.setSettings({
-                      reminders: {
-                        ...state.settings.reminders,
-                        enabled: !state.settings.reminders.enabled,
-                      },
-                    })
-                  }
-                  class={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
-                >
-                  <span
-                    class={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
-                  />
-                </button>
-              </div>
 
-              <label
-                class={`flex items-center justify-between gap-3 px-3.5 py-3 transition ${state.settings.reminders.enabled ? '' : 'opacity-50'}`}
-              >
-                <span class="text-[12px] font-medium">Hora del aviso</span>
-                <input
-                  type="time"
-                  value={state.settings.reminders.time}
-                  disabled={!state.settings.reminders.enabled}
-                  onInput={(event) =>
-                    progressStore.setSettings({
-                      reminders: {
-                        ...state.settings.reminders,
-                        time: (event.target as HTMLInputElement).value || '20:00',
-                      },
-                    })
-                  }
-                  class="h-8 rounded-full bg-base-100 px-3 font-mono text-[12px] text-base-content ring-1 ring-base-content/10 disabled:cursor-not-allowed"
-                />
-              </label>
-            </div>
-          </div>
-        </div>
-      </SectionCard>
-
-      {nativeAndroid && (
-        <SectionCard
-          id="permissions"
-          title="Permisos"
-          description="Notificaciones y micrófono."
-          icon={Shield}
-          open={open.permissions}
-          onToggle={() => toggle('permissions')}
-        >
-          <div class="space-y-3">
-            <p class="text-[11px] leading-relaxed text-base-content/55">
-              Si omitiste un permiso, puedes volver a solicitarlo aquí o abrir los ajustes de la
-              app/sistema.
-            </p>
-
-            <div class="rounded-2xl bg-base-100/45 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <Bell class="h-4 w-4 text-base-content/50" />
-                    <h3 class="text-sm font-medium">Notificaciones</h3>
-                  </div>
-                  <p class="mt-1 text-[11px] leading-relaxed text-base-content/45">
-                    Necesarias para recordatorios de racha en Android.
-                  </p>
-                  <p class="mt-1 font-mono text-[10px] text-base-content/40">
-                    Estado:{' '}
-                    {nativeAndroid ? notificationPermission : 'web (no aplica permiso del sistema)'}
-                  </p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleRequestNotificationPermission()}
-                    disabled={permissionBusy !== null}
-                    class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
-                  >
-                    {permissionBusy === 'notifications' ? (
-                      <Loader2 class="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Bell class="h-3.5 w-3.5" />
-                    )}
-                    Solicitar permiso
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void refreshNotificationPermission()}
-                    disabled={permissionBusy !== null}
-                    class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100/70 px-3 text-[11px] font-medium text-base-content/60 transition hover:bg-base-100 hover:text-base-content disabled:opacity-50"
-                  >
-                    <RefreshCw class="h-3.5 w-3.5" /> Actualizar
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-base-100/45 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <Mic class="h-4 w-4 text-base-content/50" />
-                    <h3 class="text-sm font-medium">Micrófono</h3>
-                  </div>
-                  <p class="mt-1 text-[11px] leading-relaxed text-base-content/45">
-                    Necesario para ejercicios de habla/reconocimiento de voz.
-                  </p>
-                  <p class="mt-1 font-mono text-[10px] text-base-content/40">
-                    Estado: {micPermission}
-                  </p>
-                  {micDiagnostic ? (
-                    <p
-                      class="mt-1 max-w-md text-[10px] leading-relaxed text-base-content/50"
-                      role="status"
+                <div class="divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/45">
+                  <div class="flex items-center justify-between gap-3 px-3.5 py-3">
+                    <div class="min-w-0">
+                      <p class="text-[12px] font-medium">Recordatorio diario</p>
+                      <p class="mt-1 text-[11px] leading-relaxed text-base-content/50">
+                        {state.settings.reminders.enabled
+                          ? 'Notificación local en la app Android; en web, aviso dentro de la app.'
+                          : 'Actívalo para mantener el hábito.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={state.settings.reminders.enabled}
+                      aria-label="Activar o desactivar recordatorios"
+                      onClick={() =>
+                        progressStore.setSettings({
+                          reminders: {
+                            ...state.settings.reminders,
+                            enabled: !state.settings.reminders.enabled,
+                          },
+                        })
+                      }
+                      class={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${state.settings.reminders.enabled ? 'bg-accent' : 'bg-base-300'}`}
                     >
-                      {micDiagnostic}
-                    </p>
-                  ) : null}
+                      <span
+                        class={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all ${state.settings.reminders.enabled ? 'left-[22px]' : 'left-0.5'}`}
+                      />
+                    </button>
+                  </div>
+
+                  <label
+                    class={`flex items-center justify-between gap-3 px-3.5 py-3 transition ${state.settings.reminders.enabled ? '' : 'opacity-50'}`}
+                  >
+                    <span class="text-[12px] font-medium">Hora del aviso</span>
+                    <input
+                      type="time"
+                      value={state.settings.reminders.time}
+                      disabled={!state.settings.reminders.enabled}
+                      onInput={(event) =>
+                        progressStore.setSettings({
+                          reminders: {
+                            ...state.settings.reminders,
+                            time: (event.target as HTMLInputElement).value || '20:00',
+                          },
+                        })
+                      }
+                      class="h-8 rounded-full bg-base-100 px-3 font-mono text-[12px] text-base-content ring-1 ring-base-content/10 disabled:cursor-not-allowed"
+                    />
+                  </label>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+              </div>
+            </div>
+          </SectionCard>
+
+          {nativeAndroid && (
+            <SectionCard
+              id="permissions"
+              active={activeSection === 'permissions'}
+              title="Permisos"
+              description="Notificaciones y micrófono."
+              icon={Shield}
+              open={open.permissions}
+              onToggle={() => toggle('permissions')}
+            >
+              <div class="space-y-3">
+                <p class="text-[11px] leading-relaxed text-base-content/55">
+                  Si omitiste un permiso, puedes volver a solicitarlo aquí o abrir los ajustes de la
+                  app/sistema.
+                </p>
+
+                <div class="rounded-2xl bg-base-100/45 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <Bell class="h-4 w-4 text-base-content/50" />
+                        <h3 class="text-sm font-medium">Notificaciones</h3>
+                      </div>
+                      <p class="mt-1 text-[11px] leading-relaxed text-base-content/45">
+                        Necesarias para recordatorios de racha en Android.
+                      </p>
+                      <p class="mt-1 font-mono text-[10px] text-base-content/40">
+                        Estado:{' '}
+                        {nativeAndroid
+                          ? notificationPermission
+                          : 'web (no aplica permiso del sistema)'}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleRequestNotificationPermission()}
+                        disabled={permissionBusy !== null}
+                        class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
+                      >
+                        {permissionBusy === 'notifications' ? (
+                          <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Bell class="h-3.5 w-3.5" />
+                        )}
+                        Solicitar permiso
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void refreshNotificationPermission()}
+                        disabled={permissionBusy !== null}
+                        class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100/70 px-3 text-[11px] font-medium text-base-content/60 transition hover:bg-base-100 hover:text-base-content disabled:opacity-50"
+                      >
+                        <RefreshCw class="h-3.5 w-3.5" /> Actualizar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-base-100/45 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <Mic class="h-4 w-4 text-base-content/50" />
+                        <h3 class="text-sm font-medium">Micrófono</h3>
+                      </div>
+                      <p class="mt-1 text-[11px] leading-relaxed text-base-content/45">
+                        Necesario para ejercicios de habla/reconocimiento de voz.
+                      </p>
+                      <p class="mt-1 font-mono text-[10px] text-base-content/40">
+                        Estado: {micPermission}
+                      </p>
+                      {micDiagnostic ? (
+                        <p
+                          class="mt-1 max-w-md text-[10px] leading-relaxed text-base-content/50"
+                          role="status"
+                        >
+                          {micDiagnostic}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleRequestMicrophonePermission()}
+                        disabled={permissionBusy !== null}
+                        class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
+                      >
+                        {permissionBusy === 'microphone' ? (
+                          <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Mic class="h-3.5 w-3.5" />
+                        )}
+                        Probar / solicitar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleMicDiagnostic()}
+                        disabled={permissionBusy !== null}
+                        class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100/70 px-3 text-[11px] font-medium text-base-content/60 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
+                      >
+                        <RefreshCw class="h-3.5 w-3.5" /> Diagnóstico
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-base-100/45 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <SlidersHorizontal class="h-4 w-4 text-base-content/50" />
+                        <h3 class="text-sm font-medium">Ajustes de la app / sistema</h3>
+                      </div>
+                      <p class="hint-text mt-1">
+                        {nativeAndroid
+                          ? 'Activa aquí los permisos rechazados por Android.'
+                          : 'Revisa los permisos del sitio en tu navegador.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenAppSettings()}
+                      disabled={permissionBusy !== null}
+                      class="flex h-9 items-center gap-1.5 rounded-xl bg-base-content px-3 text-[11px] font-medium text-base-100 transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      {permissionBusy === 'settings' ? (
+                        <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <SlidersHorizontal class="h-3.5 w-3.5" />
+                      )}
+                      Abrir ajustes
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+          )}
+
+          <SectionCard
+            id="about"
+            active={activeSection === 'about'}
+            title="Acerca de la app"
+            description="Versión y novedades."
+            icon={Info}
+            open={open.about}
+            onToggle={() => toggle('about')}
+          >
+            <div class="space-y-3">
+              <div class="rounded-2xl bg-base-100/45 p-4 sm:p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <Sparkles class="h-4 w-4 text-accent" />
+                      <h3 class="text-sm font-medium">Novedades</h3>
+                    </div>
+                    <p class="mt-1 text-[11px] leading-relaxed text-base-content/55">
+                      Versión actual:{' '}
+                      <span class="font-mono font-semibold">{CURRENT_APP_VERSION}</span>
+                    </p>
+                    {import.meta.env.DEV && (
+                      <p class="hint-text mt-1 hidden break-all font-mono sm:block">
+                        {updateManifestUrl
+                          ? `Manifiesto: ${updateManifestUrl}`
+                          : 'Manifiesto no configurado en esta build.'}
+                      </p>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => void handleRequestMicrophonePermission()}
-                    disabled={permissionBusy !== null}
+                    onClick={() => window.dispatchEvent(new CustomEvent(SHOW_CHANGELOG_EVENT))}
+                    class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content"
+                  >
+                    <Sparkles class="h-3.5 w-3.5" />
+                    Ver historial
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-base-100/45 p-4 sm:p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <RefreshCw class="h-4 w-4 text-base-content/60" />
+                      <h3 class="text-sm font-medium">Actualización de la APK</h3>
+                    </div>
+                    <p class="hint-text mt-1">
+                      {nativeAndroid
+                        ? `Versión instalada ${CURRENT_APP_VERSION}. Busca una versión nueva publicada.`
+                        : 'Disponible solo en la app Android instalada.'}
+                    </p>
+                    {updateNote && (
+                      <p
+                        role="status"
+                        class={`mt-1.5 text-[11px] leading-relaxed ${
+                          updateNote.tone === 'error'
+                            ? 'text-error/85'
+                            : updateNote.tone === 'ok'
+                              ? 'text-success/85'
+                              : 'text-accent/85'
+                        }`}
+                      >
+                        {updateNote.text}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCheckAppUpdate()}
+                    disabled={checkingUpdate || !nativeAndroid}
                     class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
                   >
-                    {permissionBusy === 'microphone' ? (
-                      <Loader2 class="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Mic class="h-3.5 w-3.5" />
-                    )}
-                    Probar / solicitar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleMicDiagnostic()}
-                    disabled={permissionBusy !== null}
-                    class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100/70 px-3 text-[11px] font-medium text-base-content/60 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
-                  >
-                    <RefreshCw class="h-3.5 w-3.5" /> Diagnóstico
+                    <RefreshCw class={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                    {checkingUpdate ? 'Buscando…' : 'Buscar actualización'}
                   </button>
                 </div>
               </div>
             </div>
+          </SectionCard>
 
-            <div class="rounded-2xl bg-base-100/45 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <SlidersHorizontal class="h-4 w-4 text-base-content/50" />
-                    <h3 class="text-sm font-medium">Ajustes de la app / sistema</h3>
-                  </div>
-                  <p class="hint-text mt-1">
-                    {nativeAndroid
-                      ? 'Activa aquí los permisos rechazados por Android.'
-                      : 'Revisa los permisos del sitio en tu navegador.'}
-                  </p>
-                </div>
+          <SectionCard
+            id="data"
+            active={activeSection === 'data'}
+            title="Datos"
+            description="Respaldo y reinicio."
+            icon={Download}
+            open={open.data}
+            onToggle={() => toggle('data')}
+          >
+            <div class="space-y-4">
+              <div class="grid gap-2 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={() => void handleOpenAppSettings()}
-                  disabled={permissionBusy !== null}
-                  class="flex h-9 items-center gap-1.5 rounded-xl bg-base-content px-3 text-[11px] font-medium text-base-100 transition hover:opacity-90 disabled:opacity-50"
+                  onClick={exportProgress}
+                  class="flex items-center gap-3 rounded-2xl bg-base-100/50 p-3.5 text-left transition hover:bg-base-100"
                 >
-                  {permissionBusy === 'settings' ? (
-                    <Loader2 class="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <SlidersHorizontal class="h-3.5 w-3.5" />
-                  )}
-                  Abrir ajustes
+                  <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-base-100/70 text-base-content/50">
+                    <Download class="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span class="block text-xs font-medium">Exportar progreso</span>
+                    <span class="mt-0.5 hidden text-[10px] text-base-content/45 sm:block">
+                      Descarga un JSON de respaldo
+                    </span>
+                  </span>
                 </button>
+                <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-base-100/50 p-3.5 text-left transition hover:bg-base-100">
+                  <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-base-100/70 text-base-content/50">
+                    <Upload class="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span class="block text-xs font-medium">Importar progreso</span>
+                    <span class="mt-0.5 hidden text-[10px] text-base-content/45 sm:block">
+                      Restaura un respaldo exportado
+                    </span>
+                  </span>
+                  <input
+                    type="file"
+                    accept="application/json"
+                    class="sr-only"
+                    onChange={importProgress}
+                  />
+                </label>
               </div>
-            </div>
-          </div>
-        </SectionCard>
-      )}
 
-      <SectionCard
-        id="about"
-        title="Acerca de la app"
-        description="Versión y novedades."
-        icon={Info}
-        open={open.about}
-        onToggle={() => toggle('about')}
-      >
-        <div class="space-y-3">
-          <div class="rounded-2xl bg-base-100/45 p-4 sm:p-5">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <Sparkles class="h-4 w-4 text-accent" />
-                  <h3 class="text-sm font-medium">Novedades</h3>
-                </div>
-                <p class="mt-1 text-[11px] leading-relaxed text-base-content/55">
-                  Versión actual: <span class="font-mono font-semibold">{CURRENT_APP_VERSION}</span>
-                </p>
-                {import.meta.env.DEV && (
-                  <p class="hint-text mt-1 hidden break-all font-mono sm:block">
-                    {updateManifestUrl
-                      ? `Manifiesto: ${updateManifestUrl}`
-                      : 'Manifiesto no configurado en esta build.'}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent(SHOW_CHANGELOG_EVENT))}
-                class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content"
-              >
-                <Sparkles class="h-3.5 w-3.5" />
-                Ver historial
-              </button>
-            </div>
-          </div>
-
-          <div class="rounded-2xl bg-base-100/45 p-4 sm:p-5">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <RefreshCw class="h-4 w-4 text-base-content/60" />
-                  <h3 class="text-sm font-medium">Actualización de la APK</h3>
-                </div>
-                <p class="hint-text mt-1">
-                  {nativeAndroid
-                    ? `Versión instalada ${CURRENT_APP_VERSION}. Busca una versión nueva publicada.`
-                    : 'Disponible solo en la app Android instalada.'}
-                </p>
-                {updateNote && (
-                  <p
-                    role="status"
-                    class={`mt-1.5 text-[11px] leading-relaxed ${
-                      updateNote.tone === 'error'
-                        ? 'text-error/85'
-                        : updateNote.tone === 'ok'
-                          ? 'text-success/85'
-                          : 'text-accent/85'
-                    }`}
+              <div class="rounded-2xl bg-error/[0.055] p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 class="text-sm font-medium text-error/90">Zona de riesgo</h3>
+                    <p class="mt-1 hidden text-[11px] leading-relaxed text-base-content/45 sm:block">
+                      Borra progreso, logros, racha y slang guardado de este navegador.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    class="btn btn-ghost btn-sm h-9 gap-1.5 rounded-xl bg-error/10 px-3 text-error hover:bg-error/15"
                   >
-                    {updateNote.text}
-                  </p>
-                )}
+                    <RotateCcw class="h-3.5 w-3.5" />
+                    Reiniciar progreso
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleCheckAppUpdate()}
-                disabled={checkingUpdate || !nativeAndroid}
-                class="flex h-9 items-center gap-1.5 rounded-xl bg-base-100 px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-200 hover:text-base-content disabled:opacity-50"
-              >
-                <RefreshCw class={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
-                {checkingUpdate ? 'Buscando…' : 'Buscar actualización'}
-              </button>
             </div>
-          </div>
+          </SectionCard>
         </div>
-      </SectionCard>
-
-      <SectionCard
-        id="data"
-        title="Datos"
-        description="Respaldo y reinicio."
-        icon={Download}
-        open={open.data}
-        onToggle={() => toggle('data')}
-      >
-        <div class="space-y-4">
-          <div class="grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={exportProgress}
-              class="flex items-center gap-3 rounded-2xl bg-base-100/50 p-3.5 text-left transition hover:bg-base-100"
-            >
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-base-100/70 text-base-content/50">
-                <Download class="h-4 w-4" />
-              </span>
-              <span>
-                <span class="block text-xs font-medium">Exportar progreso</span>
-                <span class="mt-0.5 hidden text-[10px] text-base-content/45 sm:block">
-                  Descarga un JSON de respaldo
-                </span>
-              </span>
-            </button>
-            <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-base-100/50 p-3.5 text-left transition hover:bg-base-100">
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-base-100/70 text-base-content/50">
-                <Upload class="h-4 w-4" />
-              </span>
-              <span>
-                <span class="block text-xs font-medium">Importar progreso</span>
-                <span class="mt-0.5 hidden text-[10px] text-base-content/45 sm:block">
-                  Restaura un respaldo exportado
-                </span>
-              </span>
-              <input
-                type="file"
-                accept="application/json"
-                class="sr-only"
-                onChange={importProgress}
-              />
-            </label>
-          </div>
-
-          <div class="rounded-2xl bg-error/[0.055] p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h3 class="text-sm font-medium text-error/90">Zona de riesgo</h3>
-                <p class="mt-1 hidden text-[11px] leading-relaxed text-base-content/45 sm:block">
-                  Borra progreso, logros, racha y slang guardado de este navegador.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(true)}
-                class="btn btn-ghost btn-sm h-9 gap-1.5 rounded-xl bg-error/10 px-3 text-error hover:bg-error/15"
-              >
-                <RotateCcw class="h-3.5 w-3.5" />
-                Reiniciar progreso
-              </button>
-            </div>
-          </div>
-        </div>
-      </SectionCard>
+      </div>
 
       <ResponsiveDialog
         open={confirmReset}
