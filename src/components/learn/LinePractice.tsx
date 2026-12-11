@@ -1,4 +1,4 @@
-import { Check, PenLine, X } from 'lucide-preact'
+import { Check, Mic, PenLine, Volume2, X } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import type { VideoCue } from '../../data/learningResources'
 import { tAction } from '../../lib/i18n'
@@ -20,6 +20,8 @@ function normalize(text: string): string {
 export default function LinePractice({ cue, stage }: Props) {
   const [value, setValue] = useState('')
   const [status, setStatus] = useState<'idle' | 'right' | 'wrong'>('idle')
+  const [listening, setListening] = useState(false)
+  const [score, setScore] = useState<number | null>(null)
 
   const phrase = cue?.highlight?.[0]?.trim() ?? ''
   const prompt = useMemo(() => {
@@ -32,6 +34,7 @@ export default function LinePractice({ cue, stage }: Props) {
   useEffect(() => {
     setValue('')
     setStatus('idle')
+    setScore(null)
   }, [cue?.start])
 
   if (!cue || !phrase) return null
@@ -39,6 +42,23 @@ export default function LinePractice({ cue, stage }: Props) {
   function check() {
     if (!value.trim()) return
     setStatus(normalize(value) === normalize(phrase) ? 'right' : 'wrong')
+  }
+
+  async function repeat() {
+    if (!cue || listening) return
+    setListening(true)
+    setScore(null)
+    try {
+      const { recognizeOnce, speechMatchScore } = await import('../../lib/speech')
+      const result = await recognizeOnce()
+      if (result.supported) {
+        setScore(Math.round(speechMatchScore(cue.en, result.transcript) * 100))
+      }
+    } catch {
+      setScore(null)
+    } finally {
+      setListening(false)
+    }
   }
 
   return (
@@ -51,6 +71,32 @@ export default function LinePractice({ cue, stage }: Props) {
         {prompt}
       </p>
       {cue.es && <p class="mt-1 text-[11px] text-base-content/50">{cue.es}</p>}
+      <div class="mt-2 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-speak={cue.en}
+          aria-label="Escuchar línea"
+          class="inline-flex h-8 items-center gap-1.5 rounded-full bg-base-100 px-3 text-[11px] text-base-content/65 transition hover:text-base-content"
+        >
+          <Volume2 class="h-3.5 w-3.5" /> Escuchar
+        </button>
+        <button
+          type="button"
+          onClick={() => void repeat()}
+          disabled={listening}
+          aria-label="Repetir con micrófono"
+          class={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] transition ${
+            listening ? 'bg-error/12 text-error' : 'bg-accent/12 text-accent hover:bg-accent/20'
+          }`}
+        >
+          <Mic class="h-3.5 w-3.5" /> {listening ? 'Escuchando…' : 'Repetir'}
+        </button>
+        {score !== null && (
+          <span class={`font-mono text-[11px] ${score >= 72 ? 'text-success' : 'text-warning'}`}>
+            {score}% parecido
+          </span>
+        )}
+      </div>
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <input
           type="text"

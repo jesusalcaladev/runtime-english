@@ -39,4 +39,12 @@ describe('LinePractice', () => {
     )
     expect(container.textContent).toBe('')
   })
+
+  it('offers listen and repeat actions for the active line', () => {
+    render(<LinePractice cue={cue} stage="es" />)
+    expect(screen.getByRole('button', { name: 'Escuchar línea' }).getAttribute('data-speak')).toBe(
+      cue.en,
+    )
+    expect(screen.getByRole('button', { name: 'Repetir con micrófono' })).toBeTruthy()
+  })
 })
