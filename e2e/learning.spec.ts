@@ -173,6 +173,46 @@ test.describe('learning loop', () => {
   })
 })
 
+test.describe('today plan', () => {
+  test('suggests speaking practice until it is done', async ({ page }) => {
+    await page.addInitScript(() => {
+      // Only seed the first load: later navigations must keep what the app saved.
+      if (localStorage.getItem('runtimeenglish_v3')) return
+      localStorage.setItem(
+        'runtimeenglish_v3',
+        JSON.stringify({
+          settings: {
+            onboarded: true,
+            plan: {
+              dailyMinutes: 30,
+              dailyExercises: 8,
+              weeklySessions: 4,
+              weeklyExercises: 30,
+              monthlySessions: 16,
+              monthlyExercises: 110,
+              focus: 'all',
+              level: 'A1',
+            },
+          },
+        }),
+      )
+      localStorage.setItem('runtimeenglish_changelog_seen_v1', '999.0.0')
+    })
+
+    await page.goto('/index.html')
+    await expect(page.getByRole('link', { name: /Standup en voz alta/ })).toBeVisible()
+
+    await page.goto('/standup.html')
+    await page
+      .getByRole('textbox', { name: 'Tu standup' })
+      .fill('Yesterday I shipped a fix. Today I will review PRs. No blockers.')
+    await page.getByRole('button', { name: /Revisar standup/ }).click()
+
+    await page.goto('/index.html')
+    await expect(page.getByRole('link', { name: /Standup en voz alta/ })).toHaveCount(0)
+  })
+})
+
 test.describe('standup drill', () => {
   test('checks a standup and reports the missing section', async ({ page }) => {
     await page.goto('/standup.html')

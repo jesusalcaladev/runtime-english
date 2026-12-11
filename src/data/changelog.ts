@@ -86,6 +86,10 @@ export const CHANGELOG: ChangelogRelease[] = [
         text: 'Tu progreso recuerda la práctica oral: entrevistas (con palabras por minuto y muletillas), revisiones de standup y cobertura del explain-back, con panel propio en Progreso y sincronización entre dispositivos.',
       },
       {
+        kind: 'improvement',
+        text: 'El plan del día usa esa memoria: si llevas tres días sin practicar en voz alta te propone un simulacro de entrevista (si tu objetivo son entrevistas) o un standup, con prioridad sobre el refuerzo.',
+      },
+      {
         kind: 'feature',
         text: 'Certificado: el botón descarga un PDF que reproduce exactamente la hoja que ves (captura real en A4 apaisado, con el QR de verificación legible), en vez de abrir el diálogo de imprimir.',
       },

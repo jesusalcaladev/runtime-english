@@ -5,7 +5,7 @@ import { getSessionMinutes } from './sessionTime'
 import { getConsistencyStats } from './studyPlan'
 import type { Level } from './types'
 
-export type TodayStepKind = 'review' | 'weak' | 'lesson'
+export type TodayStepKind = 'review' | 'weak' | 'lesson' | 'speaking'
 
 export interface TodayStep {
   id: string
@@ -30,6 +30,9 @@ export interface TodayPlanOptions {
 
 const MAX_STEPS = 3
 const DEFAULT_MINUTES = 15
+const DAY_MS = 86_400_000
+/** Without any oral practice for this long, the plan suggests some. */
+const SPEAKING_STALE_DAYS = 3
 
 function sessionMinutes(sessionId: string): number {
   const entry = ALL_SESSIONS.find((item) => item.session.id === sessionId)
@@ -53,6 +56,28 @@ export function getTodayPlan(state: ProgressState, options: TodayPlanOptions = {
   const budget = Math.min(60, Math.max(5, plan?.dailyMinutes ?? DEFAULT_MINUTES))
   const consistency = getConsistencyStats(state)
 
+  // Speaking memory: the plan nudges oral practice when it has been idle.
+  const lastSpeaking = (state.speaking ?? []).reduce((last, event) => Math.max(last, event.at), 0)
+  const speakingDue = lastSpeaking === 0 || now - lastSpeaking >= SPEAKING_STALE_DAYS * DAY_MS
+  const interviewGoal = state.settings.goal === 'interviews'
+  const speakingStep: TodayStep = interviewGoal
+    ? {
+        id: 'speaking-interview',
+        kind: 'speaking',
+        title: 'Simulacro de entrevista',
+        detail: '5 preguntas con rúbrica',
+        href: '/interview',
+        minutes: 6,
+      }
+    : {
+        id: 'speaking-standup',
+        kind: 'speaking',
+        title: 'Standup en voz alta',
+        detail: 'Ayer · hoy · bloqueos',
+        href: '/standup',
+        minutes: 3,
+      }
+
   const steps: TodayStep[] = []
 
   if (queue.length > 0) {
@@ -71,7 +96,10 @@ export function getTodayPlan(state: ProgressState, options: TodayPlanOptions = {
     })
   }
 
-  if (weak && weak.weakness >= 0.35) {
+  // With interview preparation as the goal, the speaking drill goes first.
+  if (speakingDue && interviewGoal) steps.push(speakingStep)
+
+  if (weak && weak.weakness >= 0.35 && !(speakingDue && interviewGoal)) {
     steps.push({
       id: `weak-${weak.skill}`,
       kind: 'weak',
@@ -94,6 +122,9 @@ export function getTodayPlan(state: ProgressState, options: TodayPlanOptions = {
     href: `/session/${recommendation.slug}`,
     minutes: lessonMinutes,
   })
+
+  // Otherwise the oral drill is the last optional step (when the budget fits).
+  if (speakingDue && !interviewGoal) steps.push(speakingStep)
 
   // The first step always fits; later steps only when the budget allows them.
   const capped: TodayStep[] = []

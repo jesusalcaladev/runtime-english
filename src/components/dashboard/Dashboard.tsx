@@ -12,6 +12,7 @@ import {
   Layers,
   Lightbulb,
   MessagesSquare,
+  Mic,
   Play,
   RotateCcw,
   Sparkles,
@@ -263,7 +264,13 @@ export default function Dashboard({
               <div class="mt-4 space-y-1">
                 {today.steps.map((step, index) => {
                   const Icon =
-                    step.kind === 'review' ? RotateCcw : step.kind === 'weak' ? Target : Play
+                    step.kind === 'review'
+                      ? RotateCcw
+                      : step.kind === 'weak'
+                        ? Target
+                        : step.kind === 'speaking'
+                          ? Mic
+                          : Play
                   const primary = index === 0
                   const done = todayDone.includes(step.id)
                   return (
@@ -318,18 +325,10 @@ export default function Dashboard({
                     </div>
                   )
                 })}
-                <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
-                  <span>
-                    Hoy {today.done.exercises}/{today.done.target} ejercicios ·{' '}
-                    {today.steps.filter((step) => todayDone.includes(step.id)).length}/
-                    {today.steps.length} pasos · ~{today.minutes} min
-                  </span>
-                  <a
-                    href={route('/standup')}
-                    class="font-sans font-medium text-accent/70 transition hover:text-accent"
-                  >
-                    Standup en voz alta →
-                  </a>
+                <p class="px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
+                  Hoy {today.done.exercises}/{today.done.target} ejercicios ·{' '}
+                  {today.steps.filter((step) => todayDone.includes(step.id)).length}/
+                  {today.steps.length} pasos · ~{today.minutes} min
                 </p>
               </div>
             </div>
