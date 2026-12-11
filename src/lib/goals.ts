@@ -56,6 +56,7 @@ const INTERVIEWS = new Set([
   'escritura-ejecutiva',
   'stakeholders-y-traduccion-tecnica',
   'system-design-bajo-presion',
+  'depuracion-en-vivo-bajo-presion',
 ])
 
 const WORK = new Set([

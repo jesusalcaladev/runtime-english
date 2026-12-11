@@ -667,5 +667,208 @@ export const m9: Module = {
         },
       ],
     },
+    {
+      id: 'm9-l4',
+      slug: 'depuracion-en-vivo-bajo-presion',
+      title: 'Depuración en vivo bajo presión',
+      step: 'B2 · Paso 9.4',
+      cefr: 'B2',
+      summary:
+        'Investiga un bug en voz alta: reproduce, acota, propone hipótesis y comunica el arreglo.',
+      objectives: [
+        'Reproducir y acotar un bug antes de tocar código.',
+        'Explicar hipótesis y evidencia en voz alta.',
+        'Comunicar el impacto y el arreglo a un entrevistador.',
+      ],
+      pronunciation:
+        'I can reproduce it locally, and the logs point to a timeout in the cache layer.',
+      blocks: [
+        {
+          type: 'callout',
+          tone: 'info',
+          title: 'Antes de esta lección',
+          body: 'Requiere el vocabulario de incidentes de m9-l2 y la estructura de respuesta de m9-l3. Aquí practicas producción real: hablar, escribir, roleplay y follow-ups ramificados.',
+        },
+        {
+          type: 'technique',
+          name: 'Depura en voz alta (4 pasos)',
+          desc: 'Reproduce (datos y entorno), acota (logs, métricas, bisect), formula una hipótesis (una a la vez) y verifica (un test que falla antes y pasa después). Cierra con impacto y prevención.',
+        },
+        {
+          type: 'phrases',
+          title: 'Frases para depurar en una entrevista',
+          items: [
+            {
+              en: 'I can reproduce it locally with the same payload.',
+              es: 'Puedo reproducirlo en local con el mismo payload.',
+            },
+            {
+              en: 'The logs point to a timeout in the cache layer.',
+              es: 'Los logs apuntan a un timeout en la capa de caché.',
+            },
+            {
+              en: 'My hypothesis is that the retry doubles the load.',
+              es: 'Mi hipótesis es que el reintento duplica la carga.',
+            },
+            {
+              en: 'Let me verify that with a failing test first.',
+              es: 'Déjame verificarlo con un test que falle primero.',
+            },
+          ],
+        },
+        {
+          type: 'vocab',
+          title: 'Vocabulario de depuración',
+          items: [
+            {
+              en: 'reproduce',
+              es: 'reproducir el fallo',
+              example: 'I can reproduce it with a 10 MB payload.',
+            },
+            {
+              en: 'root cause',
+              es: 'causa raíz',
+              example: 'The root cause was a missing timeout.',
+            },
+            {
+              en: 'stack trace',
+              es: 'traza del error',
+              example: 'The stack trace points to the retry helper.',
+            },
+            {
+              en: 'bisect',
+              es: 'bisecar para encontrar el cambio que rompió algo',
+              example: 'I bisected the last ten commits.',
+            },
+            {
+              en: 'flaky',
+              es: 'intermitente / inestable',
+              example: 'The test is flaky under parallel load.',
+            },
+            {
+              en: 'regression',
+              es: 'regresión',
+              example: 'This is a regression from the last release.',
+            },
+          ],
+        },
+        {
+          type: 'table',
+          title: 'Qué decir en cada fase',
+          columns: ['Fase', 'Qué dices', 'Ejemplo'],
+          rows: [
+            ['Reproducir', 'Datos y entorno', 'It only fails with a 10 MB payload.'],
+            ['Acotar', 'Evidencia', 'The p99 latency jumps after the deploy.'],
+            ['Arreglar', 'Hipótesis y test', 'I will write a failing test first.'],
+          ],
+        },
+      ],
+      exercises: [
+        {
+          id: 'm9-l4-e1',
+          type: 'choice',
+          prompt: 'El bug solo ocurre en producción. ¿Qué haces primero?',
+          options: [
+            'Reproducirlo o acotarlo con logs y métricas',
+            'Reescribir el módulo entero',
+            'Hacer un deploy a ciegas',
+            'Ignorarlo si nadie se ha quejado',
+          ],
+          answer: 0,
+          explanation:
+            'Primero evidencia: reproduce o acota. Sin eso, cualquier cambio es una apuesta.',
+        },
+        {
+          id: 'm9-l4-e2',
+          type: 'builder',
+          prompt: "Construye: 'Puedo reproducirlo en local con los mismos datos.'",
+          words: ['I can', 'reproduce it locally', 'with the same', 'payload.'],
+          answer: 'I can reproduce it locally with the same payload.',
+          explanation:
+            "'I can + verbo base' para capacidad, y 'with the same payload' describe las condiciones.",
+        },
+        {
+          id: 'm9-l4-e3',
+          type: 'dialogue-branch',
+          prompt: 'El entrevistador pregunta por el siguiente paso. ¿Qué respondes?',
+          context: 'Investigas un bug intermitente en un endpoint de pagos bajo carga.',
+          steps: [
+            {
+              speaker: 'Maya',
+              line: 'The error is intermittent. Where do you start?',
+              choices: [
+                {
+                  en: 'I would check the logs and metrics for the failing requests, then try to reproduce it.',
+                  correct: true,
+                  feedback: 'Evidencia primero y después reproducción.',
+                },
+                {
+                  en: 'I would restart the server and hope it goes away.',
+                  correct: false,
+                  feedback: 'Reiniciar oculta el problema; busca la causa.',
+                },
+              ],
+            },
+            {
+              speaker: 'Maya',
+              line: 'You found a timeout in the cache. What now?',
+              choices: [
+                {
+                  en: 'I would write a failing test, then check whether the retry doubles the load.',
+                  correct: true,
+                  feedback: 'Hipótesis comprobable y test primero.',
+                },
+                {
+                  en: 'I would remove the cache in production right away.',
+                  correct: false,
+                  feedback: 'Cambiar producción sin evidencia es arriesgado.',
+                },
+              ],
+            },
+          ],
+          explanation:
+            'En una entrevista valoran que muestres evidencia, hipótesis y un test antes del arreglo.',
+        },
+        {
+          id: 'm9-l4-e4',
+          type: 'speak',
+          prompt: 'Explica en voz alta cómo acotarías un bug intermitente (30-45 s).',
+          answer:
+            'I would check the logs and metrics first, then reproduce it locally with the same payload.',
+          accept: [
+            'I would look at the logs and metrics first, then try to reproduce it with the same data.',
+          ],
+          hint: 'Usa: "First I would...", "My hypothesis is...", "Then I would verify it..."',
+          explanation: 'Una respuesta clara ordena evidencia, hipótesis y verificación.',
+        },
+        {
+          id: 'm9-l4-e5',
+          type: 'roleplay',
+          prompt: 'Responde al entrevistador.',
+          scenario: 'Entrevista backend: un endpoint de pagos falla bajo carga.',
+          goal: 'Explicar el impacto y proponer el siguiente paso con evidencia.',
+          answer:
+            'The impact is failed payments, so I would first check the error rate and roll back if it keeps growing.',
+          accept: [
+            'The impact is failed payments, so I would check the error rate first and roll back if needed.',
+          ],
+          hint: 'Impacto → evidencia → decisión.',
+          explanation:
+            'Comunicar impacto y una decisión clara es lo que espera un entrevistador senior.',
+        },
+        {
+          id: 'm9-l4-e6',
+          type: 'write',
+          prompt: 'Escribe el resumen del incidente: causa raíz, arreglo y prevención.',
+          answer:
+            'The root cause was a cache timeout under load. I added a retry limit and a test, and we will alert on p99 latency.',
+          accept: [
+            'The root cause was a cache timeout. I added a retry limit and a test, and we will alert on p99 latency.',
+          ],
+          hint: 'Tres frases: causa → arreglo → prevención.',
+          explanation: 'Un buen cierre conecta causa raíz, arreglo y prevención.',
+        },
+      ],
+    },
   ],
 }
