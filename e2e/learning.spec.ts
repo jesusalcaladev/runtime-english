@@ -54,6 +54,32 @@ test.describe('dashboard stability', () => {
   })
 })
 
+test.describe('onboarding', () => {
+  test('walks a new learner from the landing to the dashboard', async ({ page }) => {
+    await page.goto('/index.html')
+    await expect(page.getByText('Matrícula')).toBeVisible()
+
+    await page.getByLabel('Tu nombre (opcional)').fill('Nova')
+    await page.getByRole('button', { name: 'Continuar' }).click()
+
+    for (let question = 0; question < 4; question += 1) {
+      await page.locator(`[data-diag-option="${question}"]`).first().click()
+    }
+    await expect(page.getByText(/Nivel estimado:/)).toBeVisible()
+    await page.getByRole('button', { name: 'Continuar' }).click()
+
+    await page.getByRole('button', { name: /Ruta completa/ }).click()
+    await page.getByRole('button', { name: 'Ver mi plan' }).click()
+    await page.getByRole('button', { name: 'Empezar con mi plan' }).click()
+
+    await expect(page.getByText(/^Hola, Nova/)).toBeVisible()
+    await expect(page.getByText('Matrícula')).toBeHidden()
+    expect(
+      await page.evaluate(() => localStorage.getItem('runtimeenglish_onboarding_draft_v1')),
+    ).toBeNull()
+  })
+})
+
 test.describe('video library', () => {
   test('opens a video and searches its transcript', async ({ page }) => {
     await page.goto('/learn.html')

@@ -38,6 +38,11 @@ interface Props {
   onProgressChange?: () => void
 }
 
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 export default function VideoLab({ lesson, onProgressChange }: Props) {
   const stage = useUiStage()
   const progress = useProgress()
@@ -207,11 +212,6 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
 
   const activeCue = lesson.cues[activeIndex] ?? null
   const youtubeUrl = `https://www.youtube.com/watch?v=${lesson.youtubeId}`
-  const progressPct = Math.min(
-    100,
-    Math.round((Math.max(time, saved?.position ?? 0) / Math.max(lesson.durationSeconds, 1)) * 100),
-  )
-
   return (
     <section class="rounded-3xl bg-base-200/60 p-4 ring-1 ring-base-content/[0.04] sm:p-5">
       <div class="flex items-start justify-between gap-2">
@@ -293,7 +293,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
       </p>
 
       <div
-        class="mt-3 flex gap-1 overflow-x-auto rounded-xl bg-base-200/70 p-1 lg:hidden"
+        class="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 mt-3 flex gap-1 overflow-x-auto rounded-xl bg-base-200/95 p-1 backdrop-blur lg:hidden"
         role="tablist"
         aria-label="Actividades del video"
       >
@@ -390,14 +390,23 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
-            <div class="h-1 flex-1 overflow-hidden rounded-full bg-base-300">
-              <div
-                class="h-full rounded-full bg-accent transition-[width] duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <span class="font-mono text-[10px] text-base-content/40">{progressPct}%</span>
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 shrink-0 text-right font-mono text-[9px] text-base-content/35">
+              {formatClock(time)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, Math.floor(lesson.durationSeconds))}
+              step={1}
+              value={Math.min(Math.floor(time), Math.floor(lesson.durationSeconds))}
+              onInput={(event) => seekTo(Number((event.target as HTMLInputElement).value))}
+              aria-label="Posición del video"
+              class="range range-xs flex-1 accent-accent"
+            />
+            <span class="w-8 shrink-0 font-mono text-[9px] text-base-content/35">
+              {formatClock(lesson.durationSeconds)}
+            </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-1">

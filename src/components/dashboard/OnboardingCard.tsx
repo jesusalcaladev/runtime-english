@@ -1,10 +1,12 @@
 import { ArrowRight, Check, ClipboardCheck, Sparkles, Target } from 'lucide-preact'
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { useUiStage } from '../../hooks/useUiStage'
 import type { LearningGoal } from '../../lib/goals'
 import { tAction } from '../../lib/i18n'
 import { type DiagnosticResult, progressStore } from '../../lib/progress'
 import { recommendPlan, toStudyPlan } from '../../lib/studyPlan'
+import { emitToast } from '../../lib/toast'
+import { burstConfetti } from '../exercise/runner/utils'
 import Mascot from '../ui/Mascot'
 
 type Step = 1 | 2 | 3 | 4
@@ -66,12 +68,53 @@ const GOALS: { id: LearningGoal; label: string; desc: string }[] = [
   { id: 'all', label: 'Ruta completa', desc: 'Ruta equilibrada A1–B2' },
 ]
 
+/** Half-finished enrollment survives a reload. */
+const DRAFT_KEY = 'runtimeenglish_onboarding_draft_v1'
+
+type Draft = { step: Step; name: string; answers: number[]; goal: LearningGoal }
+
+function readDraft(): Draft | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const value = JSON.parse(raw) as Partial<Draft>
+    const step = value.step === 2 || value.step === 3 || value.step === 4 ? value.step : 1
+    const answers =
+      Array.isArray(value.answers) && value.answers.length === DIAG_QUESTIONS.length
+        ? value.answers.map((n) => (typeof n === 'number' ? n : -1))
+        : Array(DIAG_QUESTIONS.length).fill(-1)
+    const goal =
+      value.goal === 'daily' || value.goal === 'interviews' || value.goal === 'work'
+        ? value.goal
+        : 'all'
+    return {
+      step,
+      name: typeof value.name === 'string' ? value.name : '',
+      answers,
+      goal,
+    }
+  } catch {
+    return null
+  }
+}
+
 export default function OnboardingCard({ compact = false }: { compact?: boolean }) {
   const stage = useUiStage()
-  const [step, setStep] = useState<Step>(1)
-  const [name, setName] = useState('')
-  const [answers, setAnswers] = useState<number[]>(Array(DIAG_QUESTIONS.length).fill(-1))
-  const [goal, setGoal] = useState<LearningGoal>('all')
+  const [draft] = useState(readDraft)
+  const [step, setStep] = useState<Step>(draft?.step ?? 1)
+  const [name, setName] = useState(draft?.name ?? '')
+  const [answers, setAnswers] = useState<number[]>(
+    draft?.answers ?? Array(DIAG_QUESTIONS.length).fill(-1),
+  )
+  const [goal, setGoal] = useState<LearningGoal>(draft?.goal ?? 'all')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, name, answers, goal }))
+    } catch {}
+  }, [step, name, answers, goal])
 
   const diagScore = useMemo(() => {
     const max = DIAG_QUESTIONS.length * 3
@@ -87,6 +130,12 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
   const planRec = useMemo(() => recommendPlan(goal, diagnostic), [goal, diagScore])
 
   const diagComplete = answers.every((a) => a >= 0)
+  const answeredCount = answers.filter((a) => a >= 0).length
+  const partialScore = useMemo(() => {
+    if (answeredCount === 0) return 0
+    const got = answers.reduce((sum, a, i) => (a >= 0 ? sum + DIAG_QUESTIONS[i].points[a] : sum), 0)
+    return Math.round((got / (answeredCount * 3)) * 100)
+  }, [answers, answeredCount])
 
   function finish() {
     progressStore.setSettings({
@@ -96,7 +145,12 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
       diagnostic,
       plan: toStudyPlan(planRec),
       planIntroDismissed: false,
-    } as any)
+    })
+    try {
+      window.localStorage.removeItem(DRAFT_KEY)
+    } catch {}
+    emitToast('Tu plan está listo. ¡A aprender!', 'success')
+    burstConfetti()
   }
 
   return (
@@ -110,7 +164,10 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
           <p class="mono-label flex items-center gap-2 text-accent/90">
             <Sparkles class="h-3.5 w-3.5" /> Matrícula
           </p>
-          <div class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-2.5 py-1 text-[10px] font-medium text-base-content/60">
+          <div
+            aria-live="polite"
+            class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-2.5 py-1 text-[10px] font-medium text-base-content/60"
+          >
             Paso {step} de 4
           </div>
         </div>
@@ -129,12 +186,23 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <Mascot mood="idle" size="sm" lines={[tAction(stage, 'mascotWelcome')]} />
-            <div class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-3 py-1.5 text-[11px] font-medium text-base-content/60">
+            <div
+              aria-live="polite"
+              class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-3 py-1.5 text-[11px] font-medium text-base-content/60"
+            >
               Paso {step} de 4
             </div>
           </div>
         </div>
       )}
+
+      <div class="mt-3 flex gap-1" aria-hidden="true">
+        {([1, 2, 3, 4] as const).map((n) => (
+          <span
+            class={`h-1 flex-1 rounded-full transition ${n <= step ? 'bg-accent' : 'bg-base-content/10'}`}
+          />
+        ))}
+      </div>
 
       {step === 1 && (
         <div class="mt-5 space-y-4">
@@ -179,6 +247,7 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
                       <button
                         key={oi}
                         type="button"
+                        data-diag-option={qi}
                         onClick={() =>
                           setAnswers((prev) => {
                             const n = [...prev]
@@ -196,6 +265,14 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
               </div>
             ))}
           </div>
+          {!diagComplete && answeredCount >= 2 && (
+            <p class="text-[11px] text-base-content/50">
+              Nivel estimado hasta ahora:{' '}
+              <span class="font-mono font-semibold text-accent">
+                {levelFromScore(partialScore)}
+              </span>
+            </p>
+          )}
           {diagComplete && (
             <div class="rounded-2xl bg-accent/10 px-4 py-3 text-sm">
               Nivel estimado: <span class="font-mono font-semibold text-accent">{diagLevel}</span>{' '}
