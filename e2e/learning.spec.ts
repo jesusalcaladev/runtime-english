@@ -95,6 +95,26 @@ test.describe('learning loop', () => {
   })
 })
 
+test.describe('interview simulator', () => {
+  test('answers one question and produces a rubric report', async ({ page }) => {
+    await page.goto('/interview.html')
+    await page.getByRole('button', { name: /Empezar simulacro/ }).click()
+    await expect(page.getByText(/Pregunta 1 \//)).toBeVisible()
+
+    await page
+      .getByRole('textbox', { name: 'Tu respuesta' })
+      .fill(
+        'Last month the API was failing under load. I profiled the queries and added a cache. As a result, latency dropped 40%.',
+      )
+    await page.getByRole('button', { name: /Enviar respuesta/ }).click()
+    await expect(page.getByText(/Pregunta 2 \//)).toBeVisible()
+
+    await page.getByRole('button', { name: /Terminar ahora/ }).click()
+    await expect(page.getByText('Informe del simulacro')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Repetir simulacro/ })).toBeVisible()
+  })
+})
+
 test.describe('onboarding', () => {
   test('walks a new learner from the landing to the dashboard', async ({ page }) => {
     await page.goto('/index.html')

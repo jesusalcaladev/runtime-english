@@ -11,6 +11,7 @@ const staticPaths = [
   '/settings',
   '/certificate',
   '/progress',
+  '/interview',
   '/verify',
 ]
 

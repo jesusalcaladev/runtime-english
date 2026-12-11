@@ -292,12 +292,17 @@ export default function ProgressView() {
             <li>Retención: {readiness.retentionRate}%</li>
             {readiness.weakest && <li>Punto débil: {readiness.weakest.label}</li>}
           </ul>
-          <a
-            href={route('/practice?mode=interview')}
-            class="mt-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-accent/90 hover:text-accent"
-          >
-            Practicar entrevista →
-          </a>
+          <div class="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium">
+            <a href={route('/interview')} class="text-accent/90 hover:text-accent">
+              Simulacro con rúbrica →
+            </a>
+            <a
+              href={route('/practice?mode=interview')}
+              class="text-base-content/45 hover:text-base-content/70"
+            >
+              Practicar ejercicios →
+            </a>
+          </div>
         </Panel>
       </div>
 

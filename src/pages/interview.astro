@@ -1,0 +1,31 @@
+---
+import InterviewSimulator from '../components/interview/InterviewSimulator'
+import { ALL_SESSIONS } from '../data/curriculum'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { isSessionRelevantToGoal } from '../lib/goals'
+
+// Open-ended interview drills make the best spoken/written answers.
+const OPEN_TYPES = new Set(['write', 'speak', 'roleplay'])
+
+const prompts = ALL_SESSIONS.filter(({ session }) =>
+  isSessionRelevantToGoal(session.slug, 'interviews'),
+).flatMap(({ session }) =>
+  session.exercises
+    .filter((exercise) => OPEN_TYPES.has(exercise.type))
+    .map((exercise) => ({
+      id: exercise.id,
+      prompt: exercise.prompt,
+      type: exercise.type,
+      reference: 'answer' in exercise ? String(exercise.answer) : undefined,
+      sessionTitle: session.title,
+      sessionSlug: session.slug,
+    })),
+)
+---
+
+<BaseLayout
+  title="Simulacro de entrevista · RuntimeEnglish"
+  description="Practica una entrevista técnica con tiempo límite y un informe con rúbrica: claridad, estructura, vocabulario y longitud."
+>
+  <InterviewSimulator client:only="preact" prompts={prompts} />
+</BaseLayout>

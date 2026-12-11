@@ -1,0 +1,289 @@
+import { GLOSSARY } from '../data/glossary'
+
+export interface InterviewPrompt {
+  id: string
+  prompt: string
+  type: string
+  reference?: string
+  sessionTitle: string
+  sessionSlug: string
+}
+
+export interface RubricScores {
+  clarity: number
+  star: number
+  vocabulary: number
+  length: number
+  total: number
+}
+
+export type RubricKey = 'clarity' | 'star' | 'vocabulary' | 'length'
+
+export interface RubricTip {
+  key: RubricKey
+  label: string
+  score: number
+  tip: string
+}
+
+export interface InterviewAnswer {
+  promptId: string
+  answer: string
+  seconds: number
+  skipped: boolean
+}
+
+export interface InterviewReport {
+  score: number
+  answered: number
+  total: number
+  averageSeconds: number
+  dimensions: Record<RubricKey, number>
+  tips: RubricTip[]
+  perQuestion: {
+    prompt: InterviewPrompt
+    answer: string
+    scores: RubricScores
+    seconds: number
+  }[]
+}
+
+const DIMENSION_LABELS: Record<RubricKey, string> = {
+  clarity: 'Claridad',
+  star: 'Estructura',
+  vocabulary: 'Vocabulario técnico',
+  length: 'Longitud',
+}
+
+const FILLERS = [
+  'um',
+  'uh',
+  'erm',
+  'like',
+  'you know',
+  'basically',
+  'actually',
+  'kind of',
+  'sort of',
+  'literally',
+  'o sea',
+  'pues',
+]
+
+const STAR_CUES = {
+  context:
+    /\b(when|at the time|last (week|month|year)|the (problem|issue|goal|task|team|project|bug)|we needed|we had to|in my (last|previous)|during)\b/,
+  action:
+    /\b(i (built|wrote|fixed|decided|led|moved|changed|implemented|designed|debugged|migrated|reviewed|proposed|coordinated|owned|paired|tested|refactored|shipped))\b/,
+  result:
+    /\b(as a result|so that|which (reduced|improved|cut|saved|unblocked)|we shipped|the result|the impact|reduced|improved|faster|from \d+ to \d+|\d+ ?%)\b/,
+}
+
+/** Extra dev terms beyond the curated glossary. */
+const EXTRA_TERMS = [
+  'api',
+  'bug',
+  'code',
+  'test',
+  'data',
+  'user',
+  'team',
+  'server',
+  'database',
+  'performance',
+  'security',
+  'design',
+  'deploy',
+  'review',
+  'feature',
+  'release',
+  'log',
+  'error',
+  'cache',
+  'queue',
+]
+
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function words(value: string): string[] {
+  return value
+    .trim()
+    .split(/\s+/)
+    .filter((word) => /[a-z0-9]/i.test(word))
+}
+
+function clamp(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
+/** Deterministic-ish selection: shuffle a copy and take the first `count`. */
+export function pickInterviewPrompts(
+  pool: InterviewPrompt[],
+  count: number,
+  random: () => number = Math.random,
+): InterviewPrompt[] {
+  const unique: InterviewPrompt[] = []
+  const seen = new Set<string>()
+  for (const prompt of pool) {
+    const key = normalize(prompt.prompt)
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(prompt)
+  }
+  const copy = [...unique]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy.slice(0, Math.max(0, count))
+}
+
+export function scoreInterviewAnswer(answer: string): RubricScores {
+  const text = answer.trim()
+  const tokens = words(text)
+  const wordCount = tokens.length
+  if (wordCount === 0) {
+    return { clarity: 0, star: 0, vocabulary: 0, length: 0, total: 0 }
+  }
+
+  const normalized = normalize(text)
+
+  // Clarity: readable sentences, no filler avalanche, actual punctuation.
+  const sentences = text
+    .split(/[.!?]+/)
+    .map((sentence) => words(sentence).length)
+    .filter((length) => length > 0)
+  const averageSentence =
+    sentences.length === 0 ? wordCount : sentences.reduce((sum, n) => sum + n, 0) / sentences.length
+  const fillerCount = FILLERS.reduce((sum, filler) => {
+    const matches = normalized.match(new RegExp(`\\b${filler}\\b`, 'g'))
+    return sum + (matches?.length ?? 0)
+  }, 0)
+  let clarity = 100
+  clarity -= Math.min(25, Math.max(0, averageSentence - 20) * 2)
+  clarity -= Math.min(30, fillerCount * 8)
+  if (!/[.!?]$/.test(text)) clarity -= 5
+  if (text === text.toUpperCase() && wordCount > 3) clarity -= 10
+  clarity = clamp(clarity)
+
+  // STAR: context, action and result cues.
+  const starHits = Object.values(STAR_CUES).filter((rule) => rule.test(normalized)).length
+  const star = clamp((starHits / 3) * 100)
+
+  // Technical vocabulary: distinct glossary/dev terms actually used.
+  const terms = [...GLOSSARY.map((entry) => entry.term), ...EXTRA_TERMS]
+  let distinct = 0
+  for (const term of terms) {
+    const needle = normalize(term)
+    if (!needle) continue
+    const pattern = new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+    if (pattern.test(normalized)) distinct += 1
+  }
+  const vocabulary = clamp((distinct / 5) * 100)
+
+  // Length: an interview answer of 35-110 words is the sweet spot.
+  const length =
+    wordCount >= 35 && wordCount <= 110
+      ? 100
+      : wordCount < 35
+        ? clamp((wordCount / 35) * 100)
+        : clamp(100 - (wordCount - 110) / 2)
+
+  const total = clamp(clarity * 0.25 + star * 0.35 + vocabulary * 0.2 + length * 0.2)
+  return { clarity, star, vocabulary, length, total }
+}
+
+const TIPS: Record<RubricKey, (score: number) => string> = {
+  clarity: (score) =>
+    score >= 70
+      ? 'Tus frases se entienden bien; mantén ese ritmo.'
+      : 'Acorta las frases y quita muletillas: mejor una idea por frase.',
+  star: (score) =>
+    score >= 70
+      ? 'Tu respuesta tiene contexto, acción y resultado.'
+      : 'Cuenta la situación, lo que hiciste tú y el resultado (métrícalo si puedes).',
+  vocabulary: (score) =>
+    score >= 70
+      ? 'Usas vocabulario técnico natural.'
+      : 'Nombra las tecnologías y conceptos concretos: API, deploy, rollback…',
+  length: (score) =>
+    score >= 70
+      ? 'La duración encaja con una respuesta de entrevista.'
+      : 'Apunta a 35-110 palabras: ni una línea suelta ni un monólogo.',
+}
+
+/** The two weakest dimensions, with a concrete tip for each. */
+export function getRubricTips(scores: RubricScores): RubricTip[] {
+  const entries: { key: RubricKey; score: number }[] = [
+    { key: 'clarity', score: scores.clarity },
+    { key: 'star', score: scores.star },
+    { key: 'vocabulary', score: scores.vocabulary },
+    { key: 'length', score: scores.length },
+  ]
+  return entries
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 2)
+    .map((entry) => ({
+      key: entry.key,
+      label: DIMENSION_LABELS[entry.key],
+      score: entry.score,
+      tip: TIPS[entry.key](entry.score),
+    }))
+}
+
+export function buildInterviewReport(
+  prompts: InterviewPrompt[],
+  answers: InterviewAnswer[],
+): InterviewReport {
+  const byId = new Map(prompts.map((prompt) => [prompt.id, prompt]))
+  const perQuestion = answers
+    .filter((answer) => byId.has(answer.promptId) && !answer.skipped && answer.answer.trim())
+    .map((answer) => ({
+      prompt: byId.get(answer.promptId) as InterviewPrompt,
+      answer: answer.answer.trim(),
+      scores: scoreInterviewAnswer(answer.answer),
+      seconds: answer.seconds,
+    }))
+
+  const answered = perQuestion.length
+  const dimensions: Record<RubricKey, number> =
+    answered === 0
+      ? { clarity: 0, star: 0, vocabulary: 0, length: 0 }
+      : {
+          clarity: Math.round(
+            perQuestion.reduce((sum, item) => sum + item.scores.clarity, 0) / answered,
+          ),
+          star: Math.round(perQuestion.reduce((sum, item) => sum + item.scores.star, 0) / answered),
+          vocabulary: Math.round(
+            perQuestion.reduce((sum, item) => sum + item.scores.vocabulary, 0) / answered,
+          ),
+          length: Math.round(
+            perQuestion.reduce((sum, item) => sum + item.scores.length, 0) / answered,
+          ),
+        }
+  const score =
+    answered === 0
+      ? 0
+      : Math.round(perQuestion.reduce((sum, item) => sum + item.scores.total, 0) / answered)
+  const averageSeconds =
+    answered === 0
+      ? 0
+      : Math.round(perQuestion.reduce((sum, item) => sum + item.seconds, 0) / answered)
+
+  return {
+    score,
+    answered,
+    total: prompts.length,
+    averageSeconds,
+    dimensions,
+    tips: getRubricTips({ ...dimensions, total: score }),
+    perQuestion,
+  }
+}

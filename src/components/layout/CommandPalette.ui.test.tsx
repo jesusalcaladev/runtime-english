@@ -38,6 +38,6 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     fireEvent.input(screen.getByRole('textbox'), { target: { value: 'entrevista' } })
     fireEvent.click(screen.getByText('Simulacro de entrevista'))
-    expect(onNavigate).toHaveBeenCalledWith('/practice.html?mode=interview')
+    expect(onNavigate).toHaveBeenCalledWith('/interview.html')
   })
 })

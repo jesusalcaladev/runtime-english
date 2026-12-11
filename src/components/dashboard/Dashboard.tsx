@@ -428,6 +428,12 @@ export default function Dashboard({
                     ? 'calentando'
                     : 'empezando'}
               </p>
+              <a
+                href={route('/interview')}
+                class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-medium text-accent/85 transition hover:text-accent"
+              >
+                Hacer simulacro <ChevronRight class="h-3 w-3" />
+              </a>
             </div>
 
             <div class="mt-4 divide-y divide-base-content/[0.06] overflow-hidden rounded-2xl bg-base-100/40">

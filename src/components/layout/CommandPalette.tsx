@@ -104,8 +104,8 @@ export default function CommandPalette({ onNavigate }: Props) {
       {
         id: 'action-interview',
         label: 'Simulacro de entrevista',
-        hint: 'Ruta de entrevistas',
-        href: '/practice?mode=interview',
+        hint: 'Preguntas con tiempo y rúbrica',
+        href: '/interview',
         icon: Award,
         group: 'Acciones',
       },
