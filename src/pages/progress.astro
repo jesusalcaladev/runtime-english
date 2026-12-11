@@ -1,0 +1,11 @@
+---
+import ProgressView from '../components/progress/ProgressView'
+import BaseLayout from '../layouts/BaseLayout.astro'
+---
+
+<BaseLayout
+  title="Progreso · RuntimeEnglish"
+  description="Tus habilidades, retención, actividad y preparación de entrevista en un solo panel."
+>
+  <ProgressView client:only="preact" />
+</BaseLayout>

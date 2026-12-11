@@ -1,5 +1,6 @@
 import {
   Award,
+  BarChart3,
   BookOpen,
   BookText,
   ChevronRight,
@@ -74,6 +75,12 @@ export default function SidebarNav({
       group: 'tools' as const,
     },
     { href: '/slang', label: t(stage, 'slang'), icon: MessageSquare, group: 'tools' as const },
+    {
+      href: '/progress',
+      label: stage === 'en' ? 'My progress' : 'Mi progreso',
+      icon: BarChart3,
+      group: 'progress' as const,
+    },
     {
       href: '/certificate',
       label: stage === 'en' ? 'Certificate' : 'Certificado',

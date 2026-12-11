@@ -588,6 +588,15 @@ export default function Dashboard({
                 </span>
                 <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
               </a>
+
+              <a
+                href={route('/progress')}
+                class="group flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-base-100/50"
+              >
+                <BarChart3 class="h-4 w-4 shrink-0 text-base-content/45" />
+                <span class="flex-1 text-[12px] font-medium">Ver progreso completo</span>
+                <ChevronRight class="h-3.5 w-3.5 text-base-content/25 transition group-hover:translate-x-0.5 group-hover:text-base-content/50" />
+              </a>
             </div>
           </section>
         </aside>

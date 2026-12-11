@@ -10,6 +10,7 @@ const staticPaths = [
   '/dictionary',
   '/settings',
   '/certificate',
+  '/progress',
   '/verify',
 ]
 

@@ -11,6 +11,7 @@ const PAGES = [
   '/achievements.html',
   '/certificate.html',
   '/settings.html',
+  '/progress.html',
   '/placement.html',
   '/my-lessons.html',
   '/verify.html',
