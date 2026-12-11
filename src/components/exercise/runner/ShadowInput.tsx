@@ -1,6 +1,7 @@
 import { Lightbulb, Mic, Settings, Volume2 } from 'lucide-preact'
 import { openAppSettings } from '../../../lib/appSettings'
 import type { WordDiff } from '../../../lib/speech'
+import { getPronunciationTips } from '../../../lib/speech/pronunciation'
 import type { ShadowExercise } from '../../../lib/types'
 import WordDiffView from './WordDiffView'
 
@@ -35,6 +36,7 @@ export default function ShadowInput({
   onMicClick,
   onText,
 }: Props) {
+  const pronunciationTips = diff ? getPronunciationTips(diff.missing) : []
   return (
     <div class="mt-5 space-y-3">
       <div class="rounded-2xl bg-base-200/70 p-4">
@@ -98,6 +100,18 @@ export default function ShadowInput({
           </p>
         )}
         {diff && <WordDiffView diff={diff} />}
+        {pronunciationTips.length > 0 && (
+          <div class="rounded-xl bg-warning/[0.06] px-3 py-2">
+            <p class="text-[10px] font-medium text-warning/80">Pronunciación</p>
+            <ul class="mt-1 space-y-1">
+              {pronunciationTips.map((item) => (
+                <li key={item.word} class="text-[11px] leading-relaxed text-base-content/60">
+                  <span class="font-mono text-base-content/80">{item.word}</span> · {item.tip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {heardText && micState === 'done' && (
           <p class="hint-text" aria-live="polite">
             Comprobando en un momento… puedes corregir el texto antes.

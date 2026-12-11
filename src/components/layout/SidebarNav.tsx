@@ -255,18 +255,17 @@ export default function SidebarNav({
           </div>
 
           <div class="flex items-center gap-1 border-t border-base-content/[0.06] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))]">
-            <a
-              href={route('/search')}
-              class={`flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-base-300 hover:text-base-content ${
-                path.startsWith(route('/search'))
-                  ? 'bg-base-300 text-base-content'
-                  : 'text-base-content/50'
-              }`}
-              aria-label="Buscar"
-              title="Buscar"
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent('runtimeenglish:command-palette'))
+              }
+              class="flex h-8 w-8 items-center justify-center rounded-full text-base-content/50 transition hover:bg-base-300 hover:text-base-content"
+              aria-label="Buscar o ir a"
+              title="Buscar o ir a (Ctrl/⌘ K)"
             >
               <Search class="h-4 w-4" />
-            </a>
+            </button>
             <ThemeToggle />
             <a
               href={route('/settings')}

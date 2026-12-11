@@ -136,7 +136,6 @@ export function useDictionary() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search)
-      if (params.get('review') === '1') startReview('due')
       const f = params.get('filter')
       if (f === 'hard' || f === 'saved' || f === 'learned') setFilter(f)
     } catch {}

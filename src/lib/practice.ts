@@ -19,7 +19,7 @@ export interface PracticeItem {
   cefr: string
 }
 
-export type PracticeMode = 'review' | 'weak' | 'new' | 'mix' | 'phrases'
+export type PracticeMode = 'review' | 'weak' | 'focus' | 'interview' | 'new' | 'mix' | 'phrases'
 
 export function shuffle<T>(arr: T[], random: () => number = Math.random): T[] {
   const copy = [...arr]
@@ -144,6 +144,12 @@ export function buildExercisePool(
   const interleaved = diversify(ranked.slice(0, Math.max(count * 4, 40)), keyOf)
   const dueRanked = diversify(rank(due), keyOf)
   const weakRanked = diversify(rank(weak), keyOf)
+  const interviewItems = items.filter((item) =>
+    isSessionRelevantToGoal(item.sessionSlug, 'interviews'),
+  )
+  const focusItems = items.filter((item) =>
+    inferExerciseSkills(item.exercise).some((skill) => weakSkills.has(skill)),
+  )
 
   let base: PracticeItem[]
   if (mode === 'review') {
@@ -153,6 +159,11 @@ export function buildExercisePool(
       weak.length >= 3
         ? weakRanked
         : [...weakRanked, ...dueRanked, ...interleaved, ...shuffle(unseen, random)]
+  } else if (mode === 'focus') {
+    // Built from the learner's own error patterns, not a random mix.
+    base = [...diversify(rank(focusItems), keyOf), ...dueRanked, ...interleaved]
+  } else if (mode === 'interview') {
+    base = [...diversify(rank(interviewItems), keyOf), ...interleaved]
   } else if (mode === 'new') {
     base = unseen.length ? shuffle(rank(unseen), random) : interleaved
   } else {

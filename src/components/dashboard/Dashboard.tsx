@@ -1,9 +1,9 @@
 import {
-  ArrowRight,
   ArrowUpRight,
   Award,
   BarChart3,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -39,6 +39,7 @@ import {
   getLearningRecommendations,
 } from '../../lib/studyPlan'
 import { getTodayPlan } from '../../lib/todayPlan'
+import { getTodayPlanDone, toggleTodayPlanStep } from '../../lib/todayPlanProgress'
 import type { Level } from '../../lib/types'
 import { useProgress } from '../../lib/useProgress'
 import Mascot from '../ui/Mascot'
@@ -70,6 +71,7 @@ export default function Dashboard({
   const [showHabits, setShowHabits] = useState(false)
   const [showPatterns, setShowPatterns] = useState(false)
   const [levelParam, setLevelParam] = useState<Level | null>(readLevelParam)
+  const [todayDone, setTodayDone] = useState<string[]>(() => getTodayPlanDone())
 
   useEffect(() => {
     const sync = () => setLevelParam(readLevelParam())
@@ -263,47 +265,63 @@ export default function Dashboard({
                   const Icon =
                     step.kind === 'review' ? RotateCcw : step.kind === 'weak' ? Target : Play
                   const primary = index === 0
+                  const done = todayDone.includes(step.id)
                   return (
-                    <a
+                    <div
                       key={step.id}
-                      href={route(step.href)}
-                      class={`flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 transition ${
-                        primary
-                          ? 'bg-accent/10 ring-1 ring-accent/20 hover:bg-accent/15'
-                          : 'hover:bg-base-100/60'
-                      }`}
+                      class={`flex items-center gap-1 rounded-xl transition ${
+                        primary ? 'bg-accent/10 ring-1 ring-accent/20' : ''
+                      } ${done ? 'opacity-55' : ''}`}
                     >
-                      <span
-                        class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                          primary
-                            ? 'bg-accent text-accent-content'
-                            : 'bg-base-100 text-base-content/45'
-                        }`}
+                      <a
+                        href={route(step.href)}
+                        class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-2.5"
                       >
-                        <Icon class="h-3.5 w-3.5" />
-                      </span>
-                      <span class="min-w-0 flex-1">
                         <span
-                          class={`block truncate text-[12.5px] ${
-                            primary ? 'font-medium text-base-content' : 'text-base-content/75'
+                          class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                            primary
+                              ? 'bg-accent text-accent-content'
+                              : 'bg-base-100 text-base-content/45'
                           }`}
                         >
-                          {step.title}
+                          <Icon class="h-3.5 w-3.5" />
                         </span>
-                        <span class="block truncate text-[10px] text-base-content/40">
-                          {step.detail}
+                        <span class="min-w-0 flex-1">
+                          <span
+                            class={`block truncate text-[12.5px] ${
+                              done ? 'line-through' : ''
+                            } ${primary ? 'font-medium text-base-content' : 'text-base-content/75'}`}
+                          >
+                            {step.title}
+                          </span>
+                          <span class="block truncate text-[10px] text-base-content/40">
+                            {step.detail}
+                          </span>
                         </span>
-                      </span>
-                      <span class="shrink-0 font-mono text-[9px] text-base-content/30">
-                        {step.minutes}m
-                      </span>
-                      <ArrowRight class="h-3.5 w-3.5 shrink-0 text-base-content/25" />
-                    </a>
+                        <span class="shrink-0 font-mono text-[9px] text-base-content/30">
+                          {step.minutes}m
+                        </span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setTodayDone(toggleTodayPlanStep(step.id))}
+                        aria-pressed={done}
+                        aria-label={`${done ? 'Desmarcar' : 'Marcar'} ${step.title} como ${done ? 'pendiente' : 'hecho'}`}
+                        class={`mr-1.5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                          done
+                            ? 'bg-accent text-accent-content'
+                            : 'bg-base-100 text-base-content/30 hover:text-base-content/60'
+                        }`}
+                      >
+                        <Check class="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   )
                 })}
                 <p class="px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
-                  Hoy {today.done.exercises}/{today.done.target} ejercicios · ~{today.minutes} min
-                  de plan
+                  Hoy {today.done.exercises}/{today.done.target} ejercicios ·{' '}
+                  {today.steps.filter((step) => todayDone.includes(step.id)).length}/
+                  {today.steps.length} pasos · ~{today.minutes} min
                 </p>
               </div>
             </div>

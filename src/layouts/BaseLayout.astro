@@ -5,6 +5,7 @@ import '@fontsource-variable/geist-pixel'
 import '../styles/global.css'
 import { ClientRouter } from 'astro:transitions'
 import AppModals from '../components/layout/AppModals'
+import CommandPalette from '../components/layout/CommandPalette'
 import MobileTabBar from '../components/layout/MobileTabBar'
 import SidebarNav from '../components/layout/SidebarNav'
 import ToastHost from '../components/layout/ToastHost'
@@ -154,6 +155,7 @@ const b1SessionIds = ALL_SESSIONS.filter((entry) => entry.module.level === 'B1-B
     </div>
 
     <MobileTabBar client:only="preact" transition:persist />
+    <CommandPalette client:only="preact" transition:persist />
 
     <ToastHost client:only="preact" transition:persist />
     <AppModals client:only="preact" transition:persist />

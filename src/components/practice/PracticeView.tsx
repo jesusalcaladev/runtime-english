@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { getInterviewReadiness } from '../../lib/learning'
 import {
   buildExercisePool,
   buildPhrasePool,
@@ -33,10 +34,21 @@ interface Props {
 const MODE_OPTIONS = [
   { id: 'review', label: 'Repasar · SRS' },
   { id: 'weak', label: 'Reforzar' },
+  { id: 'focus', label: 'Mis fallos' },
+  { id: 'interview', label: 'Entrevista' },
   { id: 'new', label: 'Nuevos' },
-  { id: 'mix', label: 'Mezcla' },
   { id: 'phrases', label: 'Frases' },
 ] as const satisfies ReadonlyArray<{ id: PracticeMode; label: string }>
+
+const MODE_HINTS: Record<PracticeMode, string> = {
+  review: 'Ejercicios que el repaso espaciado marca para hoy.',
+  weak: 'Los que más te cuestan, con lo que ya fallaste.',
+  focus: 'Ronda generada con tus patrones de error y habilidades débiles.',
+  interview: 'Preguntas y ejercicios de la ruta de entrevistas.',
+  new: 'Contenido que todavía no has intentado.',
+  mix: 'Mezcla equilibrada de todo tu progreso.',
+  phrases: 'Tus frases guardadas en el diccionario.',
+}
 
 const COUNT_OPTIONS = [5, 10, 15] as const
 
@@ -44,6 +56,8 @@ function isPracticeMode(value: string | null): value is PracticeMode {
   return (
     value === 'review' ||
     value === 'weak' ||
+    value === 'focus' ||
+    value === 'interview' ||
     value === 'new' ||
     value === 'mix' ||
     value === 'phrases'
@@ -84,6 +98,7 @@ export default function PracticeView({ items }: Props) {
   const phrasePool = useMemo(() => buildPhrasePool(state, count), [state, count, now])
 
   const stats = useMemo(() => getPracticeStats(items, state, now), [items, state, now])
+  const interview = mode === 'interview' ? getInterviewReadiness(state, now) : null
 
   return (
     <div class="page-shell animate-fade-up">
@@ -185,6 +200,15 @@ export default function PracticeView({ items }: Props) {
             </div>
           </div>
 
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] leading-relaxed text-base-content/45">
+            <span>{MODE_HINTS[mode]}</span>
+            {interview && (
+              <span class="rounded-full bg-accent/10 px-2 py-0.5 font-mono text-[9.5px] text-accent">
+                Preparación {interview.score}%
+              </span>
+            )}
+          </div>
+
           {mode !== 'phrases' && sources.length > 0 && (
             <div class="mt-3">
               <div class="hidden flex-wrap gap-1.5 sm:flex">
@@ -230,12 +254,6 @@ export default function PracticeView({ items }: Props) {
                 <a href={route('/dictionary')} class="btn btn-primary btn-sm h-9 rounded-xl px-4">
                   Ir al diccionario
                 </a>
-                <a
-                  href={route('/dictionary?review=1')}
-                  class="btn btn-ghost btn-sm h-9 rounded-xl bg-base-100 px-4"
-                >
-                  Ver flashcards
-                </a>
               </div>
             </div>
           ) : (
@@ -248,14 +266,18 @@ export default function PracticeView({ items }: Props) {
                 ? 'No tienes ejercicios (SRS) vencidos ahora mismo.'
                 : mode === 'weak'
                   ? 'No hay ejercicios débiles que reforzar por ahora.'
-                  : mode === 'new'
-                    ? 'No hay ejercicios nuevos pendientes.'
-                    : 'No hay ejercicios disponibles para este modo todavía.'}
+                  : mode === 'focus'
+                    ? 'Aún no hay fallos registrados: practica un poco y vuelve.'
+                    : mode === 'interview'
+                      ? 'No hay ejercicios de entrevista disponibles en esta versión.'
+                      : mode === 'new'
+                        ? 'No hay ejercicios nuevos pendientes.'
+                        : 'No hay ejercicios disponibles para este modo todavía.'}
             </p>
             <p class="hint-text mt-2">
               {mode === 'review'
-                ? 'Prueba “Mezcla inteligente” o “Nuevos” mientras tanto.'
-                : mode === 'weak'
+                ? 'Prueba “Nuevos” o “Entrevista” mientras tanto.'
+                : mode === 'weak' || mode === 'focus'
                   ? 'Vuelve cuando algún ejercicio necesite refuerzo.'
                   : 'Cambia de modo o continúa desde Inicio.'}
             </p>
@@ -263,20 +285,13 @@ export default function PracticeView({ items }: Props) {
               <a href={route('/')} class="btn btn-primary btn-sm h-9 rounded-xl px-4">
                 Ir a Inicio
               </a>
-              <button
-                type="button"
-                onClick={() => setMode('mix')}
-                class="btn btn-ghost btn-sm h-9 rounded-xl bg-base-100 px-4"
-              >
-                Mezcla inteligente
-              </button>
             </div>
           </div>
         ) : (
           <ExerciseRunner
             key={sessionId}
             sessionId={sessionId}
-            sessionTitle={`Práctica rápida · ${mode === 'review' ? 'Repasar hoy' : mode === 'weak' ? 'Reforzar' : mode === 'new' ? 'Nuevos' : 'Mezcla inteligente'}`}
+            sessionTitle={`Práctica rápida · ${MODE_OPTIONS.find((option) => option.id === mode)?.label ?? 'Mezcla'}`}
             exercises={exercises}
             next={null}
           />
