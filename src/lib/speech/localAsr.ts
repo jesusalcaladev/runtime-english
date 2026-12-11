@@ -127,7 +127,9 @@ function recordClip(timeoutMs: number): Promise<Blob | null> {
       try {
         recorder = new MediaRecorder(stream)
       } catch {
-        stream.getTracks().forEach((track) => track.stop())
+        stream.getTracks().forEach((track) => {
+          track.stop()
+        })
         resolve(null)
         return
       }
@@ -151,7 +153,9 @@ function recordClip(timeoutMs: number): Promise<Blob | null> {
         recorder.stop()
       } catch {}
       await stopped
-      stream.getTracks().forEach((track) => track.stop())
+      stream.getTracks().forEach((track) => {
+        track.stop()
+      })
       activeRecorder = null
       activeStream = null
       resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : null)
@@ -196,7 +200,9 @@ export function stopLocalCapture(): void {
   try {
     activeRecorder?.stop()
   } catch {}
-  activeStream?.getTracks().forEach((track) => track.stop())
+  activeStream?.getTracks().forEach((track) => {
+    track.stop()
+  })
 }
 
 /** On constrained devices the model download is opt-in only. */
