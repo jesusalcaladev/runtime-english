@@ -1,0 +1,11 @@
+---
+import StandupDrill from '../components/standup/StandupDrill'
+import BaseLayout from '../layouts/BaseLayout.astro'
+---
+
+<BaseLayout
+  title="Standup diario · RuntimeEnglish"
+  description="Practica tu standup diario en inglés: ayer, hoy y bloqueos, con dictado por voz y checklist."
+>
+  <StandupDrill client:only="preact" />
+</BaseLayout>

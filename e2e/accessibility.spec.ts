@@ -13,6 +13,7 @@ const PAGES = [
   '/settings.html',
   '/progress.html',
   '/interview.html',
+  '/standup.html',
   '/placement.html',
   '/my-lessons.html',
   '/verify.html',

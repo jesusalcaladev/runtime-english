@@ -58,6 +58,10 @@ export const CHANGELOG: ChangelogRelease[] = [
         text: 'Simulacro de entrevista con tiempo límite por pregunta, rúbrica local (claridad, estructura, vocabulario y longitud) e informe con respuestas modelo.',
       },
       {
+        kind: 'feature',
+        text: 'Drill de standup diario: ensaya ayer/hoy/bloqueos en inglés con dictado por voz, checklist y feedback local de estructura y tiempos verbales.',
+      },
+      {
         kind: 'improvement',
         text: 'El test de nivel es adaptativo: pregunta alrededor de tu nivel estimado y para en cuanto hay confianza, manteniendo el resultado A1-C2.',
       },

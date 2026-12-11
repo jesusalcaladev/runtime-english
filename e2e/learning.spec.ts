@@ -95,6 +95,19 @@ test.describe('learning loop', () => {
   })
 })
 
+test.describe('standup drill', () => {
+  test('checks a standup and reports the missing section', async ({ page }) => {
+    await page.goto('/standup.html')
+    await page
+      .getByRole('textbox', { name: 'Tu standup' })
+      .fill('Yesterday I shipped the login fix. Today I will review the PRs.')
+    await page.getByRole('button', { name: /Revisar standup/ }).click()
+
+    await expect(page.getByText('Resultado')).toBeVisible()
+    await expect(page.getByText(/Cierra con bloqueos/)).toBeVisible()
+  })
+})
+
 test.describe('interview simulator', () => {
   test('answers one question and produces a rubric report', async ({ page }) => {
     await page.goto('/interview.html')

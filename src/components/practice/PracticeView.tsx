@@ -207,6 +207,12 @@ export default function PracticeView({ items }: Props) {
                 Preparación {interview.score}%
               </span>
             )}
+            <a
+              href={route('/standup')}
+              class="rounded-full bg-base-100 px-2 py-0.5 font-medium text-base-content/50 transition hover:text-base-content/80"
+            >
+              Drill de standup →
+            </a>
           </div>
 
           {mode !== 'phrases' && sources.length > 0 && (

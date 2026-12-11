@@ -318,10 +318,18 @@ export default function Dashboard({
                     </div>
                   )
                 })}
-                <p class="px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
-                  Hoy {today.done.exercises}/{today.done.target} ejercicios ·{' '}
-                  {today.steps.filter((step) => todayDone.includes(step.id)).length}/
-                  {today.steps.length} pasos · ~{today.minutes} min
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 pt-0.5 font-mono text-[9px] text-base-content/30">
+                  <span>
+                    Hoy {today.done.exercises}/{today.done.target} ejercicios ·{' '}
+                    {today.steps.filter((step) => todayDone.includes(step.id)).length}/
+                    {today.steps.length} pasos · ~{today.minutes} min
+                  </span>
+                  <a
+                    href={route('/standup')}
+                    class="font-sans font-medium text-accent/70 transition hover:text-accent"
+                  >
+                    Standup en voz alta →
+                  </a>
                 </p>
               </div>
             </div>

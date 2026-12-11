@@ -12,6 +12,7 @@ const staticPaths = [
   '/certificate',
   '/progress',
   '/interview',
+  '/standup',
   '/verify',
 ]
 

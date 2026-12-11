@@ -5,6 +5,7 @@ import {
   Dumbbell,
   Home,
   MessageSquare,
+  Mic,
   Moon,
   Search,
   Settings,
@@ -107,6 +108,14 @@ export default function CommandPalette({ onNavigate }: Props) {
         hint: 'Preguntas con tiempo y rúbrica',
         href: '/interview',
         icon: Award,
+        group: 'Acciones',
+      },
+      {
+        id: 'action-standup',
+        label: 'Drill de standup',
+        hint: 'Ayer · hoy · bloqueos',
+        href: '/standup',
+        icon: Mic,
         group: 'Acciones',
       },
       {
