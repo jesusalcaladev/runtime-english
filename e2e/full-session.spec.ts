@@ -49,6 +49,7 @@ async function answerExercise(page: Page, exercise: Exercise) {
 
 const combos = [
   { name: 'móvil 390 · oscuro', width: 390, height: 844, theme: 'dark' },
+  { name: 'móvil 390 · claro', width: 390, height: 844, theme: 'light' },
   { name: 'tablet 768 · oscuro', width: 768, height: 1024, theme: 'dark' },
   { name: 'tablet 768 · claro', width: 768, height: 1024, theme: 'light' },
 ]
@@ -56,6 +57,8 @@ const combos = [
 for (const combo of combos) {
   test(`completa una sesión real y persiste el aprendizaje · ${combo.name}`, async ({ page }) => {
     test.setTimeout(120_000)
+    const pageErrors: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
     await page.setViewportSize({ width: combo.width, height: combo.height })
     await page.addInitScript((theme) => {
       localStorage.setItem(
@@ -86,6 +89,15 @@ for (const combo of combos) {
     }
 
     await expect(page.getByText(/Sesión completada|Session completed/).first()).toBeVisible()
+
+    // The class closes with the recap and the explain-back, on every size/theme.
+    await expect(page.getByText('Resumen de la clase')).toBeVisible()
+    await expect(page.getByText('Explícalo con tus palabras')).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      'horizontal overflow',
+    ).toBe(false)
+    expect(pageErrors).toEqual([])
 
     const stored = await page.evaluate(() => {
       const raw = localStorage.getItem('runtimeenglish_v3')
