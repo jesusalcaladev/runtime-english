@@ -504,7 +504,9 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
         </div>
 
         <div class="space-y-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start">
-          <div class={`${tab === 'transcript' ? '' : 'hidden'} space-y-2 lg:block`}>
+          <div
+            class={`${tab === 'transcript' ? '' : 'hidden'} space-y-2 transition-opacity transition-discrete duration-150 starting:opacity-0 lg:block`}
+          >
             <div class="flex items-center justify-between gap-2 px-1">
               <p class="mono-label text-base-content/40" aria-live="polite">
                 {tAction(stage, 'subtitlesTitle')}
@@ -562,10 +564,14 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               {tAction(stage, 'subtitlesNote')} {tAction(stage, 'wordTapHint')}
             </p>
           </div>
-          <div class={`${tab === 'practice' ? '' : 'hidden'} lg:block`}>
+          <div
+            class={`${tab === 'practice' ? '' : 'hidden'} transition-opacity transition-discrete duration-150 starting:opacity-0 lg:block`}
+          >
             <LinePractice cue={activeCue} stage={stage} />
           </div>
-          <div class={`${tab === 'phrases' ? '' : 'hidden'} lg:block`}>
+          <div
+            class={`${tab === 'phrases' ? '' : 'hidden'} transition-opacity transition-discrete duration-150 starting:opacity-0 lg:block`}
+          >
             <VideoPhraseReview cues={lesson.cues} />
           </div>
         </div>
@@ -592,7 +598,9 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
         }}
       />
 
-      <div class={`mt-5 ${tab === 'comprehension' ? '' : 'hidden lg:block'}`}>
+      <div
+        class={`mt-5 ${tab === 'comprehension' ? '' : 'hidden lg:block'} transition-opacity transition-discrete duration-150 starting:opacity-0`}
+      >
         <VideoComprehension
           lessonId={lesson.id}
           questions={lesson.questions}
