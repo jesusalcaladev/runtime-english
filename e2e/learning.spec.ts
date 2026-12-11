@@ -245,6 +245,11 @@ test.describe('interview simulator', () => {
     await page.locator('details summary').first().click()
     await expect(page.getByText('Contexto', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /Repetir simulacro/ })).toBeVisible()
+
+    // The report is remembered as speaking practice.
+    await page.goto('/progress.html')
+    await expect(page.getByText('Práctica oral')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Entrevista/ })).toContainText('1×')
   })
 })
 

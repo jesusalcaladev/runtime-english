@@ -93,6 +93,15 @@ for (const combo of combos) {
     // The class closes with the recap and the explain-back, on every size/theme.
     await expect(page.getByText('Resumen de la clase')).toBeVisible()
     await expect(page.getByText('Explícalo con tus palabras')).toBeVisible()
+
+    // Explain-back is recorded as speaking practice (hydrates on scroll).
+    const explain = page.getByRole('textbox', { name: 'Tu explicación' })
+    await explain.scrollIntoViewIfNeeded()
+    await explain.fill(
+      'I learned the present simple: the server needs a restart and I think the issue is in the cache.',
+    )
+    await page.getByRole('button', { name: 'Revisar mis ideas' }).click()
+    await expect(page.getByText(/Cubriste \d+ de \d+/)).toBeVisible()
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       'horizontal overflow',
@@ -110,5 +119,6 @@ for (const combo of combos) {
     expect(count(stored.retentionChecks)).toBe(session.exercises.length)
     expect(count(stored.completedSessions)).toBe(1)
     expect(stored.xp).toBeGreaterThan(0)
+    expect(stored.speaking?.map((event: { kind: string }) => event.kind)).toContain('explain')
   })
 }
