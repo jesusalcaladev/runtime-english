@@ -98,11 +98,10 @@ const IMMERSION_OPTIONS: {
 
 const STAGE_LABEL = { es: 'Español', mixed: 'Mixto', en: 'English' } as const
 
-type SectionId = 'profile' | 'account' | 'appearance' | 'audio' | 'permissions' | 'about' | 'data'
+type SectionId = 'profile' | 'appearance' | 'audio' | 'permissions' | 'about' | 'data'
 
 const SECTION_IDS: readonly SectionId[] = [
   'profile',
-  'account',
   'appearance',
   'audio',
   'permissions',
@@ -113,7 +112,6 @@ const SECTION_IDS: readonly SectionId[] = [
 /** Short index shown above the accordion; each chip opens and scrolls to its section. */
 const SECTION_INDEX: { id: SectionId; label: string }[] = [
   { id: 'profile', label: 'Perfil y plan' },
-  { id: 'account', label: 'Cuenta' },
   { id: 'appearance', label: 'Apariencia' },
   { id: 'audio', label: 'Audio' },
   { id: 'permissions', label: 'Permisos' },
@@ -123,7 +121,9 @@ const SECTION_INDEX: { id: SectionId; label: string }[] = [
 
 function readSectionHash(): SectionId | null {
   if (typeof window === 'undefined') return null
-  const id = window.location.hash.replace('#', '')
+  const raw = window.location.hash.replace('#', '')
+  // #account was merged into #profile: keep old links working.
+  const id = raw === 'account' ? 'profile' : raw
   return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : null
 }
 
@@ -244,7 +244,6 @@ export default function SettingsPanel() {
   )
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
     profile: false,
-    account: false,
     appearance: false,
     audio: false,
     permissions: false,
@@ -252,7 +251,6 @@ export default function SettingsPanel() {
     data: false,
   })
   const [authBusy, setAuthBusy] = useState<'google' | 'github' | 'out' | 'sync' | null>(null)
-  const [showSyncHistory, setShowSyncHistory] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [updateNote, setUpdateNote] = useState<{
     tone: 'ok' | 'info' | 'error'
@@ -599,8 +597,8 @@ export default function SettingsPanel() {
           <SectionCard
             id="profile"
             active={activeSection === 'profile'}
-            title="Perfil y plan"
-            description="Nombre, objetivo y metas."
+            title="Perfil y cuenta"
+            description="Tu identidad, objetivo y sincronización."
             icon={User}
             open={open.profile}
             onToggle={() => toggle('profile')}
@@ -689,6 +687,126 @@ export default function SettingsPanel() {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div class="rounded-xl bg-base-100/50 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-[12px] font-medium">Cuenta y sincronización</p>
+                    <p class="mt-0.5 truncate text-[10.5px] text-base-content/45">
+                      {authUser
+                        ? authUser.email || authUser.name || 'Sesión activa'
+                        : 'Inicia sesión para respaldar tu progreso.'}
+                    </p>
+                  </div>
+                  {isSupabaseConfigured() && (
+                    <span
+                      class={`rounded-full px-2 py-0.5 text-[9px] font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-200 text-base-content/50'}`}
+                    >
+                      {syncStatus.phase === 'error'
+                        ? 'Error'
+                        : syncStatus.phase === 'offline'
+                          ? 'Offline'
+                          : syncStatus.pending
+                            ? 'Pendiente'
+                            : syncStatus.lastSyncedAt
+                              ? 'Sync'
+                              : 'Sin sync'}
+                    </span>
+                  )}
+                </div>
+                {!isSupabaseConfigured() ? (
+                  <p class="mt-2 text-[10.5px] leading-relaxed text-base-content/40">
+                    La sincronización no está configurada en esta versión.
+                  </p>
+                ) : authUser ? (
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={authBusy !== null}
+                      onClick={async () => {
+                        setAuthBusy('sync')
+                        clearSyncError()
+                        await progressStore.syncWithCloud(true)
+                        setAuthBusy(null)
+                      }}
+                      class="flex h-8 items-center gap-1.5 rounded-md bg-base-100 px-2.5 text-[10.5px] font-medium text-base-content/70 transition hover:text-base-content disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        class={`h-3.5 w-3.5 ${authBusy === 'sync' ? 'animate-spin' : ''}`}
+                      />
+                      {syncStatus.phase === 'error' || syncStatus.pending
+                        ? 'Reintentar'
+                        : 'Sincronizar'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={authBusy !== null}
+                      onClick={async () => {
+                        setAuthBusy('out')
+                        const { error } = await signOut()
+                        setAuthBusy(null)
+                        if (error) emitToast(error, 'error')
+                        else
+                          emitToast(
+                            'Sesión cerrada. Tu progreso sigue en este dispositivo.',
+                            'info',
+                          )
+                      }}
+                      class="flex h-8 items-center gap-1.5 rounded-md bg-base-100 px-2.5 text-[10.5px] font-medium text-base-content/60 transition hover:text-base-content disabled:opacity-50"
+                    >
+                      <LogOut class="h-3.5 w-3.5" /> Salir
+                    </button>
+                    {syncStatus.lastError && (
+                      <p class="w-full text-[10px] leading-relaxed text-error/80">
+                        {syncStatus.lastError}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={authBusy !== null}
+                      onClick={async () => {
+                        setAuthBusy('google')
+                        const { error } = await signInWithProvider('google')
+                        if (error) {
+                          emitToast(error, 'error')
+                          setAuthBusy(null)
+                        }
+                      }}
+                      class="flex h-9 items-center justify-center gap-2 rounded-md bg-base-100 text-[11px] font-medium text-base-content transition hover:bg-base-100/80 disabled:opacity-50"
+                    >
+                      {authBusy === 'google' ? (
+                        <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <GoogleIcon class="h-3.5 w-3.5" />
+                      )}{' '}
+                      Google
+                    </button>
+                    <button
+                      type="button"
+                      disabled={authBusy !== null}
+                      onClick={async () => {
+                        setAuthBusy('github')
+                        const { error } = await signInWithProvider('github')
+                        if (error) {
+                          emitToast(error, 'error')
+                          setAuthBusy(null)
+                        }
+                      }}
+                      class="flex h-9 items-center justify-center gap-2 rounded-md bg-base-content text-[11px] font-medium text-base-100 transition hover:opacity-90 disabled:opacity-50"
+                    >
+                      {authBusy === 'github' ? (
+                        <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <GitHubIcon class="h-3.5 w-3.5" />
+                      )}{' '}
+                      GitHub
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div class="rounded-2xl bg-base-100/40 p-4">
@@ -788,244 +906,6 @@ export default function SettingsPanel() {
                 </div>
               </div>
             </div>
-          </SectionCard>
-
-          <SectionCard
-            id="account"
-            active={activeSection === 'account'}
-            title="Cuenta y sincronización"
-            description="Copia de seguridad en la nube."
-            icon={Cloud}
-            open={open.account}
-            onToggle={() => toggle('account')}
-            badge={
-              isSupabaseConfigured() ? (
-                <span
-                  class={`rounded-full px-2 py-1 text-[10px] font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-100 text-base-content/50'}`}
-                >
-                  {syncStatus.phase === 'error'
-                    ? 'Error'
-                    : syncStatus.phase === 'offline'
-                      ? 'Offline'
-                      : syncStatus.pending
-                        ? 'Pendiente'
-                        : syncStatus.lastSyncedAt
-                          ? 'Sync'
-                          : 'Sin sync'}
-                </span>
-              ) : null
-            }
-          >
-            {!isSupabaseConfigured() ? (
-              <p class="rounded-2xl bg-base-100/45 p-4 text-[11px] leading-relaxed text-base-content/55">
-                {import.meta.env.DEV ? (
-                  <>
-                    Sincronización no configurada. Añade{' '}
-                    <code class="font-mono">PUBLIC_SUPABASE_URL</code> y{' '}
-                    <code class="font-mono">PUBLIC_SUPABASE_ANON_KEY</code> en{' '}
-                    <code class="font-mono">.env</code> y ejecuta{' '}
-                    <code class="font-mono">supabase/setup.sql</code>.
-                  </>
-                ) : (
-                  'La sincronización en la nube no está disponible en esta versión.'
-                )}
-              </p>
-            ) : authUser ? (
-              <div class="space-y-3">
-                <div class="rounded-2xl bg-base-100/45 p-4">
-                  <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-xs font-medium">{authUser.name || 'Cuenta conectada'}</p>
-                      <p class="mt-0.5 text-[11px] text-base-content/55">
-                        {authUser.email || 'Sesión activa'}
-                      </p>
-                      <div class="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
-                        <span
-                          class={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-medium ${syncStatus.phase === 'error' ? 'bg-error/10 text-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning/10 text-warning' : syncStatus.lastSyncedAt ? 'bg-success/10 text-success' : 'bg-base-200 text-base-content/60'}`}
-                        >
-                          <span
-                            class={`h-1.5 w-1.5 rounded-full ${syncStatus.phase === 'error' ? 'bg-error' : syncStatus.phase === 'offline' || syncStatus.pending ? 'bg-warning' : syncStatus.lastSyncedAt ? 'bg-success' : 'bg-base-content/30'}`}
-                          ></span>
-                          {syncStatus.phase === 'syncing'
-                            ? 'Sincronizando…'
-                            : syncStatus.phase === 'offline'
-                              ? 'Sin conexión'
-                              : syncStatus.phase === 'error'
-                                ? 'Error de sincronización'
-                                : syncStatus.pending
-                                  ? 'Cambios pendientes'
-                                  : syncStatus.lastSyncedAt
-                                    ? 'Sincronizado'
-                                    : 'Listo para sincronizar'}
-                        </span>
-                        <span class="text-base-content/45">
-                          Última sync:{' '}
-                          {syncStatus.lastSyncedAt
-                            ? new Date(syncStatus.lastSyncedAt).toLocaleString()
-                            : 'nunca'}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={authBusy !== null}
-                        onClick={async () => {
-                          setAuthBusy('sync')
-                          clearSyncError()
-                          await progressStore.syncWithCloud(true)
-                          setAuthBusy(null)
-                        }}
-                        class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
-                      >
-                        <RefreshCw
-                          class={`h-3.5 w-3.5 ${authBusy === 'sync' ? 'animate-spin' : ''}`}
-                        />{' '}
-                        {syncStatus.phase === 'error' || syncStatus.pending
-                          ? 'Reintentar'
-                          : 'Sincronizar'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={authBusy !== null}
-                        onClick={async () => {
-                          setAuthBusy('out')
-                          const { error } = await signOut()
-                          setAuthBusy(null)
-                          if (error) emitToast(error, 'error')
-                          else
-                            emitToast(
-                              'Sesión cerrada. Tu progreso sigue en este dispositivo.',
-                              'info',
-                            )
-                        }}
-                        class="flex items-center gap-1.5 rounded-xl bg-base-100 px-3 py-2 text-[11px] font-medium text-base-content/70 hover:text-base-content disabled:opacity-50"
-                      >
-                        <LogOut class="h-3.5 w-3.5" /> Cerrar sesión
-                      </button>
-                    </div>
-                  </div>
-                  {syncStatus.lastError && (
-                    <div class="mt-3 rounded-xl bg-error/10 px-3 py-2.5 text-[11px] text-error">
-                      <p class="font-medium">No se pudo completar la última sincronización.</p>
-                      <p class="mt-0.5 break-words text-error/80">{syncStatus.lastError}</p>
-                      {syncStatus.nextRetryAt && (
-                        <p class="mt-1 text-[10px] text-error/70">
-                          Próximo reintento automático:{' '}
-                          {new Date(syncStatus.nextRetryAt).toLocaleTimeString()}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowSyncHistory((v) => !v)}
-                    class="mt-3 inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-base-content/45 transition hover:text-base-content/70"
-                    aria-expanded={showSyncHistory}
-                  >
-                    <ChevronDown
-                      class={`h-3 w-3 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${showSyncHistory ? 'rotate-180' : ''}`}
-                      aria-hidden="true"
-                    />
-                    {showSyncHistory ? 'Ocultar historial' : 'Historial de sincronización'}
-                  </button>
-                  <div
-                    class={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                      showSyncHistory
-                        ? 'mt-2 grid-rows-[1fr] opacity-100'
-                        : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div class="overflow-hidden">
-                      <div class="max-h-48 space-y-1.5 overflow-auto rounded-xl bg-base-100/60 p-2.5">
-                        {(syncStatus.history || []).length === 0 ? (
-                          <p class="text-[10px] text-base-content/40">Sin eventos aún.</p>
-                        ) : (
-                          (syncStatus.history || []).slice(0, 12).map((h, idx) => (
-                            <div key={idx} class="rounded-lg bg-base-100 px-2.5 py-2 text-[10px]">
-                              <div class="flex items-center justify-between gap-2">
-                                <span
-                                  class={
-                                    h.ok
-                                      ? 'font-medium text-base-content/70'
-                                      : 'font-medium text-error'
-                                  }
-                                >
-                                  {h.message}
-                                </span>
-                                <span class="shrink-0 text-base-content/45">
-                                  {new Date(h.at).toLocaleString()}
-                                </span>
-                              </div>
-                              {h.details && (
-                                <p class="mt-0.5 break-words text-base-content/40">{h.details}</p>
-                              )}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
-                  <Info class="mt-0.5 h-3 w-3 shrink-0" /> Fusión automática. Si estás offline, se
-                  reintenta al reconectar.
-                </p>
-              </div>
-            ) : (
-              <div class="space-y-3">
-                <p class="text-[11px] leading-relaxed text-base-content/55">
-                  Inicia sesión para respaldar tu progreso y sincronizarlo entre dispositivos (web y
-                  móvil).
-                </p>
-                <div class="grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    disabled={authBusy !== null}
-                    onClick={async () => {
-                      setAuthBusy('google')
-                      const { error } = await signInWithProvider('google')
-                      if (error) {
-                        emitToast(error, 'error')
-                        setAuthBusy(null)
-                      }
-                    }}
-                    class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-100 text-sm font-medium text-base-content hover:bg-base-100/80 disabled:opacity-50"
-                  >
-                    {authBusy === 'google' ? (
-                      <Loader2 class="h-4 w-4 animate-spin" />
-                    ) : (
-                      <GoogleIcon class="h-4 w-4" />
-                    )}{' '}
-                    Continuar con Google
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authBusy !== null}
-                    onClick={async () => {
-                      setAuthBusy('github')
-                      const { error } = await signInWithProvider('github')
-                      if (error) {
-                        emitToast(error, 'error')
-                        setAuthBusy(null)
-                      }
-                    }}
-                    class="flex h-11 items-center justify-center gap-2 rounded-xl bg-base-content text-sm font-medium text-base-100 hover:opacity-90 disabled:opacity-50"
-                  >
-                    {authBusy === 'github' ? (
-                      <Loader2 class="h-4 w-4 animate-spin" />
-                    ) : (
-                      <GitHubIcon class="h-4 w-4" />
-                    )}{' '}
-                    Continuar con GitHub
-                  </button>
-                </div>
-                <p class="flex items-start gap-1.5 text-[10px] leading-relaxed text-base-content/45">
-                  <Info class="mt-0.5 h-3 w-3 shrink-0" /> Tu progreso local se fusionará con tu
-                  cuenta al iniciar sesión.
-                </p>
-              </div>
-            )}
           </SectionCard>
 
           <SectionCard
