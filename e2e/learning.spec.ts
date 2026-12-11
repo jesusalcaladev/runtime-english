@@ -110,20 +110,53 @@ test.describe('standup drill', () => {
 
 test.describe('interview simulator', () => {
   test('answers one question and produces a rubric report', async ({ page }) => {
+    // Fake the browser recognizer so the spoken-delivery path can run headless.
+    await page.addInitScript(() => {
+      class FakeRecognition {
+        lang = ''
+        interimResults = false
+        maxAlternatives = 1
+        continuous = false
+        onresult: ((event: unknown) => void) | null = null
+        onerror: ((event: unknown) => void) | null = null
+        onend: (() => void) | null = null
+        start() {
+          const emit = (transcript: string, isFinal: boolean) => {
+            const result = { 0: { transcript, confidence: 0.9 }, isFinal, length: 1 }
+            this.onresult?.({ resultIndex: 0, results: { 0: result, length: 1 } })
+          }
+          setTimeout(() => emit('yesterday i shipped', false), 300)
+          setTimeout(() => emit('yesterday i shipped the cache fix', true), 1800)
+          setTimeout(() => this.onend?.(), 2200)
+        }
+        stop() {
+          this.onend?.()
+        }
+      }
+      Object.defineProperty(window, 'SpeechRecognition', {
+        value: FakeRecognition,
+        configurable: true,
+      })
+      Object.defineProperty(window, 'webkitSpeechRecognition', {
+        value: FakeRecognition,
+        configurable: true,
+      })
+    })
+
     await page.goto('/interview.html')
     await page.getByRole('button', { name: /Empezar simulacro/ }).click()
     await expect(page.getByText(/Pregunta 1 \//)).toBeVisible()
 
-    await page
-      .getByRole('textbox', { name: 'Tu respuesta' })
-      .fill(
-        'Last month the API was failing under load. I profiled the queries and added a cache. As a result, latency dropped 40%.',
-      )
+    await page.getByRole('button', { name: /Dictar/ }).click()
+    await expect(page.getByText(/Entrega:/)).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('textbox', { name: 'Tu respuesta' })).toHaveValue(/cache fix/)
+
     await page.getByRole('button', { name: /Enviar respuesta/ }).click()
     await expect(page.getByText(/Pregunta 2 \//)).toBeVisible()
 
     await page.getByRole('button', { name: /Terminar ahora/ }).click()
     await expect(page.getByText('Informe del simulacro')).toBeVisible()
+    await expect(page.getByText(/Entrega hablada/)).toBeVisible()
     await expect(page.getByRole('button', { name: /Repetir simulacro/ })).toBeVisible()
   })
 })

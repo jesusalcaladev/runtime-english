@@ -9,11 +9,22 @@ export interface InterviewPrompt {
   sessionSlug: string
 }
 
+export interface DeliveryMetrics {
+  words: number
+  seconds: number
+  wpm: number
+  /** Fillers per 100 words. */
+  fillerRate: number
+  score: number
+}
+
 export interface RubricScores {
   clarity: number
   star: number
   vocabulary: number
   length: number
+  /** Only present when the answer was spoken (STT duration available). */
+  delivery?: number
   total: number
 }
 
@@ -31,6 +42,7 @@ export interface InterviewAnswer {
   answer: string
   seconds: number
   skipped: boolean
+  delivery?: DeliveryMetrics
 }
 
 export interface InterviewReport {
@@ -39,12 +51,14 @@ export interface InterviewReport {
   total: number
   averageSeconds: number
   dimensions: Record<RubricKey, number>
+  delivery: { score: number; wpm: number; fillerRate: number; samples: number } | null
   tips: RubricTip[]
   perQuestion: {
     prompt: InterviewPrompt
     answer: string
     scores: RubricScores
     seconds: number
+    delivery?: DeliveryMetrics
   }[]
 }
 
@@ -145,7 +159,46 @@ export function pickInterviewPrompts(
   return copy.slice(0, Math.max(0, count))
 }
 
-export function scoreInterviewAnswer(answer: string): RubricScores {
+/** Count of filler words in a piece of text. */
+function countFillers(text: string): number {
+  const normalized = normalize(text)
+  return FILLERS.reduce((sum, filler) => {
+    const matches = normalized.match(new RegExp(`\\b${filler}\\b`, 'g'))
+    return sum + (matches?.length ?? 0)
+  }, 0)
+}
+
+/**
+ * Speaking delivery from the existing STT output: words per minute (ideal
+ * interview pace 110-160) and filler rate. Returns null without real speech
+ * duration so typed answers are never penalized.
+ */
+export function scoreDelivery(
+  transcript: string,
+  speechDurationMs?: number,
+): DeliveryMetrics | null {
+  const count = words(transcript).length
+  const seconds = (speechDurationMs ?? 0) / 1000
+  if (count === 0 || seconds <= 0) return null
+
+  const wpm = Math.round((count / seconds) * 60)
+  const fillerRate = Math.round((countFillers(transcript) / count) * 100)
+  const paceScore =
+    wpm < 90 ? Math.round((wpm / 90) * 70) : wpm <= 170 ? 100 : Math.max(40, 100 - (wpm - 170) / 2)
+  const fillerScore = Math.max(0, 100 - fillerRate * 12)
+  return {
+    words: count,
+    seconds: Math.round(seconds * 10) / 10,
+    wpm,
+    fillerRate,
+    score: clamp(paceScore * 0.6 + fillerScore * 0.4),
+  }
+}
+
+export function scoreInterviewAnswer(
+  answer: string,
+  delivery?: DeliveryMetrics | null,
+): RubricScores {
   const text = answer.trim()
   const tokens = words(text)
   const wordCount = tokens.length
@@ -196,8 +249,18 @@ export function scoreInterviewAnswer(answer: string): RubricScores {
         ? clamp((wordCount / 35) * 100)
         : clamp(100 - (wordCount - 110) / 2)
 
-  const total = clamp(clarity * 0.25 + star * 0.35 + vocabulary * 0.2 + length * 0.2)
-  return { clarity, star, vocabulary, length, total }
+  // Spoken answers also weigh delivery; typed ones keep the original rubric.
+  const total = delivery
+    ? clamp(clarity * 0.2 + star * 0.3 + vocabulary * 0.15 + length * 0.15 + delivery.score * 0.2)
+    : clamp(clarity * 0.25 + star * 0.35 + vocabulary * 0.2 + length * 0.2)
+  return {
+    clarity,
+    star,
+    vocabulary,
+    length,
+    ...(delivery ? { delivery: delivery.score } : {}),
+    total,
+  }
 }
 
 const TIPS: Record<RubricKey, (score: number) => string> = {
@@ -248,8 +311,9 @@ export function buildInterviewReport(
     .map((answer) => ({
       prompt: byId.get(answer.promptId) as InterviewPrompt,
       answer: answer.answer.trim(),
-      scores: scoreInterviewAnswer(answer.answer),
+      scores: scoreInterviewAnswer(answer.answer, answer.delivery),
       seconds: answer.seconds,
+      delivery: answer.delivery,
     }))
 
   const answered = perQuestion.length
@@ -277,12 +341,30 @@ export function buildInterviewReport(
       ? 0
       : Math.round(perQuestion.reduce((sum, item) => sum + item.seconds, 0) / answered)
 
+  const deliveries = perQuestion
+    .map((item) => item.delivery)
+    .filter((value): value is DeliveryMetrics => Boolean(value))
+  const delivery =
+    deliveries.length === 0
+      ? null
+      : {
+          score: Math.round(
+            deliveries.reduce((sum, item) => sum + item.score, 0) / deliveries.length,
+          ),
+          wpm: Math.round(deliveries.reduce((sum, item) => sum + item.wpm, 0) / deliveries.length),
+          fillerRate: Math.round(
+            deliveries.reduce((sum, item) => sum + item.fillerRate, 0) / deliveries.length,
+          ),
+          samples: deliveries.length,
+        }
+
   return {
     score,
     answered,
     total: prompts.length,
     averageSeconds,
     dimensions,
+    delivery,
     tips: getRubricTips({ ...dimensions, total: score }),
     perQuestion,
   }

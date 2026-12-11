@@ -2,10 +2,12 @@ import { ArrowRight, Award, Check, Clock, Mic, Play, RotateCcw, Target } from 'l
 import { useEffect, useState } from 'preact/hooks'
 import {
   buildInterviewReport,
+  type DeliveryMetrics,
   type InterviewAnswer,
   type InterviewPrompt,
   type InterviewReport,
   pickInterviewPrompts,
+  scoreDelivery,
 } from '../../lib/interviewSim'
 import { getInterviewReadiness } from '../../lib/learning'
 import { route } from '../../lib/routes'
@@ -43,6 +45,7 @@ export default function InterviewSimulator({ prompts }: Props) {
   const [now, setNow] = useState(Date.now())
   const [listening, setListening] = useState(false)
   const [micError, setMicError] = useState<string | null>(null)
+  const [delivery, setDelivery] = useState<DeliveryMetrics | null>(null)
 
   const current = selected[index]
   const limit = secondsFor(current)
@@ -69,6 +72,7 @@ export default function InterviewSimulator({ prompts }: Props) {
     setIndex(0)
     setAnswers([])
     setAnswer('')
+    setDelivery(null)
     setReport(null)
     setDeadline(Date.now() + secondsFor(picked[0]) * 1000)
     setNow(Date.now())
@@ -82,6 +86,7 @@ export default function InterviewSimulator({ prompts }: Props) {
       answer,
       seconds: Math.max(0, limit - remaining),
       skipped: skipped || !answer.trim(),
+      ...(delivery ? { delivery } : {}),
     }
     const nextAnswers = [...answers, entry]
     setAnswers(nextAnswers)
@@ -93,6 +98,7 @@ export default function InterviewSimulator({ prompts }: Props) {
     const nextPrompt = selected[index + 1]
     setIndex(index + 1)
     setAnswer('')
+    setDelivery(null)
     setDeadline(Date.now() + secondsFor(nextPrompt) * 1000)
     setNow(Date.now())
   }
@@ -109,8 +115,12 @@ export default function InterviewSimulator({ prompts }: Props) {
     try {
       const { recognizeOnce } = await import('../../lib/speech')
       const response = await recognizeOnce()
-      if (response.transcript) setAnswer((text) => `${text} ${response.transcript}`.trim())
-      else setMicError(response.error ?? 'No se detectó voz.')
+      if (response.transcript) {
+        setAnswer((text) => `${text} ${response.transcript}`.trim())
+        setDelivery(scoreDelivery(response.transcript, response.speechDurationMs))
+      } else {
+        setMicError(response.error ?? 'No se detectó voz.')
+      }
     } catch {
       setMicError('No se pudo usar el micrófono.')
     } finally {
@@ -226,6 +236,12 @@ export default function InterviewSimulator({ prompts }: Props) {
             spellcheck={false}
           />
 
+          {delivery && (
+            <p class="mt-1 font-mono text-[10px] text-base-content/45" aria-live="polite">
+              Entrega: <span class="text-accent">{delivery.wpm} ppm</span> · {delivery.fillerRate}%
+              muletillas · {delivery.seconds}s hablados
+            </p>
+          )}
           {micError && (
             <p class="mt-1 text-[11px] text-error/80" role="status">
               {micError}
@@ -309,6 +325,29 @@ export default function InterviewSimulator({ prompts }: Props) {
             </div>
           ))}
         </div>
+
+        {result.delivery && (
+          <div class="mt-3 rounded-xl bg-base-100/50 px-3 py-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] font-medium text-base-content/50">
+                Entrega hablada ({result.delivery.samples} respuesta
+                {result.delivery.samples === 1 ? '' : 's'})
+              </span>
+              <span class="font-mono text-[10px] font-medium text-accent">
+                {result.delivery.score}
+              </span>
+            </div>
+            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-base-content/[0.08]">
+              <div
+                class="h-full rounded-full bg-accent/70"
+                style={{ width: `${result.delivery.score}%` }}
+              />
+            </div>
+            <p class="mt-1 font-mono text-[9.5px] text-base-content/40">
+              {result.delivery.wpm} ppm · {result.delivery.fillerRate}% muletillas
+            </p>
+          </div>
+        )}
 
         <div class="mt-4 space-y-1.5">
           {result.tips.map((tip) => (

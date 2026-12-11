@@ -4,6 +4,7 @@ import {
   getRubricTips,
   type InterviewPrompt,
   pickInterviewPrompts,
+  scoreDelivery,
   scoreInterviewAnswer,
 } from './interviewSim'
 
@@ -71,5 +72,50 @@ describe('interview simulation', () => {
     const tips = getRubricTips({ clarity: 20, star: 90, vocabulary: 80, length: 100, total: 70 })
     expect(tips[0]?.key).toBe('clarity')
     expect(tips).toHaveLength(2)
+  })
+
+  it('needs real speech time and rewards a natural pace', () => {
+    expect(scoreDelivery('hello world')).toBeNull()
+    expect(scoreDelivery('hello world', 0)).toBeNull()
+
+    const transcript = 'Yesterday I shipped the cache fix and today I will review the pull request'
+    const words = 14
+    const ideal = scoreDelivery(transcript, (words / 135) * 60_000)
+    const rushed = scoreDelivery(transcript, (words / 300) * 60_000)
+    const slow = scoreDelivery(transcript, (words / 50) * 60_000)
+    expect(ideal?.wpm).toBe(135)
+    expect(ideal!.score).toBeGreaterThan(rushed!.score)
+    expect(ideal!.score).toBeGreaterThan(slow!.score)
+  })
+
+  it('penalizes filler words', () => {
+    const clean = scoreDelivery('I shipped the fix', 3000)
+    const fillers = scoreDelivery('um I like shipped the fix you know', 3000)
+    expect(fillers!.fillerRate).toBeGreaterThan(clean!.fillerRate)
+    expect(fillers!.score).toBeLessThan(clean!.score)
+  })
+
+  it('weighs delivery only for spoken answers', () => {
+    const typed = scoreInterviewAnswer(STRONG)
+    const spoken = scoreInterviewAnswer(STRONG, scoreDelivery(STRONG, 22_000))
+    expect(typed.delivery).toBeUndefined()
+    expect(spoken.delivery).toBeDefined()
+    expect(spoken.total).not.toBe(typed.total)
+  })
+
+  it('aggregates delivery in the report', () => {
+    const delivery = scoreDelivery(STRONG, 22_000)
+    const report = buildInterviewReport(PROMPTS.slice(0, 1), [
+      {
+        promptId: 'q0',
+        answer: STRONG,
+        seconds: 20,
+        skipped: false,
+        delivery: delivery ?? undefined,
+      },
+    ])
+    expect(report.delivery).toMatchObject({ samples: 1 })
+    expect(report.delivery?.wpm).toBeGreaterThan(0)
+    expect(report.perQuestion[0]?.delivery).toBeDefined()
   })
 })

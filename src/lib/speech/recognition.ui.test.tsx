@@ -86,6 +86,25 @@ describe('recognizeOnce (web speech)', () => {
     await expect(promise).resolves.toMatchObject({ transcript: 'hello world', error: undefined })
   })
 
+  it('measures the spoken duration from the first to the last heard word', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(0)
+      const promise = recognizeOnce('en-US', 5_000)
+      const instance = lastInstance()
+      vi.setSystemTime(1_000)
+      instance.emit([result(false, alternative('hello'))])
+      vi.setSystemTime(2_500)
+      instance.emit([result(true, alternative('hello world'))])
+      vi.advanceTimersByTime(400)
+      const response = await promise
+      expect(response.transcript).toBe('hello world')
+      expect(response.speechDurationMs).toBe(1_500)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('maps recognition errors to helpful messages', async () => {
     const promise = recognizeOnce('en-US', 5_000)
     lastInstance().onerror?.({ error: 'no-speech' })
