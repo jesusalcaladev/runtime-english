@@ -133,9 +133,12 @@ test.describe('self-study and placement', () => {
   })
 
   test('deep links open a self-study tab', async ({ page }) => {
-    await page.goto('/learn.html#posts')
-    await expect(page.getByRole('tab', { name: /Posts/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('#learn-panel-posts')).toBeVisible()
+    await page.goto('/learn.html#resources')
+    await expect(page.getByRole('tab', { name: /Recursos/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.locator('#learn-panel-resources')).toBeVisible()
     await expect(page.locator('#learn-panel-videos')).toBeHidden()
   })
 

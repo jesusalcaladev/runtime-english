@@ -41,6 +41,10 @@ export const CHANGELOG: ChangelogRelease[] = [
         kind: 'improvement',
         text: 'Plan de estudio más simple: solo minutos y ejercicios diarios; las metas semanales y mensuales se recalculan en proporción.',
       },
+      {
+        kind: 'improvement',
+        text: 'Fuera las prácticas extra y los micro-posts: el contenido que enseña son las sesiones, los videos y los recursos. La sesión muestra objetivos y pronunciación también en móvil y tiene acceso directo a los ejercicios.',
+      },
     ],
   },
   {

@@ -1,25 +1,19 @@
 ---
-import MicroPostCard from '../components/learn/MicroPostCard'
-import PracticePackView from '../components/learn/PracticePack'
 import ResourceExplorer from '../components/learn/ResourceExplorer'
 import VideoLibrary from '../components/learn/VideoLibrary'
 import PageHeader from '../components/ui/PageHeader.astro'
 import { LEARNING_RESOURCES, VIDEO_LESSONS } from '../data/learningResources'
-import { MICRO_POSTS } from '../data/posts'
-import { PRACTICE_PACKS } from '../data/practices'
 import BaseLayout from '../layouts/BaseLayout.astro'
 
 const tabs = [
   { id: 'videos', label: 'Videos', count: VIDEO_LESSONS.length },
-  { id: 'practices', label: 'Prácticas', count: PRACTICE_PACKS.length },
-  { id: 'posts', label: 'Posts', count: MICRO_POSTS.length },
   { id: 'resources', label: 'Recursos', count: LEARNING_RESOURCES.length },
 ]
 ---
 
 <BaseLayout
   title="Aprende por tu cuenta · RuntimeEnglish"
-  description="Videos con subtítulos en inglés resaltados, ejercicios de shadowing, prácticas extra, posts cortos y los mejores recursos para aprender inglés por tu cuenta."
+  description="Videos con subtítulos en inglés resaltados, ejercicios de shadowing y los mejores recursos para aprender inglés por tu cuenta."
 >
   <div class="page-shell--wide animate-fade-up">
     <PageHeader
@@ -63,38 +57,6 @@ const tabs = [
     </section>
 
     <section
-      data-learn-panel="practices"
-      id="learn-panel-practices"
-      role="tabpanel"
-      aria-labelledby="learn-tab-practices"
-      class="mt-5"
-      hidden
-    >
-      <p class="mb-3 text-[12px] text-base-content/45">
-        Ejercicios cortos para afianzar; cuentan para tu progreso y repaso.
-      </p>
-      <div class="grid gap-3 sm:grid-cols-2">
-        {PRACTICE_PACKS.map((pack) => <PracticePackView pack={pack} client:only="preact" />)}
-      </div>
-    </section>
-
-    <section
-      data-learn-panel="posts"
-      id="learn-panel-posts"
-      role="tabpanel"
-      aria-labelledby="learn-tab-posts"
-      class="mt-5"
-      hidden
-    >
-      <p class="mb-3 text-[12px] text-base-content/45">
-        Tips cortos estilo X. Escucha, guarda la frase y practica.
-      </p>
-      <div class="grid gap-3 sm:grid-cols-2">
-        {MICRO_POSTS.map((post) => <MicroPostCard post={post} client:only="preact" />)}
-      </div>
-    </section>
-
-    <section
       data-learn-panel="resources"
       id="learn-panel-resources"
       role="tabpanel"
@@ -110,7 +72,7 @@ const tabs = [
   </div>
 
   <script>
-    const TABS = ['videos', 'practices', 'posts', 'resources'] as const
+    const TABS = ['videos', 'resources'] as const
     type TabId = (typeof TABS)[number]
     const isTab = (value: string): value is TabId => (TABS as readonly string[]).includes(value)
 

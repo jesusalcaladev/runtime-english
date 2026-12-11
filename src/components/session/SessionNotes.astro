@@ -1,0 +1,45 @@
+---
+import { Target } from '@lucide/astro'
+import type { Session } from '../../lib/types'
+import SpeakButton from '../ui/SpeakButton.astro'
+
+interface Props {
+  session: Session
+}
+
+const { session } = Astro.props
+---
+
+<div class="space-y-3">
+  <div>
+    <p class="mono-label flex items-center gap-1.5">
+      <Target class="h-3 w-3 text-accent" />
+      Al terminar
+    </p>
+    <ul class="mt-2 space-y-1.5">
+      {
+        session.objectives.map((objective) => (
+          <li class="flex items-start gap-2 text-[11px] leading-relaxed text-base-content/50">
+            <span class="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-accent/60" />
+            {objective}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  {
+    session.pronunciation && (
+      <div class="border-t border-base-content/10 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="mono-label text-accent/75">Pronunciación</p>
+          <SpeakButton text={session.pronunciation} />
+        </div>
+        <p class="mt-1.5 text-[13px] leading-6 text-base-content/65">“{session.pronunciation}”</p>
+        <p class="mt-1 text-[10px] text-base-content/35">
+          Escúchala, repítela y úsala en tu próximo standup.
+        </p>
+      </div>
+    )
+  }
+</div>

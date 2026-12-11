@@ -1,6 +1,4 @@
 import { ALL_SESSIONS } from '../data/curriculum'
-import { MICRO_POST_CHECKS } from '../data/posts'
-import { PRACTICE_PACK_EXERCISES } from '../data/practices'
 import { type ErrorSkill, inferExerciseSkills, SKILL_LABELS } from './errorPatterns'
 import { GOAL_LABELS, isSessionRelevantToGoal } from './goals'
 import { getMasteredSessionIds } from './mastery'
@@ -47,12 +45,7 @@ export function getSkillProfile(state: ProgressState, now = Date.now()): SkillPr
     { seen: number; errors: number; recentErrors: number; lastErrorAt: number }
   >()
   const exerciseSkills = new Map<string, ErrorSkill[]>()
-  // Ejercicios de currículo + prácticas extra + micro-posts (todo integrado).
-  const knownExercises = [
-    ...ALL_SESSIONS.flatMap(({ session }) => session.exercises),
-    ...PRACTICE_PACK_EXERCISES,
-    ...MICRO_POST_CHECKS,
-  ]
+  const knownExercises = ALL_SESSIONS.flatMap(({ session }) => session.exercises)
   const findSkills = (exerciseId: string): ErrorSkill[] => {
     let skills = exerciseSkills.get(exerciseId)
     if (!skills) {
