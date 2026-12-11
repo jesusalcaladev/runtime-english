@@ -11,6 +11,7 @@ import {
   scoreDelivery,
 } from '../../lib/interviewSim'
 import { getInterviewReadiness } from '../../lib/learning'
+import { progressStore } from '../../lib/progress'
 import { route } from '../../lib/routes'
 import { useProgress } from '../../lib/useProgress'
 
@@ -93,8 +94,7 @@ export default function InterviewSimulator({ prompts, sessions = [] }: Props) {
     const nextAnswers = [...answers, entry]
     setAnswers(nextAnswers)
     if (index + 1 >= selected.length) {
-      setReport(buildInterviewReport(selected, nextAnswers, sessions))
-      setPhase('report')
+      publishReport(nextAnswers)
       return
     }
     const nextPrompt = selected[index + 1]
@@ -105,9 +105,21 @@ export default function InterviewSimulator({ prompts, sessions = [] }: Props) {
     setNow(Date.now())
   }
 
-  function finishNow() {
-    setReport(buildInterviewReport(selected, answers, sessions))
+  function publishReport(finalAnswers: InterviewAnswer[]) {
+    const nextReport = buildInterviewReport(selected, finalAnswers, sessions)
+    setReport(nextReport)
+    progressStore.recordSpeaking({
+      kind: 'interview',
+      score: nextReport.score,
+      ...(nextReport.delivery
+        ? { wpm: nextReport.delivery.wpm, fillerRate: nextReport.delivery.fillerRate }
+        : {}),
+    })
     setPhase('report')
+  }
+
+  function finishNow() {
+    publishReport(answers)
   }
 
   async function dictate() {

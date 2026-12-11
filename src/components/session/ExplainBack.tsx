@@ -1,6 +1,7 @@
 import { Check, Mic, PenLine } from 'lucide-preact'
 import { useState } from 'preact/hooks'
 import { type ExplainConcept, type ExplainResult, evaluateExplanation } from '../../lib/explainBack'
+import { progressStore } from '../../lib/progress'
 
 interface Props {
   concepts: ExplainConcept[]
@@ -82,7 +83,11 @@ export default function ExplainBack({ concepts }: Props) {
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => setResult(evaluateExplanation(text, concepts))}
+          onClick={() => {
+            const evaluation = evaluateExplanation(text, concepts)
+            setResult(evaluation)
+            progressStore.recordSpeaking({ kind: 'explain', score: evaluation.pct })
+          }}
           disabled={!text.trim()}
           class="btn btn-primary btn-sm h-9 rounded-lg px-3 text-[11px] disabled:opacity-30"
         >

@@ -83,6 +83,10 @@ export const CHANGELOG: ChangelogRelease[] = [
       },
       {
         kind: 'feature',
+        text: 'Tu progreso recuerda la práctica oral: entrevistas (con palabras por minuto y muletillas), revisiones de standup y cobertura del explain-back, con panel propio en Progreso y sincronización entre dispositivos.',
+      },
+      {
+        kind: 'feature',
         text: 'Certificado: el botón descarga un PDF que reproduce exactamente la hoja que ves (captura real en A4 apaisado, con el QR de verificación legible), en vez de abrir el diálogo de imprimir.',
       },
       {

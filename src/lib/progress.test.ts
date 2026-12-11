@@ -272,4 +272,31 @@ describe('progress', () => {
     expect(s.errorEvents.length).toBeLessThanOrEqual(300)
     expect(s.errorEvents[s.errorEvents.length - 1].exerciseId).toBe('e-349')
   })
+
+  it('normalizes speaking practice and keeps it recent-first', () => {
+    const state = mergeState({
+      speaking: [
+        { kind: 'interview', score: 82, at: 2000, wpm: 128.4, fillerRate: 3 },
+        { kind: 'standup', score: 60, at: 1000 },
+        { kind: 'nope', score: 50, at: 500 },
+        { kind: 'explain', score: 'bad', at: 400 },
+      ],
+    })
+    expect(state.speaking).toHaveLength(2)
+    expect(state.speaking[0]).toMatchObject({
+      kind: 'interview',
+      score: 82,
+      wpm: 128,
+      fillerRate: 3,
+    })
+    expect(state.speaking[1]).toMatchObject({ kind: 'standup', score: 60 })
+  })
+
+  it('records one speaking entry per kind and day', () => {
+    progressStore.recordSpeaking({ kind: 'standup', score: 40 })
+    progressStore.recordSpeaking({ kind: 'standup', score: 70 })
+    const events = progressStore.getState().speaking.filter((event) => event.kind === 'standup')
+    expect(events).toHaveLength(1)
+    expect(events[0].score).toBe(70)
+  })
 })

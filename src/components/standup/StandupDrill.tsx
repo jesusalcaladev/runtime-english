@@ -1,5 +1,6 @@
 import { Check, Mic, RotateCcw, Send, X } from 'lucide-preact'
 import { useState } from 'preact/hooks'
+import { progressStore } from '../../lib/progress'
 import { analyzeStandup, type StandupFeedback } from '../../lib/standup'
 
 export default function StandupDrill() {
@@ -92,7 +93,11 @@ export default function StandupDrill() {
         <div class="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setFeedback(analyzeStandup(text))}
+            onClick={() => {
+              const result = analyzeStandup(text)
+              setFeedback(result)
+              progressStore.recordSpeaking({ kind: 'standup', score: result.score })
+            }}
             disabled={!text.trim()}
             class="btn btn-primary h-10 gap-1.5 rounded-lg px-4 text-[12px] disabled:opacity-30"
           >

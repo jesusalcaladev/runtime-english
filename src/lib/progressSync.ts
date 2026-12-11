@@ -14,6 +14,9 @@ import {
   RETENTION_LADDER,
   type RetentionCheck,
   type RetentionOffset,
+  SPEAKING_EVENT_LIMIT,
+  type SpeakingEvent,
+  type SpeakingKind,
 } from './progress'
 import { parseCompactState } from './progressSchema'
 import { supabase } from './supabase'
@@ -116,6 +119,7 @@ interface CompactProgressState {
   ss?: string[]
   pb?: Record<string, unknown>
   kw?: Record<string, number>
+  sp?: number[][]
   cert?: unknown
   certs?: Record<string, unknown>
   rt?: Record<string, unknown>
@@ -261,6 +265,38 @@ function pushHistory(
   updateMeta({}, { at: nowIso(), type, ok, message, details })
 }
 
+const SPEAKING_CODES: Record<SpeakingKind, number> = { interview: 0, standup: 1, explain: 2 }
+const SPEAKING_KIND_BY_CODE: SpeakingKind[] = ['interview', 'standup', 'explain']
+
+function expandSpeaking(raw: unknown): SpeakingEvent[] {
+  if (!Array.isArray(raw)) return []
+  const events: SpeakingEvent[] = []
+  for (const value of raw) {
+    if (!Array.isArray(value)) continue
+    const [code, score, at, wpm, filler] = value.map((entry) => Number(entry))
+    const kind = SPEAKING_KIND_BY_CODE[code]
+    if (!kind || !Number.isFinite(score) || !Number.isFinite(at)) continue
+    events.push({
+      kind,
+      score,
+      at,
+      ...(Number.isFinite(wpm) && wpm > 0 ? { wpm } : {}),
+      ...(Number.isFinite(filler) && filler > 0 ? { fillerRate: filler } : {}),
+    })
+  }
+  return events.sort((a, b) => b.at - a.at).slice(0, SPEAKING_EVENT_LIMIT)
+}
+
+function mergeSpeaking(first: SpeakingEvent[], second: SpeakingEvent[]): SpeakingEvent[] {
+  const byEvent = new Map<string, SpeakingEvent>()
+  for (const event of [...first, ...second]) {
+    const key = `${event.kind}:${event.at}`
+    const previous = byEvent.get(key)
+    if (!previous || event.score > previous.score) byEvent.set(key, event)
+  }
+  return [...byEvent.values()].sort((a, b) => b.at - a.at).slice(0, SPEAKING_EVENT_LIMIT)
+}
+
 function isEmptyRecord(value: unknown): boolean {
   return isRecord(value) && Object.keys(value).length === 0
 }
@@ -279,6 +315,15 @@ export function compactState(state: ProgressState): Record<string, unknown> {
   if (state.savedSlang.length > 0) compact.ss = state.savedSlang
   if (!isEmptyRecord(state.phrasebook)) compact.pb = state.phrasebook
   if (!isEmptyRecord(state.knownWords)) compact.kw = state.knownWords
+  if (state.speaking?.length) {
+    compact.sp = state.speaking.map((event) => [
+      SPEAKING_CODES[event.kind],
+      event.score,
+      event.at,
+      event.wpm ?? 0,
+      event.fillerRate ?? 0,
+    ])
+  }
   if (state.certificate) compact.cert = state.certificate
   if (!isEmptyRecord(state.certificates)) compact.certs = state.certificates
   if (!isEmptyRecord(state.retentionChecks)) compact.rt = state.retentionChecks
@@ -576,6 +621,7 @@ export function expandState(raw: unknown, defaults: ProgressState): ProgressStat
     savedSlang: asStringArray(compact.ss),
     phrasebook: asPhrasebookRecord(compact.pb),
     knownWords: asNumberRecord(compact.kw),
+    speaking: expandSpeaking(compact.sp),
     certificate,
     certificates,
     retentionChecks: asRetentionRecord(compact.rt),
@@ -841,6 +887,7 @@ export function mergeProgressDetailed(local: ProgressState, remote: ProgressStat
   const savedSlang = unionStrings(local.savedSlang ?? [], remote.savedSlang ?? [])
   const phrasebook = mergePhrasebook(local.phrasebook, remote.phrasebook)
   const knownWords = unionMinTs(local.knownWords ?? {}, remote.knownWords ?? {})
+  const speaking = mergeSpeaking(local.speaking ?? [], remote.speaking ?? [])
   const certificate = mergeCertificate(local.certificate, remote.certificate)
   const certificates = mergeCertificates(local.certificates, remote.certificates)
   const retentionChecks = mergeRetentionChecks(local.retentionChecks, remote.retentionChecks)
@@ -878,6 +925,7 @@ export function mergeProgressDetailed(local: ProgressState, remote: ProgressStat
     savedSlang,
     phrasebook,
     knownWords,
+    speaking,
     certificate,
     certificates,
     retentionChecks,

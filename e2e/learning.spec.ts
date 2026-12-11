@@ -183,6 +183,12 @@ test.describe('standup drill', () => {
 
     await expect(page.getByText('Resultado')).toBeVisible()
     await expect(page.getByText(/Cierra con bloqueos/)).toBeVisible()
+
+    // The drill is saved and shows up in the progress hub.
+    await page.goto('/progress.html')
+    await expect(page.getByText('Práctica oral')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Standup/ })).toContainText('1×')
+    await expect(page.getByRole('link', { name: /Entrevista/ })).toContainText('Sin datos')
   })
 })
 

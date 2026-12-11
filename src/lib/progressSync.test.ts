@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultState } from './progress'
-import { compactState, expandState, mergeProgressDetailed } from './progressSync'
+import { compactState, expandState, mergeProgress, mergeProgressDetailed } from './progressSync'
 
 describe('progressSync', () => {
   it('compacts and expands core progress fields', () => {
@@ -294,5 +294,30 @@ describe('progressSync', () => {
     const merged = mergeProgressDetailed(local, remote).merged
     expect(merged.videoLab.progress['lesson-1'].position).toBe(90)
     expect(merged.videoLab.quiz['lesson-1'].bestCorrect).toBe(3)
+  })
+
+  it('round-trips speaking practice and keeps the best score when merging', () => {
+    const state = createDefaultState()
+    state.speaking = [
+      { kind: 'interview', score: 80, at: 2000, wpm: 120, fillerRate: 4 },
+      { kind: 'standup', score: 55, at: 1000 },
+    ]
+
+    const compact = compactState(state)
+    expect(compact.sp).toEqual([
+      [0, 80, 2000, 120, 4],
+      [1, 55, 1000, 0, 0],
+    ])
+
+    const expanded = expandState(compact, createDefaultState())
+    expect(expanded.speaking).toHaveLength(2)
+    expect(expanded.speaking[0]).toMatchObject({ kind: 'interview', score: 80, wpm: 120 })
+
+    const remote = createDefaultState()
+    remote.speaking = [{ kind: 'interview', score: 90, at: 2000 }]
+    const merged = mergeProgress(expanded, remote)
+    const interviews = merged.speaking.filter((event) => event.kind === 'interview')
+    expect(interviews).toHaveLength(1)
+    expect(interviews[0].score).toBe(90)
   })
 })

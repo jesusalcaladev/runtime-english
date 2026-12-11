@@ -180,6 +180,7 @@ export default function ProgressView() {
   const retention = getRetentionStats(state, now)
   const readiness = getInterviewReadiness(state, now)
   const due = getUnifiedReviewQueue(state, now, 50).length
+  const speaking = state.speaking ?? []
   const doneSessions = Object.keys(state.completedSessions).length
   const doneExercises = Object.keys(state.completedExercises).length
 
@@ -305,6 +306,86 @@ export default function ProgressView() {
           </div>
         </Panel>
       </div>
+
+      <Panel
+        title="Práctica oral"
+        icon={Mic}
+        action={
+          <a
+            href={route('/standup')}
+            class="font-mono text-[9.5px] text-base-content/40 hover:text-base-content/70"
+          >
+            Practicar →
+          </a>
+        }
+      >
+        {speaking.length === 0 ? (
+          <p class="text-[11.5px] leading-relaxed text-base-content/40">
+            Aún no hay práctica oral registrada. Haz un simulacro de entrevista, revisa tu standup o
+            explica una lección.
+          </p>
+        ) : (
+          <div class="grid gap-2 sm:grid-cols-3">
+            {[
+              { kind: 'interview' as const, label: 'Entrevista', href: '/interview' },
+              { kind: 'standup' as const, label: 'Standup', href: '/standup' },
+              { kind: 'explain' as const, label: 'Explain-back', href: '/practice' },
+            ].map((item) => {
+              const events = speaking.filter((event) => event.kind === item.kind)
+              const latest = events[0]
+              const average = events.length
+                ? Math.round(events.reduce((sum, event) => sum + event.score, 0) / events.length)
+                : 0
+              return (
+                <a
+                  key={item.kind}
+                  href={route(item.href)}
+                  class="rounded-xl bg-base-100/50 px-3 py-2.5 transition hover:bg-base-100"
+                >
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[10.5px] font-medium text-base-content/55">{item.label}</span>
+                    <span class="font-mono text-[10px] text-base-content/35">{events.length}×</span>
+                  </div>
+                  {latest ? (
+                    <>
+                      <p class="mt-1 font-mono text-lg font-semibold leading-none text-accent">
+                        {latest.score}
+                      </p>
+                      <p class="mt-1 truncate text-[9.5px] text-base-content/35">
+                        {item.kind === 'interview' && latest.wpm ? `${latest.wpm} ppm · ` : ''}
+                        media {average} ·{' '}
+                        {new Date(latest.at).toLocaleDateString('es-ES', {
+                          day: '2-digit',
+                          month: 'short',
+                        })}
+                      </p>
+                    </>
+                  ) : (
+                    <p class="mt-2 text-[10px] text-base-content/30">Sin datos</p>
+                  )}
+                </a>
+              )
+            })}
+          </div>
+        )}
+
+        {speaking.filter((event) => event.kind === 'interview').length > 1 && (
+          <div class="mt-3 flex h-10 items-end gap-1">
+            {[...speaking]
+              .filter((event) => event.kind === 'interview')
+              .slice(0, 8)
+              .reverse()
+              .map((event) => (
+                <span
+                  key={event.at}
+                  class="flex-1 rounded-sm bg-accent/60"
+                  style={{ height: `${Math.max(8, event.score)}%` }}
+                  title={`${event.score}`}
+                />
+              ))}
+          </div>
+        )}
+      </Panel>
 
       <Panel
         title="Niveles y certificados"

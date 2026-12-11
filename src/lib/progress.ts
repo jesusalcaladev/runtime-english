@@ -143,6 +143,19 @@ import {
   type VideoQuizProgress,
 } from './videoLabState'
 
+export type SpeakingKind = 'interview' | 'standup' | 'explain'
+
+export interface SpeakingEvent {
+  kind: SpeakingKind
+  /** 0-100: rubric score, standup score or explain-back coverage. */
+  score: number
+  at: number
+  /** Words per minute (interview, only when the answer was spoken). */
+  wpm?: number
+  /** Fillers per 100 words (interview, only when spoken). */
+  fillerRate?: number
+}
+
 export interface ProgressState {
   version: number
   xp: number
@@ -174,6 +187,8 @@ export interface ProgressState {
   videoLabMigratedAt?: number | null
   /** Ruta diaria de /learn, también incluida en el JSON compacto de Supabase. */
   dailyRoute: DailyRouteState
+  /** Práctica oral registrada (entrevista, standup, explain-back) para /progress. */
+  speaking: SpeakingEvent[]
 }
 
 /** Escalones de retención diferida: se sube uno al aprobar el anterior. */
@@ -273,6 +288,7 @@ export function createDefaultState(): ProgressState {
     savedSlang: [],
     phrasebook: {},
     knownWords: {},
+    speaking: [],
     certificate: null,
     certificates: {},
     retentionChecks: {},
@@ -516,6 +532,34 @@ function applyDocumentSettings(settings: ProgressSettings) {
   document.documentElement.dataset.tts = settings.ttsEnabled ? 'on' : 'off'
 }
 
+const SPEAKING_KINDS: SpeakingKind[] = ['interview', 'standup', 'explain']
+/** Keep the log small; /progress only needs recent activity. */
+export const SPEAKING_EVENT_LIMIT = 60
+
+export function normalizeSpeakingEvents(raw: unknown): SpeakingEvent[] {
+  if (!Array.isArray(raw)) return []
+  const events: SpeakingEvent[] = []
+  for (const value of raw) {
+    if (!isRecord(value)) continue
+    const kind = SPEAKING_KINDS.includes(value.kind as SpeakingKind)
+      ? (value.kind as SpeakingKind)
+      : null
+    const score = getNumber(value.score)
+    const at = getNumber(value.at)
+    if (!kind || score === undefined || at === undefined) continue
+    const wpm = getNumber(value.wpm)
+    const fillerRate = getNumber(value.fillerRate)
+    events.push({
+      kind,
+      score: Math.max(0, Math.min(100, Math.round(score))),
+      at,
+      ...(wpm !== undefined ? { wpm: Math.max(0, Math.round(wpm)) } : {}),
+      ...(fillerRate !== undefined ? { fillerRate: Math.max(0, Math.round(fillerRate)) } : {}),
+    })
+  }
+  return events.sort((a, b) => b.at - a.at).slice(0, SPEAKING_EVENT_LIMIT)
+}
+
 export function mergeState(raw: unknown): ProgressState {
   const defaults = createDefaultState()
   if (!isRecord(raw)) return defaults
@@ -684,6 +728,7 @@ export function mergeState(raw: unknown): ProgressState {
       : [],
     phrasebook,
     knownWords: sanitizeWordMarks(mergedBase.knownWords),
+    speaking: normalizeSpeakingEvents(mergedBase.speaking ?? parsed.speaking),
     certificate,
     certificates,
     retentionChecks,
@@ -1118,6 +1163,35 @@ class ProgressStore {
     this.update((state) => {
       if (state.knownWords?.[key]) return state
       return { ...state, knownWords: { ...state.knownWords, [key]: Date.now() } }
+    })
+  }
+
+  /**
+   * Records a speaking milestone (interview report, standup review, explain
+   * back). One entry per kind and day: repeating it updates the score instead
+   * of inflating the log.
+   */
+  recordSpeaking(event: { kind: SpeakingKind; score: number; wpm?: number; fillerRate?: number }) {
+    this.update((state) => {
+      const at = Date.now()
+      const day = todayKey(new Date(at))
+      const score = Math.max(0, Math.min(100, Math.round(event.score)))
+      const sameDay = (item: SpeakingEvent) =>
+        item.kind === event.kind && todayKey(new Date(item.at)) === day
+      const rest = (state.speaking ?? []).filter((item) => !sameDay(item))
+      const entry: SpeakingEvent = {
+        kind: event.kind,
+        score,
+        at,
+        ...(event.wpm !== undefined ? { wpm: Math.max(0, Math.round(event.wpm)) } : {}),
+        ...(event.fillerRate !== undefined
+          ? { fillerRate: Math.max(0, Math.round(event.fillerRate)) }
+          : {}),
+      }
+      return {
+        ...state,
+        speaking: [entry, ...rest].sort((a, b) => b.at - a.at).slice(0, SPEAKING_EVENT_LIMIT),
+      }
     })
   }
 
