@@ -219,15 +219,14 @@ export const m6: Module = {
         {
           id: 'm6-l1-e10',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de seguridad con su significado.',
           pairs: [
-            { en: 'secret', es: 'secreto o credencial sensible' },
-            { en: 'credential', es: 'credencial de acceso' },
-            { en: 'leak / leaked', es: 'filtrar / filtrado o expuesto' },
-            { en: 'rotate', es: 'rotar/cambiar una clave y revocar la anterior' },
+            { en: 'secret', es: 'credencial privada' },
+            { en: 'token', es: 'credencial temporal de acceso' },
+            { en: 'rotate', es: 'cambiar una clave periódicamente' },
+            { en: 'least privilege', es: 'dar solo el acceso necesario' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Vocabulario esencial de seguridad y accesos.',
         },
       ],
     },
@@ -444,15 +443,14 @@ export const m6: Module = {
         {
           id: 'm6-l2-e8',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada pieza de sistema con su función.',
           pairs: [
-            { en: 'throughput', es: 'rendimiento o peticiones por segundo' },
-            { en: 'latency', es: 'latencia' },
-            { en: 'bottleneck', es: 'cuello de botella' },
-            { en: 'cache', es: 'caché' },
+            { en: 'load balancer', es: 'reparte el tráfico entre servidores' },
+            { en: 'cache', es: 'copia rápida de datos frecuentes' },
+            { en: 'queue', es: 'cola para procesar trabajo en orden' },
+            { en: 'bottleneck', es: 'punto que limita el sistema' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Piezas que nombrarás al diseñar un sistema en voz alta.',
         },
       ],
     },

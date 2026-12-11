@@ -518,15 +518,14 @@ export const m3: Module = {
         {
           id: 'm3-l3-e9',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de testing con su significado.',
           pairs: [
-            { en: 'unit test', es: 'test unitario' },
-            { en: 'integration test', es: 'test de integración' },
-            { en: 'end-to-end test', es: 'test de extremo a extremo' },
-            { en: 'mock / stub', es: 'simulación de una dependencia' },
+            { en: 'flaky test', es: 'test que falla de forma intermitente' },
+            { en: 'mock', es: 'doble simulado de una dependencia' },
+            { en: 'coverage', es: 'porcentaje de código cubierto por tests' },
+            { en: 'assertion', es: 'comprobación que debe cumplirse' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Estos términos aparecen en cualquier conversación de calidad y testing.',
         },
       ],
     },

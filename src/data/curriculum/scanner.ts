@@ -72,7 +72,7 @@ export function scanCurriculum(): ScanReport {
   const exerciseIds = new Set<string>()
   const slangIds = new Set(SLANG.map((entry) => entry.id))
   const usedSlangIds = new Set<string>()
-  const fingerprints = new Map<string, string>()
+  const fingerprints = new Map<string, { sessionId: string; exerciseId: string }>()
   const prerequisiteRefs: { sessionId: string; referenced: string }[] = []
   const promptCounts = new Map<string, number>()
   const explanationCounts = new Map<string, number>()
@@ -148,10 +148,10 @@ export function scanCurriculum(): ScanReport {
 
         const fingerprint = exerciseFingerprint(exercise)
         const previous = fingerprints.get(fingerprint)
-        if (previous && previous !== session.id) {
-          add('warning', 'duplicates', exercise.id, `Same prompt/answer as ${previous}`)
+        if (previous && previous.sessionId !== session.id) {
+          add('warning', 'duplicates', exercise.id, `Same prompt/answer as ${previous.exerciseId}`)
         } else {
-          fingerprints.set(fingerprint, session.id)
+          fingerprints.set(fingerprint, { sessionId: session.id, exerciseId: exercise.id })
         }
         promptCounts.set(exercise.prompt, (promptCounts.get(exercise.prompt) ?? 0) + 1)
         explanationCounts.set(

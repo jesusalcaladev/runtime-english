@@ -423,15 +423,14 @@ export const m7: Module = {
         {
           id: 'm7-l3-e10',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada expresión de reunión con su significado.',
           pairs: [
-            { en: 'circle back', es: 'retomar un tema más tarde' },
+            { en: 'circle back', es: 'retomarlo más tarde' },
+            { en: 'deep dive', es: 'análisis detallado' },
+            { en: 'bandwidth', es: 'capacidad o disponibilidad' },
             { en: 'take it offline', es: 'hablarlo fuera de la reunión' },
-            { en: 'bandwidth', es: 'tiempo o capacidad disponible' },
-            { en: 'heads-up', es: 'aviso previo' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Slang de reuniones: suena natural y profesional.',
         },
         {
           id: 'm7-l3-e11',

@@ -333,27 +333,14 @@ export const m4: Module = {
         {
           id: 'm4-l1-e10',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de standup con su significado.',
           pairs: [
-            {
-              en: "Yesterday I worked on X. Today I'm working on Y. I'm blocked by Z.",
-              es: 'Tu estructura base para el daily.',
-            },
-            {
-              en: "I finished the API integration and I'm working on the unit tests.",
-              es: 'Reportar progreso concreto.',
-            },
-            {
-              en: "I'm stuck on the CORS error. I need help with the backend headers.",
-              es: 'Pedir ayuda con un bloqueo específico.',
-            },
-            {
-              en: 'I just pushed the fix. Can someone review my PR?',
-              es: 'Pedir revisión de código.',
-            },
+            { en: 'blocker', es: 'algo que te impide avanzar' },
+            { en: 'ETA', es: 'tiempo estimado de entrega' },
+            { en: 'on track', es: 'dentro de lo previsto' },
+            { en: 'handoff', es: 'pasar el trabajo a otra persona' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Vocabulario típico de un standup claro y corto.',
         },
         {
           id: 'm4-l1-e11',
@@ -833,18 +820,14 @@ export const m4: Module = {
         {
           id: 'm4-l3-e10',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de incidentes con su significado.',
           pairs: [
-            { en: 'We have a production outage.', es: 'Tenemos una caída en producción.' },
-            { en: "What's the blast radius?", es: '¿A cuántos usuarios/afecta?' },
-            {
-              en: "I'm rolling back the last deploy.",
-              es: 'Estoy revirtiendo el último despliegue.',
-            },
-            { en: 'The mitigation is working.', es: 'La mitigación está funcionando.' },
+            { en: 'outage', es: 'caída del servicio' },
+            { en: 'on-call', es: 'turno de guardia' },
+            { en: 'rollback', es: 'revertir un despliegue' },
+            { en: 'postmortem', es: 'análisis posterior al incidente' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'El vocabulario que usarás al reportar y revisar un incidente.',
         },
         {
           id: 'm4-l3-e11',

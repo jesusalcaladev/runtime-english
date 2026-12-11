@@ -516,15 +516,14 @@ export const m8: Module = {
         {
           id: 'm8-l7-e14',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de AI con su significado.',
           pairs: [
-            { en: 'prompt / instruction', es: 'instrucción que das al modelo' },
-            { en: 'context', es: 'información de fondo relevante' },
-            { en: 'constraint', es: 'restricción o límite' },
-            { en: 'output format', es: 'formato de salida esperado' },
+            { en: 'prompt', es: 'instrucción que das al modelo' },
+            { en: 'context window', es: 'texto que el modelo puede ver' },
+            { en: 'hallucination', es: 'respuesta inventada con seguridad' },
+            { en: 'agent', es: 'modelo que ejecuta pasos por ti' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Términos que usarás al trabajar con modelos y agentes.',
         },
       ],
     },
@@ -779,27 +778,14 @@ export const m8: Module = {
         {
           id: 'm8-l6-e8',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de email y tickets con su significado.',
           pairs: [
-            {
-              en: "Hi team, here's a quick update.",
-              es: 'Hola equipo, aquí va una actualización rápida.',
-            },
-            {
-              en: 'The issue is fixed and deployed to staging.',
-              es: 'El problema está arreglado y desplegado a staging.',
-            },
-            {
-              en: 'Please review the ticket when you can.',
-              es: 'Por favor revisa el ticket cuando puedas.',
-            },
-            {
-              en: 'Let me know if you need any more details.',
-              es: 'Avísame si necesitas más detalles.',
-            },
+            { en: 'subject', es: 'asunto del mensaje' },
+            { en: 'escalation', es: 'subir un caso de prioridad' },
+            { en: 'SLA', es: 'tiempo de respuesta acordado' },
+            { en: 'CC', es: 'copia a otra persona' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Vocabulario de emails, tickets y soporte.',
         },
       ],
     },

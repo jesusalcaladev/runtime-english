@@ -451,15 +451,14 @@ export const m5: Module = {
         {
           id: 'm5-l2-e10',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada término de comunicación async con su significado.',
           pairs: [
-            { en: 'heads-up', es: 'aviso rápido/previo' },
-            { en: 'ETA (estimated time of arrival)', es: 'tiempo estimado' },
-            { en: 'loop in', es: 'incluir a alguien en la conversación' },
-            { en: 'follow up', es: 'hacer seguimiento' },
+            { en: 'thread', es: 'hilo de conversación' },
+            { en: 'FYI', es: 'para tu información' },
+            { en: 'follow-up', es: 'mensaje de seguimiento' },
+            { en: 'async', es: 'comunicación sin coincidir en el tiempo' },
           ],
-          explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+          explanation: 'Términos de Slack, email y trabajo asíncrono.',
         },
         {
           id: 'm5-l2-e11',
@@ -869,15 +868,15 @@ export const m5: Module = {
         {
           id: 'm5-l4-e8',
           type: 'match',
-          prompt: 'Empareja cada término con su significado.',
+          prompt: 'Empareja cada conector con su función.',
           pairs: [
-            { en: 'I mean', es: 'quiero decir / o sea' },
-            { en: 'actually', es: 'en realidad / de hecho' },
-            { en: 'basically', es: 'básicamente / en resumen' },
-            { en: 'to be honest', es: 'para ser honesto' },
+            { en: 'however', es: 'sin embargo' },
+            { en: 'therefore', es: 'por lo tanto' },
+            { en: 'besides', es: 'además' },
+            { en: 'meanwhile', es: 'mientras tanto' },
           ],
           explanation:
-            'Emparejar el término con su significado refuerza el vocabulario de esta lección.',
+            'Cada conector tiene una función lógica distinta: úsalos para enlazar ideas.',
         },
       ],
     },
@@ -1617,11 +1616,18 @@ export const m5: Module = {
         {
           id: 'm5-l12-e2',
           type: 'builder',
-          prompt: "Construye: 'Actualización rápida: la función está lista para revisión.'",
-          words: ['Quick update:', 'the feature is', 'ready for review.'],
-          answer: 'Quick update: the feature is ready for review.',
+          prompt:
+            'Construye: "Para resumir: el bloqueo sigue abierto, así que lo retomamos mañana."',
+          words: [
+            'To sum up:',
+            'the blocker is',
+            'still open,',
+            'so we will',
+            'pick it up tomorrow.',
+          ],
+          answer: 'To sum up: the blocker is still open, so we will pick it up tomorrow.',
           explanation:
-            "'Quick update:' es una forma directa de dar una actualización breve (m5-l7).",
+            "Conectores de cierre ('to sum up') y consecuencia ('so') en una actualización breve.",
         },
         {
           id: 'm5-l12-e3',

@@ -957,10 +957,11 @@ export const m1: Module = {
         {
           id: 'm1-l5-e2',
           type: 'builder',
-          prompt: "Construye: 'Trae los últimos cambios y ejecuta los tests.'",
-          words: ['Pull', 'the latest changes', 'and run', 'the tests.'],
-          answer: 'Pull the latest changes and run the tests.',
-          explanation: 'Imperativos en secuencia: instrucciones claras como en un README.',
+          prompt: 'Construye: "Revisa el log y corrige el error antes de desplegar."',
+          words: ['Review', 'the log', 'and fix', 'the bug', 'before you deploy.'],
+          answer: 'Review the log and fix the bug before you deploy.',
+          explanation:
+            "Imperativos encadenados: acción, diagnóstico y condición temporal ('before you deploy').",
         },
         {
           id: 'm1-l5-e3',
