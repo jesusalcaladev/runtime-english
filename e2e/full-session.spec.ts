@@ -56,7 +56,8 @@ const combos = [
 
 for (const combo of combos) {
   test(`completa una sesión real y persiste el aprendizaje · ${combo.name}`, async ({ page }) => {
-    test.setTimeout(120_000)
+    // CI runners are slower and this drives a whole session in a browser.
+    test.setTimeout(240_000)
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
     await page.setViewportSize({ width: combo.width, height: combo.height })

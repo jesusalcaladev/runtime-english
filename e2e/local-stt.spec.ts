@@ -8,7 +8,8 @@ const SPOKEN_ANSWER =
 test('the local STT engine transcribes a speak exercise when SpeechRecognition is missing', async ({
   browser,
 }) => {
-  test.setTimeout(90_000)
+  // Recording has a 10 s window and CI is slower.
+  test.setTimeout(180_000)
   // No service worker: its precache would bypass page.route for the model chunk.
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
