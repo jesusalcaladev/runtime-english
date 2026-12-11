@@ -238,6 +238,9 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Continuar' }).click()
 
     await page.getByRole('button', { name: /Ruta completa/ }).click()
+    await page.getByRole('button', { name: /Probar un ejercicio/ }).click()
+    await page.getByRole('button', { name: 'Que dos procesos podrían pisarse los datos' }).click()
+    await expect(page.getByText(/se protege con locks/)).toBeVisible()
     await page.getByRole('button', { name: 'Ver mi plan' }).click()
     await page.getByRole('button', { name: 'Empezar con mi plan' }).click()
 

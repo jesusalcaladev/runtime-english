@@ -9,7 +9,7 @@ import { emitToast } from '../../lib/toast'
 import { burstConfetti } from '../exercise/runner/utils'
 import Mascot from '../ui/Mascot'
 
-type Step = 1 | 2 | 3 | 4
+type Step = 1 | 2 | 3 | 4 | 5
 
 const DIAG_QUESTIONS: { q: string; options: string[]; points: number[] }[] = [
   {
@@ -61,6 +61,19 @@ function levelFromScore(score: number): 'A1' | 'A2' | 'B1' | 'B2' {
   return 'B2'
 }
 
+const SAMPLE = {
+  prompt: "Tu compañero escribe en el PR: 'This might be a race condition.' ¿Qué te está diciendo?",
+  options: [
+    'Que el código es más lento de lo normal',
+    'Que dos procesos podrían pisarse los datos',
+    'Que falta un test unitario',
+    'Que hay un conflicto en git',
+  ],
+  answer: 1,
+  explanation:
+    'Una race condition ocurre cuando el resultado depende del orden en que corren dos procesos: por eso se protege con locks o colas.',
+}
+
 const GOALS: { id: LearningGoal; label: string; desc: string }[] = [
   { id: 'daily', label: 'Trabajo diario', desc: 'Slack, PRs y reuniones' },
   { id: 'interviews', label: 'Entrevistas', desc: 'Explicar experiencia y diseño' },
@@ -71,7 +84,13 @@ const GOALS: { id: LearningGoal; label: string; desc: string }[] = [
 /** Half-finished enrollment survives a reload. */
 const DRAFT_KEY = 'runtimeenglish_onboarding_draft_v1'
 
-type Draft = { step: Step; name: string; answers: number[]; goal: LearningGoal }
+type Draft = {
+  step: Step
+  name: string
+  answers: number[]
+  goal: LearningGoal
+  samplePick: number | null
+}
 
 function readDraft(): Draft | null {
   if (typeof window === 'undefined') return null
@@ -79,7 +98,8 @@ function readDraft(): Draft | null {
     const raw = window.localStorage.getItem(DRAFT_KEY)
     if (!raw) return null
     const value = JSON.parse(raw) as Partial<Draft>
-    const step = value.step === 2 || value.step === 3 || value.step === 4 ? value.step : 1
+    const step =
+      value.step === 2 || value.step === 3 || value.step === 4 || value.step === 5 ? value.step : 1
     const answers =
       Array.isArray(value.answers) && value.answers.length === DIAG_QUESTIONS.length
         ? value.answers.map((n) => (typeof n === 'number' ? n : -1))
@@ -93,6 +113,7 @@ function readDraft(): Draft | null {
       name: typeof value.name === 'string' ? value.name : '',
       answers,
       goal,
+      samplePick: typeof value.samplePick === 'number' ? value.samplePick : null,
     }
   } catch {
     return null
@@ -108,13 +129,17 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
     draft?.answers ?? Array(DIAG_QUESTIONS.length).fill(-1),
   )
   const [goal, setGoal] = useState<LearningGoal>(draft?.goal ?? 'all')
+  const [samplePick, setSamplePick] = useState<number | null>(draft?.samplePick ?? null)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
     try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, name, answers, goal }))
+      window.localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ step, name, answers, goal, samplePick }),
+      )
     } catch {}
-  }, [step, name, answers, goal])
+  }, [step, name, answers, goal, samplePick])
 
   const diagScore = useMemo(() => {
     const max = DIAG_QUESTIONS.length * 3
@@ -168,7 +193,7 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
             aria-live="polite"
             class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-2.5 py-1 text-[10px] font-medium text-base-content/60"
           >
-            Paso {step} de 4
+            Paso {step} de 5
           </div>
         </div>
       ) : (
@@ -190,14 +215,14 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
               aria-live="polite"
               class="flex items-center gap-1.5 rounded-full bg-base-100/70 px-3 py-1.5 text-[11px] font-medium text-base-content/60"
             >
-              Paso {step} de 4
+              Paso {step} de 5
             </div>
           </div>
         </div>
       )}
 
       <div class="mt-3 flex gap-1" aria-hidden="true">
-        {([1, 2, 3, 4] as const).map((n) => (
+        {([1, 2, 3, 4, 5] as const).map((n) => (
           <span
             class={`h-1 flex-1 rounded-full transition ${n <= step ? 'bg-accent' : 'bg-base-content/10'}`}
           />
@@ -335,13 +360,81 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
               onClick={() => setStep(4)}
               class="btn btn-primary h-10 gap-2 rounded-xl px-4"
             >
-              Ver mi plan <ArrowRight class="h-4 w-4" />
+              Probar un ejercicio <ArrowRight class="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
 
       {step === 4 && (
+        <div class="mt-5 space-y-4">
+          <div class="flex items-center gap-2">
+            <Sparkles class="h-4 w-4 text-accent" />
+            <p class="text-sm font-medium">Prueba rápida</p>
+          </div>
+          <div class="rounded-2xl bg-base-100/70 p-4">
+            <p class="text-[13px] font-medium leading-relaxed text-base-content/80">
+              {SAMPLE.prompt}
+            </p>
+            <div class="mt-2 grid gap-1.5">
+              {SAMPLE.options.map((option, index) => {
+                const picked = samplePick === index
+                const isRight = index === SAMPLE.answer
+                const revealed = samplePick !== null
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setSamplePick(index)}
+                    disabled={revealed}
+                    class={`rounded-xl px-3 py-2.5 text-left text-[12px] leading-relaxed transition ${
+                      revealed && isRight
+                        ? 'bg-accent/12 text-accent ring-1 ring-accent/25'
+                        : revealed && picked
+                          ? 'bg-error/10 text-error ring-1 ring-error/20'
+                          : 'bg-base-100 text-base-content/65 hover:bg-base-200 disabled:cursor-default'
+                    }`}
+                  >
+                    {option}
+                  </button>
+                )
+              })}
+            </div>
+            {samplePick !== null && (
+              <p
+                role="status"
+                class={`mt-2 rounded-lg px-3 py-2 text-[11.5px] leading-relaxed ${
+                  samplePick === SAMPLE.answer
+                    ? 'bg-accent/10 text-accent/90'
+                    : 'bg-error/[0.08] text-error/85'
+                }`}
+              >
+                {samplePick === SAMPLE.answer ? '¡Correcto! ' : 'Casi. '}
+                {SAMPLE.explanation}
+              </p>
+            )}
+          </div>
+          <div class="flex justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              class="btn btn-ghost h-10 rounded-xl px-4"
+            >
+              Atrás
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(5)}
+              disabled={samplePick === null}
+              class="btn btn-primary h-10 gap-2 rounded-xl px-4 disabled:opacity-30"
+            >
+              Ver mi plan <ArrowRight class="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 5 && (
         <div class="mt-5 space-y-4">
           <p class="text-sm font-medium">Tu plan personalizado</p>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -381,7 +474,7 @@ export default function OnboardingCard({ compact = false }: { compact?: boolean 
           <div class="flex justify-between gap-2">
             <button
               type="button"
-              onClick={() => setStep(3)}
+              onClick={() => setStep(4)}
               class="btn btn-ghost h-10 rounded-xl px-4"
             >
               Atrás
