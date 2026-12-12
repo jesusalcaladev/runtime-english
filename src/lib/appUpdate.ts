@@ -9,6 +9,8 @@ export interface AppUpdateManifest {
   title?: string
   notes?: string
   mandatory?: boolean
+  /** Published APK size in bytes, shown in the update sheet when we know it. */
+  sizeBytes?: number | string
 }
 
 export interface AppUpdateInfo {
@@ -20,6 +22,8 @@ export interface AppUpdateInfo {
   title: string
   notes: string
   mandatory: boolean
+  /** 0 when the manifest does not declare the APK size. */
+  sizeBytes: number
 }
 
 const CHECK_INTERVAL_MS = 1000 * 60 * 30 // 30 min
@@ -67,6 +71,14 @@ function isSafeDownloadUrl(url: string): boolean {
   }
 }
 
+/**
+ * Canonical manifest served from the repo. This is the fallback that makes the
+ * update check work in APK builds without PUBLIC_APP_* env vars baked in —
+ * without it the check silently returned `not-configured` forever.
+ */
+export const DEFAULT_APP_UPDATE_MANIFEST_URL =
+  'https://raw.githubusercontent.com/jesusalcaladev/runtime-english/main/public/app-update.json'
+
 export function getAppUpdateManifestUrl(): string | null {
   const explicit = (import.meta.env.PUBLIC_APP_UPDATE_URL as string | undefined)?.trim()
   if (explicit) return explicit
@@ -78,7 +90,29 @@ export function getAppUpdateManifestUrl(): string | null {
       // ignore
     }
   }
-  return null
+  return DEFAULT_APP_UPDATE_MANIFEST_URL
+}
+
+/** One transient-network retry so a flaky first fetch does not hide an update. */
+async function fetchManifestWithRetry(manifestUrl: string, now: number): Promise<Response> {
+  const url = `${manifestUrl}${manifestUrl.includes('?') ? '&' : '?'}t=${now}`
+  const init: RequestInit = { cache: 'no-store', headers: { Accept: 'application/json' } }
+  try {
+    return await fetch(url, init)
+  } catch (firstError) {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      return await fetch(url, init)
+    } catch {
+      throw firstError
+    }
+  }
+}
+
+/** Human APK size for the update sheet, e.g. `30 MB`. Empty when unknown. */
+export function formatApkSize(sizeBytes: number): string {
+  if (!sizeBytes || sizeBytes <= 0) return ''
+  return `${Math.round(sizeBytes / (1024 * 1024))} MB`
 }
 
 export type AppUpdateCheckStatus =
@@ -129,10 +163,7 @@ export async function checkForAppUpdateDetailed(options?: {
     const currentBuild = toInt(appInfo.build ?? appInfo.versionCode ?? 0)
     const currentVersionName = String(info.version ?? appInfo.version ?? '').trim() || '0.0.0'
 
-    const res = await fetch(`${manifestUrl}${manifestUrl.includes('?') ? '&' : '?'}t=${now}`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    })
+    const res = await fetchManifestWithRetry(manifestUrl, now)
     if (!res.ok) {
       return {
         status: 'error',
@@ -189,6 +220,7 @@ export async function checkForAppUpdateDetailed(options?: {
             'Hay una actualización disponible. Descárgala e instálala para continuar con la última versión.',
         ).trim(),
         mandatory: Boolean(manifest.mandatory),
+        sizeBytes: toInt(manifest.sizeBytes),
       },
     }
   } catch (error) {

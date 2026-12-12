@@ -21,7 +21,13 @@ vi.mock('@capacitor/core', () => ({
 
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
-import { checkForAppUpdateDetailed, dismissAppUpdate, getAppUpdateManifestUrl } from './appUpdate'
+import {
+  checkForAppUpdateDetailed,
+  DEFAULT_APP_UPDATE_MANIFEST_URL,
+  dismissAppUpdate,
+  formatApkSize,
+  getAppUpdateManifestUrl,
+} from './appUpdate'
 
 const originalWindow = globalThis.window
 
@@ -73,10 +79,18 @@ describe('appUpdate', () => {
       expect(getAppUpdateManifestUrl()).toBe('https://runtime.example.com/app-update.json')
     })
 
-    it('returns null when update URLs are not configured', () => {
+    it('falls back to the canonical repo manifest when update URLs are not configured', () => {
       vi.stubEnv('PUBLIC_APP_UPDATE_URL', '')
       vi.stubEnv('PUBLIC_APP_URL', '')
-      expect(getAppUpdateManifestUrl()).toBeNull()
+      expect(getAppUpdateManifestUrl()).toBe(DEFAULT_APP_UPDATE_MANIFEST_URL)
+      expect(DEFAULT_APP_UPDATE_MANIFEST_URL).toContain(
+        'runtime-english/main/public/app-update.json',
+      )
+    })
+
+    it('formats the APK size for the update sheet', () => {
+      expect(formatApkSize(0)).toBe('')
+      expect(formatApkSize(29_727_917)).toBe('28 MB')
     })
   })
 
@@ -94,15 +108,50 @@ describe('appUpdate', () => {
       expect(vi.mocked(App.getInfo)).not.toHaveBeenCalled()
     })
 
-    it('returns not-configured on native Android when manifest URL is missing', async () => {
+    it('checks the default manifest on native Android when no env URL is baked in', async () => {
       vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)
       vi.mocked(Capacitor.getPlatform).mockReturnValue('android')
       vi.stubEnv('PUBLIC_APP_UPDATE_URL', '')
       vi.stubEnv('PUBLIC_APP_URL', '')
+      vi.mocked(App.getInfo).mockResolvedValue({ version: '1.2.3', build: '6' } as any)
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ versionCode: 6, versionName: '1.2.3', apkUrl: 'https://x/a.apk' }),
+      })
+      vi.stubGlobal('fetch', fetchMock)
 
       const result = await checkForAppUpdateDetailed({ force: true })
-      expect(result).toEqual({ status: 'not-configured', info: null, manifestUrl: null })
+      expect(result.status).toBe('up-to-date')
+      expect(result.manifestUrl).toBe(DEFAULT_APP_UPDATE_MANIFEST_URL)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
     })
+
+    it('retries once after a transient network failure and exposes sizeBytes', async () => {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)
+      vi.mocked(Capacitor.getPlatform).mockReturnValue('android')
+      vi.stubEnv('PUBLIC_APP_UPDATE_URL', 'https://example.com/app-update.json')
+      vi.mocked(App.getInfo).mockResolvedValue({ version: '1.2.3', build: '6' } as any)
+
+      const fetchMock = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('network down'))
+        .mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            versionCode: 7,
+            versionName: '1.3.0',
+            apkUrl: 'https://x/a.apk',
+            sizeBytes: 29_727_917,
+          }),
+        })
+      vi.stubGlobal('fetch', fetchMock)
+
+      const result = await checkForAppUpdateDetailed({ force: true })
+      expect(result.status).toBe('update-available')
+      expect(result.info?.sizeBytes).toBe(29_727_917)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    }, 10_000)
 
     it('returns throttled when checked recently without force', async () => {
       vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)

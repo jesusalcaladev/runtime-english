@@ -146,6 +146,7 @@ Edit `public/app-update.json` to point to the published release asset and match 
   "versionName": "1.2.3",
   "versionCode": 6,
   "apkUrl": "https://github.com/jesusalcaladev/runtime-english/releases/download/v1.2.3/RuntimeEnglish.apk",
+  "sizeBytes": 29727917,
   "title": "Nueva versión disponible",
   "notes": "Resumen breve de cambios."
 }
@@ -156,6 +157,7 @@ Checklist:
 - [ ] `versionCode` matches the published APK
 - [ ] `versionName` matches the published APK
 - [ ] `apkUrl` points to the correct GitHub Release asset (versioned URL)
+- [ ] `sizeBytes` matches the uploaded APK asset size (shown as "≈ N MB" in the update sheet)
 - [ ] `title`/`notes` are user-facing and accurate
 
 ### 6. Publish manifest changes and verify update flow

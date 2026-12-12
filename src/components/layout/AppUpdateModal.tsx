@@ -1,6 +1,6 @@
 import { ArrowRight, Download, RefreshCw } from 'lucide-preact'
 import { useState } from 'preact/hooks'
-import { type AppUpdateInfo, openAppUpdateDownload } from '../../lib/appUpdate'
+import { type AppUpdateInfo, formatApkSize, openAppUpdateDownload } from '../../lib/appUpdate'
 import ResponsiveDialog from '../ui/ResponsiveDialog'
 
 interface AppUpdateModalProps {
@@ -105,10 +105,15 @@ export default function AppUpdateModal({ open, update, onDismiss }: AppUpdateMod
         )}
       </div>
 
-      <p class="mt-3 text-[11px] leading-relaxed text-base-content/55">
-        Al tocar “Descargar APK” se abrirá la descarga. Cuando termine, ábrela e instala la nueva
-        versión.
-      </p>
+      <ol class="mt-3 space-y-1.5 text-[11px] leading-relaxed text-base-content/55">
+        <li>
+          1. Toca “Descargar APK”
+          {formatApkSize(update.sizeBytes) ? ` (${formatApkSize(update.sizeBytes)})` : ''} y espera
+          a que termine la descarga.
+        </li>
+        <li>2. Abre el archivo descargado; si Android lo pide, permite instalar esta app.</li>
+        <li>3. Toca “Instalar”: se actualiza la app y se conserva tu progreso.</li>
+      </ol>
     </ResponsiveDialog>
   )
 }
