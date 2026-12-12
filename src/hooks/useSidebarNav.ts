@@ -66,9 +66,12 @@ export function useSidebarNav() {
 
     if (open && isMobileViewport()) {
       window.setTimeout(() => {
-        const first = document.querySelector<HTMLElement>(
-          '#app-sidebar a[href], #app-sidebar button:not([disabled])',
-        )
+        // Skip drawer items hidden on phones (brand, tab-bar duplicates, footer).
+        const first = [
+          ...document.querySelectorAll<HTMLElement>(
+            '#app-sidebar a[href], #app-sidebar button:not([disabled])',
+          ),
+        ].find((element) => element.offsetParent !== null)
         first?.focus()
       }, 0)
     }

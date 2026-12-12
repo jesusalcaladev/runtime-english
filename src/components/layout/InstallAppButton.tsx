@@ -76,11 +76,11 @@ export default function InstallAppButton() {
       <a
         href={apkUrl}
         download="RuntimeEnglish.apk"
-        class="surface-soft inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
+        class="surface-soft inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
         title="Descargar APK para Android"
         aria-label="Descargar APK para Android"
       >
-        <Download class="h-3.5 w-3.5" />
+        <Download class="h-4 w-4" />
         <span class="hidden text-[11px] font-medium sm:inline">Descargar APK</span>
       </a>
     )
@@ -92,12 +92,12 @@ export default function InstallAppButton() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          class="surface-soft inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
+          class="surface-soft inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
           aria-label="Instalar app"
           aria-haspopup="dialog"
           title="Instalar app (PWA)"
         >
-          <Download class="h-3.5 w-3.5" />
+          <Download class="h-4 w-4" />
           <span class="hidden text-[11px] font-medium sm:inline">Instalar app</span>
         </button>
 
@@ -165,11 +165,11 @@ export default function InstallAppButton() {
           } catch {}
           setDeferred(null)
         }}
-        class="surface-soft inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
+        class="surface-soft inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base-content/70 transition hover:bg-base-300 hover:text-base-content sm:w-auto sm:gap-1.5 sm:px-3"
         aria-label="Instalar app"
         title="Instalar app"
       >
-        <Download class="h-3.5 w-3.5" />
+        <Download class="h-4 w-4" />
         <span class="hidden text-[11px] font-medium sm:inline">Instalar app</span>
       </button>
     )
@@ -179,11 +179,11 @@ export default function InstallAppButton() {
     <a
       href={apkUrl}
       download="RuntimeEnglish.apk"
-      class="surface-soft inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-300 hover:text-base-content"
+      class="surface-soft inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-base-content/70 transition hover:bg-base-300 hover:text-base-content"
       title="Descargar APK"
       aria-label="Descargar APK"
     >
-      <Download class="h-3.5 w-3.5" />
+      <Download class="h-4 w-4" />
       <span>Descargar APK</span>
     </a>
   )

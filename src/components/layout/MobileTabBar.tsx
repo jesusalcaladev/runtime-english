@@ -42,7 +42,7 @@ export default function MobileTabBar() {
                   active ? 'bg-accent/12' : ''
                 }`}
               >
-                <item.icon class="h-[17px] w-[17px]" />
+                <item.icon class="h-5 w-5" />
               </span>
               {item.label}
             </a>

@@ -5,26 +5,26 @@ import Logo from '../ui/Logo.astro'
 import InstallAppButton from './InstallAppButton'
 
 const iconButtonClass =
-  'surface-soft flex h-9 w-9 items-center justify-center rounded-full text-base-content/60 transition hover:bg-base-300 hover:text-base-content'
+  'surface-soft flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base-content/60 transition hover:bg-base-300 hover:text-base-content'
 ---
 
 <header
   class="sticky top-0 z-50 border-b border-base-content/[0.04] bg-base-100/85 backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] lg:hidden print:hidden"
 >
   <div
-    class="mx-auto flex h-14 w-full max-w-[1600px] items-center justify-between gap-2 px-2.5 sm:px-5"
+    class="mx-auto flex h-14 w-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5"
   >
-    <div class="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+    <div class="flex min-w-0 items-center gap-2">
       <button
         id="mobile-menu-btn"
         type="button"
-        class="surface-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base-content/65 transition hover:bg-base-200 hover:text-base-content"
+        class="surface-soft flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base-content/65 transition hover:bg-base-200 hover:text-base-content"
         aria-label="Abrir menú de navegación"
         aria-expanded="false"
         aria-controls="app-sidebar"
         onclick="window.dispatchEvent(new CustomEvent('runtimeenglish:menu'))"
       >
-        <PanelLeft class="h-4 w-4" />
+        <PanelLeft class="h-5 w-5" />
       </button>
 
       <a
@@ -47,9 +47,9 @@ const iconButtonClass =
       </a>
     </div>
 
-    <div class="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
       <a href={route('/search')} class={iconButtonClass} aria-label="Buscar" title="Buscar">
-        <Search class="h-4 w-4" />
+        <Search class="h-5 w-5" />
       </a>
       <InstallAppButton client:only="preact" />
     </div>

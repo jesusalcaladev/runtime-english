@@ -28,6 +28,31 @@ describe('SidebarNav', () => {
     window.removeEventListener('runtimeenglish:select-level', onSelect)
   })
 
+  it('en móvil solo deja los destinos que no están en la tab bar ni en el top bar', () => {
+    render(<SidebarNav />)
+
+    // Ya están en la barra inferior / appbar: ocultos bajo lg, visibles en escritorio.
+    for (const name of [/Roadmap/, /Práctica/, /Aprende/, /Diccionario/]) {
+      expect(screen.getByRole('link', { name }).className).toContain('lg:flex')
+    }
+    expect(screen.getByRole('link', { name: /RuntimeEnglish — inicio/ }).className).toContain(
+      'hidden',
+    )
+
+    // Lo que solo existía en el cajón sigue visible en móvil.
+    for (const name of [
+      /Mis lecciones/,
+      /Simulacro/,
+      /Slang|Jerga/,
+      /Mi progreso/,
+      /Certificado/,
+      /Logros/,
+    ]) {
+      expect(screen.getByRole('link', { name }).className).not.toContain('hidden')
+    }
+    expect(screen.getByRole('link', { name: /A1-A2/ })).toBeTruthy()
+  })
+
   it('incluye C1-C2 como nivel navegable', () => {
     render(<SidebarNav />)
     const link = screen.getByText('C1-C2').closest('a')
