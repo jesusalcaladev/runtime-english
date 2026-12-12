@@ -129,10 +129,16 @@ pnpm android:apk:release
 Example (after building and signing the release APK locally):
 
 ```bash
-# Replace the APK path with your signed release artifact
-gh release create v1.2.3 apks/RuntimeEnglish-v1.2.3-release.apk#RuntimeEnglish.apk \
+# Replace the APK path with your signed release artifact.
+# WARNING: in `gh release upload/create`, `file#label` only sets the display
+# label — the asset NAME comes from the file basename. To publish the stable
+# `RuntimeEnglish.apk` name, upload a file actually named that way:
+cp apks/RuntimeEnglish-v1.2.3-release.apk /tmp/RuntimeEnglish.apk
+gh release create v1.2.3 /tmp/RuntimeEnglish.apk \
   --title "RuntimeEnglish v1.2.3" \
   --notes "<release notes>"
+# Replacing an already-published asset of the same version:
+gh release upload v1.2.3 /tmp/RuntimeEnglish.apk --clobber
 ```
 
 > Do **not** publish a debug APK as the production update asset.
