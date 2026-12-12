@@ -50,6 +50,7 @@ Tools already installed in this environment:
 - **JDK 21:** `~/jdks/jdk-21.0.13+9` (`$HOME/jdks/jdk-21.0.13+9/bin/java`)
 - **Android SDK:** `~/android-sdk` (with `cmdline-tools`, `platform-tools`, `build-tools`)
 - **Android config:** `android/local.properties` → `sdk.dir=/home/<<$HOME>>/android-sdk`
+- **Build env (required for account sync):** local web/APK builds must bake `PUBLIC_SUPABASE_URL` + `PUBLIC_SUPABASE_ANON_KEY` (publishable `sb_publishable_…` values, safe in gitignored `.env.local`). Without them `supabase` is `null`, `isSupabaseConfigured()` is false and Ajustes → Perfil y cuenta shows "La sincronización no está configurada en esta versión" instead of the Google/GitHub/Sincronizar buttons. CI injects dummy values for e2e; Vercel prod has the real ones.
 
 To build the APK from the terminal:
 

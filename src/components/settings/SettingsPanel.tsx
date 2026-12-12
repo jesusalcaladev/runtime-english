@@ -244,7 +244,11 @@ export default function SettingsPanel() {
     () => readSectionHash() ?? 'profile',
   )
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
-    profile: false,
+    // Phones start with the account section open: sync/sign-in buttons must not
+    // hide behind a collapsed card (desktop forces sections open visually).
+    profile:
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(max-width: 1023px)').matches ?? false),
     appearance: false,
     audio: false,
     permissions: false,
@@ -731,7 +735,7 @@ export default function SettingsPanel() {
                         await progressStore.syncWithCloud(true)
                         setAuthBusy(null)
                       }}
-                      class="flex h-8 items-center gap-1.5 rounded-md bg-base-100 px-2.5 text-[10.5px] font-medium text-base-content/70 transition hover:text-base-content disabled:opacity-50"
+                      class="flex h-11 items-center gap-1.5 rounded-md bg-base-100 px-4 text-[12px] font-medium text-base-content/70 transition hover:text-base-content disabled:opacity-50 sm:h-9 sm:px-3 sm:text-[11px]"
                     >
                       <RefreshCw
                         class={`h-3.5 w-3.5 ${authBusy === 'sync' ? 'animate-spin' : ''}`}
@@ -754,7 +758,7 @@ export default function SettingsPanel() {
                             'info',
                           )
                       }}
-                      class="flex h-8 items-center gap-1.5 rounded-md bg-base-100 px-2.5 text-[10.5px] font-medium text-base-content/60 transition hover:text-base-content disabled:opacity-50"
+                      class="flex h-11 items-center gap-1.5 rounded-md bg-base-100 px-4 text-[12px] font-medium text-base-content/60 transition hover:text-base-content disabled:opacity-50 sm:h-9 sm:px-3 sm:text-[11px]"
                     >
                       <LogOut class="h-3.5 w-3.5" /> Salir
                     </button>
@@ -765,7 +769,7 @@ export default function SettingsPanel() {
                     )}
                   </div>
                 ) : (
-                  <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  <div class="mt-2 grid gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       disabled={authBusy !== null}
@@ -777,7 +781,7 @@ export default function SettingsPanel() {
                           setAuthBusy(null)
                         }
                       }}
-                      class="flex h-9 items-center justify-center gap-2 rounded-md bg-base-100 text-[11px] font-medium text-base-content transition hover:bg-base-100/80 disabled:opacity-50"
+                      class="flex h-11 items-center justify-center gap-2 rounded-md bg-base-100 text-[12px] font-medium text-base-content transition hover:bg-base-100/80 disabled:opacity-50 sm:h-10 sm:text-[11px]"
                     >
                       {authBusy === 'google' ? (
                         <Loader2 class="h-3.5 w-3.5 animate-spin" />
@@ -797,7 +801,7 @@ export default function SettingsPanel() {
                           setAuthBusy(null)
                         }
                       }}
-                      class="flex h-9 items-center justify-center gap-2 rounded-md bg-base-content text-[11px] font-medium text-base-100 transition hover:opacity-90 disabled:opacity-50"
+                      class="flex h-11 items-center justify-center gap-2 rounded-md bg-base-content text-[12px] font-medium text-base-100 transition hover:opacity-90 disabled:opacity-50 sm:h-10 sm:text-[11px]"
                     >
                       {authBusy === 'github' ? (
                         <Loader2 class="h-3.5 w-3.5 animate-spin" />
