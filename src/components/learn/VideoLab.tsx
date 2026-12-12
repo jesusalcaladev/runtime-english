@@ -56,6 +56,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
   const [follow, setFollow] = useState(true)
   const [showOnVideo, setShowOnVideo] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [playerVisible, setPlayerVisible] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const [tab, setTab] = useState<'transcript' | 'practice' | 'phrases' | 'comprehension'>(
     'transcript',
@@ -130,6 +131,20 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
+
+  // On phones the player scrolls away while reading the transcript; the mini
+  // control bar below takes over from that moment (and hides again on return).
+  useEffect(() => {
+    const shell = playerShellRef.current
+    if (!shell || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setPlayerVisible(entry.isIntersecting), {
+      threshold: 0.2,
+      // rootMargin only accepts px/% (rem throws in Chromium): 56px = top bar.
+      rootMargin: '-56px 0px 0px 0px',
+    })
+    observer.observe(shell)
+    return () => observer.disconnect()
+  }, [lesson.id])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -241,7 +256,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             aria-haspopup="menu"
             aria-label={tAction(stage, 'moreOptions')}
             title={tAction(stage, 'moreOptions')}
-            class="flex h-9 w-9 items-center justify-center rounded-full bg-base-100 text-base-content/55 transition hover:text-base-content"
+            class="flex h-10 w-10 items-center justify-center rounded-full bg-base-100 text-base-content/55 transition hover:text-base-content lg:h-9 lg:w-9"
           >
             <MoreHorizontal class="h-4 w-4" />
           </button>
@@ -311,7 +326,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            class={`min-h-9 shrink-0 cursor-pointer rounded-lg px-3 text-[11px] font-medium transition ${
+            class={`min-h-10 shrink-0 cursor-pointer rounded-lg px-3.5 text-[12px] font-medium transition lg:min-h-9 lg:px-3 lg:text-[11px] ${
               tab === id ? 'bg-base-100 text-base-content' : 'text-base-content/50'
             }`}
           >
@@ -321,7 +336,8 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
       </div>
 
       <div class="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)] xl:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.75fr)]">
-        <div class="space-y-3">
+        {/* Desktop: the player stays pinned while the transcript column scrolls. */}
+        <div class="space-y-3 lg:sticky lg:top-4 lg:self-start">
           <div
             ref={playerShellRef}
             class={`video-player-shell group/player relative overflow-hidden rounded-2xl bg-black ${isFullscreen ? 'flex items-center justify-center' : ''}`}
@@ -382,7 +398,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              class="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/80 opacity-0 backdrop-blur transition hover:bg-black/75 hover:text-white focus:opacity-100 group-hover/player:opacity-100 sm:opacity-70"
+              class="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white/80 opacity-90 backdrop-blur transition hover:bg-black/75 hover:text-white focus:opacity-100 active:opacity-100 sm:h-9 sm:w-9 sm:opacity-0 sm:group-hover/player:opacity-100"
               aria-label={tAction(stage, isFullscreen ? 'exitFullscreen' : 'fullscreen')}
               title={tAction(stage, isFullscreen ? 'exitFullscreen' : 'fullscreen')}
             >
@@ -390,8 +406,8 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
             </button>
           </div>
 
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 shrink-0 text-right font-mono text-[9px] text-base-content/35">
+          <div class="flex min-h-11 items-center gap-2.5">
+            <span class="w-9 shrink-0 text-right font-mono text-[10px] tabular-nums text-base-content/40">
               {formatClock(time)}
             </span>
             <input
@@ -402,9 +418,9 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               value={Math.min(Math.floor(time), Math.floor(lesson.durationSeconds))}
               onInput={(event) => seekTo(Number((event.target as HTMLInputElement).value))}
               aria-label="Posición del video"
-              class="range range-xs flex-1 accent-accent"
+              class="range range-sm flex-1 accent-accent sm:range-xs"
             />
-            <span class="w-8 shrink-0 font-mono text-[9px] text-base-content/35">
+            <span class="w-9 shrink-0 font-mono text-[10px] tabular-nums text-base-content/40">
               {formatClock(lesson.durationSeconds)}
             </span>
           </div>
@@ -414,17 +430,17 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               type="button"
               onClick={togglePlay}
               disabled={error}
-              class="flex h-10 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[11px] font-medium text-accent-content transition hover:opacity-90 disabled:opacity-40"
+              class="flex h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[12px] font-medium text-accent-content transition hover:opacity-90 disabled:opacity-40 lg:h-10 lg:px-3.5 lg:text-[11px]"
             >
               {playing ? <Pause class="h-3.5 w-3.5" /> : <Play class="h-3.5 w-3.5" />}
               <span class="hidden sm:inline">{tAction(stage, playing ? 'pause' : 'play')}</span>
             </button>
 
-            <div class="flex h-10 items-center rounded-full bg-base-100 px-1">
+            <div class="flex h-11 items-center rounded-full bg-base-100 px-1 lg:h-10">
               <button
                 type="button"
                 onClick={() => changeOffset(-5)}
-                class="h-8 cursor-pointer rounded-full px-2 font-mono text-[11px] text-base-content/55 transition hover:text-base-content"
+                class="h-9 cursor-pointer rounded-full px-2.5 font-mono text-[11px] text-base-content/55 transition hover:text-base-content lg:h-8 lg:px-2"
                 title="−5s"
               >
                 −5s
@@ -435,7 +451,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               <button
                 type="button"
                 onClick={() => changeOffset(5)}
-                class="h-8 cursor-pointer rounded-full px-2 font-mono text-[11px] text-base-content/55 transition hover:text-base-content"
+                class="h-9 cursor-pointer rounded-full px-2.5 font-mono text-[11px] text-base-content/55 transition hover:text-base-content lg:h-8 lg:px-2"
                 title="+5s"
               >
                 +5s
@@ -446,7 +462,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               type="button"
               onClick={cycleRate}
               disabled={error}
-              class="h-10 cursor-pointer rounded-full bg-base-100 px-2.5 font-mono text-[11px] text-base-content/60 transition hover:text-base-content disabled:opacity-40"
+              class="h-11 cursor-pointer rounded-full bg-base-100 px-3 font-mono text-[11px] text-base-content/60 transition hover:text-base-content disabled:opacity-40 lg:h-10 lg:px-2.5"
               aria-label={`${tAction(stage, 'speed')}: ${rate}×`}
               title={tAction(stage, 'speed')}
             >
@@ -459,7 +475,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               disabled={error}
               aria-label={tAction(stage, 'repeatLine')}
               title={tAction(stage, 'repeatLine')}
-              class={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition disabled:opacity-40 ${loopLine ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
+              class={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition disabled:opacity-40 lg:h-10 lg:w-10 ${loopLine ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
             >
               <Repeat2 class="h-4 w-4" />
             </button>
@@ -470,7 +486,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               disabled={error}
               aria-label={tAction(stage, 'listenDrill')}
               title={tAction(stage, 'listenDrill')}
-              class={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition disabled:opacity-40 ${autoPause ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
+              class={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition disabled:opacity-40 lg:h-10 lg:w-10 ${autoPause ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
             >
               <AudioLines class="h-4 w-4" />
             </button>
@@ -480,7 +496,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
               aria-pressed={follow}
               aria-label={tAction(stage, 'follow')}
               title={tAction(stage, 'follow')}
-              class={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition ${follow ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
+              class={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition lg:h-10 lg:w-10 ${follow ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
             >
               <LocateFixed class="h-4 w-4" />
             </button>
@@ -491,7 +507,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
                 aria-pressed={showOnVideo}
                 aria-label={tAction(stage, 'subtitlesOnVideo')}
                 title={tAction(stage, 'subtitlesOnVideo')}
-                class={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition ${showOnVideo ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
+                class={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition lg:h-10 lg:w-10 ${showOnVideo ? 'bg-accent/15 text-accent' : 'bg-base-100 text-base-content/60 hover:text-base-content'}`}
               >
                 <Captions class="h-4 w-4" />
               </button>
@@ -527,7 +543,7 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
                 </span>
               </span>
             </div>
-            <label class="flex h-10 items-center gap-2 rounded-xl bg-base-100 px-3">
+            <label class="flex h-11 items-center gap-2 rounded-xl bg-base-100 px-3 lg:h-10">
               <Search class="h-3.5 w-3.5 text-base-content/35" />
               <input
                 type="search"
@@ -576,6 +592,53 @@ export default function VideoLab({ lesson, onProgressChange }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Phone mini-player: takes over when the real player has scrolled away,
+          so play/pause and the current line are always reachable. */}
+      {!playerVisible && !error && (
+        <div
+          data-video-miniplayer
+          class="fixed inset-x-3 bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-40 animate-sheet-up print:hidden lg:hidden"
+        >
+          <div class="relative overflow-hidden rounded-2xl bg-base-200/95 shadow-xl ring-1 ring-base-content/10 backdrop-blur">
+            <div class="absolute inset-x-0 top-0 h-0.5 bg-base-content/10" aria-hidden="true">
+              <div
+                class="h-full bg-accent transition-[width] duration-300"
+                style={{
+                  width: `${lesson.durationSeconds > 0 ? Math.min(100, Math.max(0, (time / lesson.durationSeconds) * 100)) : 0}%`,
+                }}
+              />
+            </div>
+            <div class="flex items-center gap-2 p-2 pt-2.5">
+              <button
+                type="button"
+                onClick={togglePlay}
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-content transition active:scale-[0.97]"
+                aria-label={tAction(stage, playing ? 'pause' : 'play')}
+              >
+                {playing ? <Pause class="h-4 w-4" /> : <Play class="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                class="min-w-0 flex-1 text-left"
+                aria-label={activeCue ? `Ir a: ${activeCue.en}` : undefined}
+                onClick={() => {
+                  if (activeCue) seekTo(activeCue.start)
+                  playerShellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+              >
+                <span class="block truncate text-[12px] font-medium leading-snug">
+                  {activeCue?.en ?? lesson.title}
+                </span>
+                <span class="block truncate font-mono text-[10px] tabular-nums text-base-content/45">
+                  {formatClock(time)} / {formatClock(lesson.durationSeconds)}
+                  {activeCue?.es ? ` · ${activeCue.es}` : ''}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <WordSheet
         entry={word}

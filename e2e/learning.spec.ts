@@ -369,6 +369,43 @@ test.describe('player sync and accessibility', () => {
     expect(Number(seek)).toBeCloseTo(98.98, 1)
   })
 
+  test('shows the phone mini-player only when the player scrolls away', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>
+      w.__ytTime = 0
+      class FakePlayer {
+        playVideo() {}
+        pauseVideo() {}
+        seekTo() {}
+        getCurrentTime() {
+          return Number(w.__ytTime ?? 0)
+        }
+        setPlaybackRate() {}
+        destroy() {}
+      }
+      w.YT = { Player: FakePlayer }
+    })
+
+    await page.goto('/learn.html')
+    await openVideo(page)
+
+    const miniplayer = page.locator('[data-video-miniplayer]')
+    await expect(miniplayer).toBeHidden()
+
+    await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' as ScrollBehavior }))
+    await expect(miniplayer).toBeVisible()
+    await expect(miniplayer.getByRole('button', { name: 'Reproducir' })).toBeVisible()
+    await page.screenshot({ path: '/tmp/opencode/videolab-mobile.png' })
+
+    // No active cue under the fake player, so the caption button is named by
+    // its content (the lesson title + clock), not by an "Ir a:" aria-label.
+    await miniplayer
+      .getByRole('button', { name: /How to Speak So That People Want to Listen/ })
+      .click()
+    await expect(miniplayer).toBeHidden()
+  })
+
   test('all visible buttons have an accessible name', async ({ page }) => {
     await page.goto('/learn.html')
     const unnamed = await page.locator('button').evaluateAll((buttons) =>

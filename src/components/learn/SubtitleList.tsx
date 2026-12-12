@@ -214,7 +214,7 @@ export default function SubtitleList({
     <div
       ref={listRef}
       onScroll={handleScroll}
-      class="mt-2 max-h-[440px] space-y-1 overflow-y-auto overscroll-contain rounded-2xl bg-base-100/70 p-2 [scroll-behavior:auto] lg:max-h-[min(560px,calc(100dvh-13rem))]"
+      class="mt-2 max-h-[min(56dvh,520px)] space-y-1 overflow-y-auto overscroll-contain rounded-2xl bg-base-100/70 p-2 [scroll-behavior:auto] lg:max-h-[min(560px,calc(100dvh-13rem))]"
     >
       {cues.map((cue, index) => {
         const active = index === activeIndex
@@ -248,7 +248,7 @@ export default function SubtitleList({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onSeek(cue.start)}
-                class="flex h-9 w-9 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-200 hover:text-accent sm:h-7 sm:w-7"
+                class="flex h-10 w-10 items-center justify-center rounded-full text-base-content/35 transition hover:bg-base-200 hover:text-accent sm:h-8 sm:w-8"
                 aria-label={`Ir a: ${cue.en}`}
                 title="Ir a esta línea"
               >
@@ -257,7 +257,7 @@ export default function SubtitleList({
               <button
                 type="button"
                 onClick={() => onShadow(index, cue.en)}
-                class={`flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-base-200 hover:text-accent sm:h-7 sm:w-7 ${shadowLine === index ? 'text-accent' : 'text-base-content/40'}`}
+                class={`flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-base-200 hover:text-accent sm:h-8 sm:w-8 ${shadowLine === index ? 'text-accent' : 'text-base-content/40'}`}
                 aria-label={`${shadowLabel}: ${cue.en}`}
                 title={shadowLabel}
               >
